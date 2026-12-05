@@ -15,8 +15,8 @@ as training proceeds.
 
 | | Stage 1 (deterministic) | Stage 2 (CRPS ensemble) |
 |---|---|---|
-| Monthly | scored 1 → 4 → 12 months | 12 scored, then after 24 and 48 free months; 4 members, input noise 0.1 |
-| Daily | scored 1 → 5 → 15 days (surface only), then a month, then a month after 365 free days | a month after 0, 365, 1,460 free days; 4 members, input noise 0.1 |
+| Monthly | scored 1 → 4 → 12 months | 12 scored, then after 24 and 48 free months; 4 members, input noise 0.1 (z-score units) |
+| Daily | scored 1 → 5 → 15 days (surface only), then a month, then a month after 365 free days | a month after 0, 365, 1,460 free days; 4 members, input noise 0.1 (z-score units) |
 
 The daily horizons match the monthly ones in days through the **free** steps, which cost ~0.02 s a day without
 gradients, rather than through long scored windows (~0.5 s a day with them). Each training month is drawn 10 times

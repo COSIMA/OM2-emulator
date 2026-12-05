@@ -22,10 +22,11 @@ constraint fixes **how much** there is.
 The daily emulator carries the two column contents in flux form instead (`daily.FluxFormStep`):
 
 $$
-X(d{+}1) = X(d) + 86400\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
+X(d{+}1) = X(d) + \Delta t\,\tfrac12\big[F(d) + F(d{+}1)\big] + T - \langle T\rangle,
 \qquad T = T_\text{clim} + L
 $$
 
+- $\Delta t = 86\,400$ s: one day, the step.
 - $F$: the coupled heat (W m⁻²) or freshwater (kg m⁻² s⁻¹, restoring included) flux, averaged over the two days
   because the columns are daily means.
 - $T_\text{clim}$: the climatological transport, the seasonal column change minus the seasonal coupled flux. It
@@ -47,6 +48,16 @@ the scalar diagnostic `total_net_sfc_heating` does not close and is not used.
 
 ## Why the freshwater flux includes the ice's salt flux
 
-The data's freshwater flux is `pme_river` minus the ice's salt flux expressed as freshwater ($-1000 F_\text{salt}/35$).
-ACCESS-OM2 saves no daily ice salt flux; CICE's is exactly $-\rho_i S_\text{ice} 10^{-3}\,\partial_t V_\text{thermo}$
-with $S_\text{ice} = 5$ psu, which reproduces the monthly diagnostic with R² 0.99999.
+The data's freshwater flux is `pme_river` minus the ice's salt flux expressed as freshwater
+($-1000 F_\text{salt}/S_\text{ref}$, with $F_\text{salt}$ in kg of salt m⁻² s⁻¹, 1000 g/kg and $S_\text{ref} = 35$
+psu).
+ACCESS-OM2 saves no daily ice salt flux. CICE's is exactly
+
+$$
+F_\text{salt} = -\rho_i\,\big(10^{-3} S_\text{ice}\big)\,\frac{\partial V_\text{thermo}}{\partial t},
+$$
+
+with $\rho_i = 917$ kg m⁻³ the ice density, $S_\text{ice} = 5$ psu the fixed ice salinity ($10^{-3} S_\text{ice}$
+turns it from g into kg of salt per kg of ice) and $\partial V_\text{thermo}/\partial t$ the thermodynamic growth of
+the ice volume per unit area (m s⁻¹; CICE's `dvidtt`, saved in cm/day). Ice that grows takes its salt from the
+ocean, hence the minus sign. This reproduces the monthly diagnostic with R² 0.99999.
