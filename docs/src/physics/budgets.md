@@ -47,6 +47,8 @@ the scalar diagnostic `total_net_sfc_heating` does not close and is not used.
 
 ## Why the freshwater flux includes the ice's salt flux
 
-The data's freshwater flux is `pme_river` minus the ice's salt flux expressed as freshwater ($-1000 F_\text{salt}/S_\text{ref}$, $S_\text{ref} = 35$ psu).
+The data's freshwater flux is `pme_river` minus the ice's salt flux expressed as freshwater
+($-1000 F_\text{salt}/S_\text{ref}$, with $F_\text{salt}$ in kg of salt m⁻² s⁻¹, 1000 g/kg and $S_\text{ref} = 35$
+psu).
 ACCESS-OM2 saves no daily ice salt flux; CICE's is exactly $-\rho_i S_\text{ice} 10^{-3}\,\partial_t V_\text{thermo}$
 with $S_\text{ice} = 5$ psu, which reproduces the monthly diagnostic with R² 0.99999.
