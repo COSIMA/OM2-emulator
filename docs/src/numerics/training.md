@@ -33,7 +33,7 @@ poleward of 60° got ~27% of the loss for ~10% of the area).
 
 **MSE** (stage 1): its best prediction is the expected next state.
 
-**Fair CRPS** (stage 2), per cell, for members $x_1\dots x_M$ and truth $y$:
+**Fair CRPS** {cite:p}`Ferro2014` (stage 2), per cell, for members $x_1\dots x_M$ and truth $y$:
 
 $$
 \text{CRPS} = \frac1M\sum_i |x_i - y| \;-\; \frac{1}{2M(M-1)}\sum_{i\ne j}|x_i - x_j|

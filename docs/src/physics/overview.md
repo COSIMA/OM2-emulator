@@ -1,7 +1,7 @@
 # What is emulated
 
-ACCESS-OM2 couples three components through OASIS: the MOM5 ocean, the CICE5 sea ice and a data atmosphere
-(YATM) that reads the JRA55-do reanalysis. ACCESS-OEm replaces **only the ocean**.
+ACCESS-OM2 {cite:p}`Kiss2020` couples three components through OASIS: the MOM5 ocean, the CICE5 sea ice and a data
+atmosphere (YATM) that reads the JRA55-do reanalysis {cite:p}`Tsujino2018`. ACCESS-OEm replaces **only the ocean**.
 
 | Component | In ACCESS-OM2 | In ACCESS-OEm |
 |---|---|---|
