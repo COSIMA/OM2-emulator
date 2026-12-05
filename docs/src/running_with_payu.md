@@ -21,21 +21,21 @@ A sketch of what that could look like (illustrative only; the `access-oem` drive
 model: access-om2
 submodels:
     - name: atmosphere
-      model: yatm                       # unchanged
+      model: yatm                        # unchanged
       exe: /path/to/yatm.exe
       input: /path/to/jra55-do
       ncpus: 1
 
     - name: ocean
-      model: access-oem                 # was: mom
+      model: access-oem                  # was: mom
       exe: /path/to/access-oem-driver
       input:
-          - /path/to/trained/weights.pt         # the trained network
-          - /path/to/normalisation              # climatology and scales it was trained with
+          - /path/to/trained/weights.pt  # the trained network
+          - /path/to/normalisation       # climatology and scales it was trained with
       ngpus: 1
 
     - name: ice
-      model: cice                       # unchanged
+      model: cice                        # unchanged
       exe: /path/to/cice.exe
       input: /path/to/cice/inputs
       ncpus: 24
