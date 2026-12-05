@@ -271,9 +271,9 @@
 <span></span><span class="sd">"""</span>
 <span class="sd">Standard figures for the skill test, the control run and training history.</span>
 
-<span class="sd">All functions take the Datasets returned by evaluation.run_skill_test /</span>
-<span class="sd">run_control and return the matplotlib Figure. The plot_*_all_variables /</span>
-<span class="sd">plot_skill_evaluation functions draw every prognostic variable in the Dataset.</span>
+<span class="sd">All functions take the Datasets returned by `evaluation.run_skill_test` /</span>
+<span class="sd">`run_control` and return the matplotlib Figure. The plot_*_all_variables /</span>
+<span class="sd">`plot_skill_evaluation` functions draw every prognostic variable in the Dataset.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -345,7 +345,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_snapshots</span><span class="p">(</span><span class="n">skill</span><span class="p">,</span> <span class="n">periods</span><span class="p">,</span> <span class="n">anomaly_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">difference_scale</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Predicted anomaly, true anomaly and their difference, one row per period.</span>
-<span class="sd">    Scales as in plot_skill_evaluation (None = automatic).</span>
+<span class="sd">    Scales as in `plot_skill_evaluation` (None = automatic).</span>
 <span class="sd">    """</span>
     <span class="n">variable</span> <span class="o">=</span> <span class="n">variable</span> <span class="ow">or</span> <span class="n">_default_variable</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span>
     <span class="n">pred</span><span class="p">,</span> <span class="n">truth</span> <span class="o">=</span> <span class="n">skill</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">_pred_anom"</span><span class="p">],</span> <span class="n">skill</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">_truth_anom"</span><span class="p">]</span>
@@ -376,7 +376,7 @@
 <span class="sd">    difference (one row per period), with the global-integrated anomaly</span>
 <span class="sd">    through the skill test as a full-width panel underneath.</span>
 
-<span class="sd">    anomaly_scale / difference_scale: a number, {variable: number}, or None</span>
+<span class="sd">    `anomaly_scale` / `difference_scale`: a number, {variable: number}, or None</span>
 <span class="sd">    for an automatic scale (99th percentile of |truth anomaly| / |difference|).</span>
 <span class="sd">    """</span>
     <span class="n">pred</span><span class="p">,</span> <span class="n">truth</span> <span class="o">=</span> <span class="n">skill</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">_pred_anom"</span><span class="p">],</span> <span class="n">skill</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">_truth_anom"</span><span class="p">]</span>
@@ -452,7 +452,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    One row per variable (default: every prognostic variable): RMSE against</span>
 <span class="sd">    persistence and climatology, anomaly correlation, and anomaly amplitude</span>
-<span class="sd">    through the skill test (evaluation.skill_diagnostics).</span>
+<span class="sd">    through the skill test (`evaluation.skill_diagnostics`).</span>
 <span class="sd">    """</span>
     <span class="n">variables</span> <span class="o">=</span> <span class="p">[</span><span class="n">variables</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">variables</span> <span class="ow">or</span> <span class="n">prognostic_variables</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">variables</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">18</span><span class="p">,</span> <span class="mf">3.4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">variables</span><span class="p">)),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -485,7 +485,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Zonal power spectra of the truth (solid) and emulator (dashed) anomalies,</span>
 <span class="sd">    one row per variable, over the first, middle and last year of the skill</span>
-<span class="sd">    test (evaluation.zonal_spectrum). Emulator above the truth at short</span>
+<span class="sd">    test (`evaluation.zonal_spectrum`). Emulator above the truth at short</span>
 <span class="sd">    wavelengths = small-scale noise growing; below at long wavelengths =</span>
 <span class="sd">    large-scale anomalies fading.</span>
 <span class="sd">    """</span>
@@ -520,7 +520,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_meridional_transports</span><span class="p">(</span><span class="n">transports</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Implied meridional transports through the skill test (evaluation.</span>
-<span class="sd">    meridional_transports), one row per budget (heat = MHT, freshwater = MFWT):</span>
+<span class="sd">    `meridional_transports`), one row per budget (heat = MHT, freshwater = MFWT):</span>
 
 <span class="sd">      1. time-mean northward transport, ACCESS-OM2 vs emulator, both implied</span>
 <span class="sd">         from content tendency and surface flux (the emulator's best possible</span>
@@ -568,10 +568,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_rmse_by_epoch</span><span class="p">(</span><span class="n">history</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">baselines</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Train and validation RMSE (normalised units) per epoch, one panel per</span>
-<span class="sd">    variable. history is EmulatorModule.rmse_history, or a run_dir whose</span>
-<span class="sd">    metrics.csv has the {stage}_rmse_{variable} columns. baselines is an</span>
+<span class="sd">    variable. history is `EmulatorModule.rmse_history`, or a `run_dir` whose</span>
+<span class="sd">    `metrics.csv` has the {stage}_rmse_{variable} columns. baselines is an</span>
 <span class="sd">    optional {label: {variable: rmse}}, each drawn as a horizontal line, e.g.</span>
-<span class="sd">    {"Validation persistence (z held fixed)": evaluation.persistence_rmse(...),</span>
+<span class="sd">    {"Validation persistence (z held fixed)": `evaluation.persistence_rmse(...)`,</span>
 <span class="sd">     "Validation climatology (zero anomaly)": evaluation.climatology_rmse(...)}.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">history</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
@@ -676,7 +676,7 @@
 <div class="viewcode-block" id="plot_training_history">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.plots.plot_training_history">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_training_history</span><span class="p">(</span><span class="n">run_dir</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Train/validation loss per epoch from the CSV log in run_dir (needs train.run_dir)."""</span>
+<span class="w">    </span><span class="sd">"""Train/validation loss per epoch from the CSV log in `run_dir` (needs `train.run_dir`)."""</span>
     <span class="n">metrics</span> <span class="o">=</span> <span class="n">read_metrics</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mf">4.5</span><span class="p">),</span> <span class="n">constrained_layout</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"train_loss"</span><span class="p">,</span> <span class="s2">"val_loss"</span><span class="p">):</span>
@@ -695,7 +695,7 @@
 <div class="viewcode-block" id="plot_growth_mode">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.plots.plot_growth_mode">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_growth_mode</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Maps of the leading growth mode from evaluation.leading_growth_mode, one panel per variable."""</span>
+<span class="w">    </span><span class="sd">"""Maps of the leading growth mode from `evaluation.leading_growth_mode`, one panel per variable."""</span>
     <span class="n">lat</span><span class="p">,</span> <span class="n">lon</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="s2">"latitude"</span><span class="p">],</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span><span class="p">[</span><span class="s2">"longitude"</span><span class="p">]</span>
     <span class="n">names</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s2">"names"</span><span class="p">]</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">),</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="n">squeeze</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">constrained_layout</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

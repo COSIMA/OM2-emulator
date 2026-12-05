@@ -271,7 +271,7 @@
 <span></span><span class="sd">"""</span>
 <span class="sd">Long, repeat-year control runs: stability over centuries.</span>
 
-<span class="sd">run_repeat_year_control drives an emulator with one forcing year repeated</span>
+<span class="sd">`run_repeat_year_control` drives an emulator with one forcing year repeated</span>
 <span class="sd">(default ACCESS-OM2's RYF year, May 1990 - April 1991) for many years. With</span>
 <span class="sd">balance=True the year's net global heat and freshwater fluxes are removed</span>
 <span class="sd">(a uniform offset over the ocean, length-weighted so the year integrates to</span>
@@ -304,10 +304,10 @@
 <span class="sd">    removed from each budget flux channel {channel: W m^-2 (or kg m^-2 s^-1)}.</span>
 
 <span class="sd">    The offset is the length-weighted mean of the ocean-integrated flux over</span>
-<span class="sd">    the months divided by the ocean area, so sum_i (G_i - offset * A) L_i = 0.</span>
+<span class="sd">    the months divided by the ocean area, so `sum_i` (`G_i` - offset * A) `L_i` = 0.</span>
 <span class="sd">    It is subtracted from the physical flux at every ocean cell; in z-scores</span>
 <span class="sd">    that is offset / std. Budget flux channels are those of every closure in</span>
-<span class="sd">    cfg.loss.closures whose flux variable is forcing, enforced or not, so an</span>
+<span class="sd">    `cfg.loss.closures` whose flux variable is forcing, enforced or not, so an</span>
 <span class="sd">    unconstrained emulator gets the same balanced input.</span>
 <span class="sd">    """</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span>
@@ -334,7 +334,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_balanced_constraint</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">month_indices</span><span class="p">,</span> <span class="n">offsets</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""build_constraint with each flux channel's global integral reduced by offset x ocean area."""</span>
+<span class="w">    </span><span class="sd">"""`build_constraint` with each flux channel's global integral reduced by offset x ocean area."""</span>
     <span class="n">constraint</span> <span class="o">=</span> <span class="n">build_constraint</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">constraint</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">offsets</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">constraint</span>
@@ -351,8 +351,8 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">run_repeat_year_control</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">first_month</span><span class="o">=</span><span class="s2">"1990-05"</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">members</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">balance</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                             <span class="n">snapshot_years</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Seed from the truth at the month before first_month, then run `years`</span>
-<span class="sd">    repeats of the 12 months from first_month, `members` members at once.</span>
+<span class="sd">    Seed from the truth at the month before `first_month`, then run `years`</span>
+<span class="sd">    repeats of the 12 months from `first_month`, `members` members at once.</span>
 <span class="sd">    Returns an xarray Dataset of diagnostics (see the module docstring), with</span>
 <span class="sd">    attrs giving the forcing year, the balance offsets and the member count.</span>
 <span class="sd">    """</span>
@@ -460,7 +460,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.longrun.plot_long_controls">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_long_controls</span><span class="p">(</span><span class="n">controls</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    controls = {emulator: run_repeat_year_control Dataset}. One row per</span>
+<span class="sd">    controls = {emulator: `run_repeat_year_control` Dataset}. One row per</span>
 <span class="sd">    variable; columns: annual-mean global anomaly, annual-mean RMS anomaly</span>
 <span class="sd">    (member mean, shading: member range; dashed: the truth's typical RMS from</span>
 <span class="sd">    `reference` = {variable: value}), annual maximum |z|, and each decade's</span>

@@ -272,7 +272,7 @@
 <span class="sd">Training the native (1.5-h) emulator from a POOL of its own free runs: FengWu's replay buffer at ACCESS-OM2's step.</span>
 
 <span class="sd">Every training sample starts from a state the network drifted into by itself, at some date and some age (days since</span>
-<span class="sd">the run left ACCESS-OM2's state), and is then rolled out WINDOW_DAYS days at the native 1.5-h step, the coupler on</span>
+<span class="sd">the run left ACCESS-OM2's state), and is then rolled out `WINDOW_DAYS` days at the native 1.5-h step, the coupler on</span>
 <span class="sd">the rollout's own state every step, and scored on DAILY means against ACCESS-OM2's daily means (the user's decision:</span>
 <span class="sd">the coupler leakage is a property of the step, which stays at 1.5 h; sub-daily errors are accepted).</span>
 
@@ -292,10 +292,10 @@
 <span class="sd">        emulators; see the docs). Each gradient step is recomputed in the backward pass instead of kept</span>
 <span class="sd">        (torch.utils.checkpoint). The GPUs average their gradients (all_reduce) and Adam takes one step.</span>
 
-<span class="sd">Data: the compact per-year files ingest_year writes (train_YYYY.pt: the coupler's per-step inputs and ACCESS-OM2's</span>
-<span class="sd">daily means), copied by the job to each node's NVMe (TRAIN_CACHE), and the 3-hourly weather cache. The weather and</span>
+<span class="sd">Data: the compact per-year files `ingest_year` writes (`train_YYYY.pt`: the coupler's per-step inputs and ACCESS-OM2's</span>
+<span class="sd">daily means), copied by the job to each node's NVMe (`TRAIN_CACHE`), and the 3-hourly weather cache. The weather and</span>
 <span class="sd">the per-step inputs of every window are gathered a day at a time on a background thread while the GPU works on the</span>
-<span class="sd">day before (DayLoader).</span>
+<span class="sd">day before (`DayLoader`).</span>
 
 <span class="sd">    srun ... python -m Experiment.native_pool            (in src/; jobs/native_pool_train.slurm)</span>
 <span class="sd">"""</span>
@@ -363,7 +363,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The training years on this GPU: ACCESS-OM2's daily means as z-scores (on the GPU, ~0.6 GB a year), the last two</span>
 <span class="sd">    steps of every day (host, memory-mapped), the coupler's per-step inputs (host, memory-mapped; streamed a day at a</span>
-<span class="sd">    time by DayLoader).</span>
+<span class="sd">    time by `DayLoader`).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">years</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">normalisation</span><span class="p">,</span> <span class="n">device</span><span class="p">):</span>
@@ -397,7 +397,7 @@
 <div class="viewcode-block" id="TrainData.true_start">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_pool.TrainData.true_start">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">true_start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">days</span><span class="p">,</span> <span class="n">to_grid</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""NativeMemory of ACCESS-OM2 at the start of each global day (B,): its last two steps and 60 daily means."""</span>
+<span class="w">        </span><span class="sd">"""`NativeMemory` of ACCESS-OM2 at the start of each global day (B,): its last two steps and 60 daily means."""</span>
         <span class="n">last2</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">days</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
             <span class="n">data</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_where_day</span><span class="p">(</span><span class="n">d</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
@@ -470,7 +470,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_pool.DayLoader">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DayLoader</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""One day's inputs for a batch, gathered on a background thread and copied on a side stream while the GPU works</span>
-<span class="sd">    on the day before: request(days (B,)) then get() -&gt; {key: (B, 16, ...)} on the GPU, every key of STEP_KEYS."""</span>
+<span class="sd">    on the day before: `request(days (B,))` then `get()` -&gt; {key: (B, 16, ...)} on the GPU, every key of `STEP_KEYS`."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">tables</span><span class="p">,</span> <span class="n">device</span><span class="p">):</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">concurrent.futures</span>
@@ -524,12 +524,12 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_pool.Pool">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Pool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    This GPU's free runs (see the module docstring). After build(max_age):</span>
+<span class="sd">    This GPU's free runs (see the module docstring). After `build(max_age)`:</span>
 <span class="sd">        daily (R, A, 6, N) float16   each run's daily-mean z of its days 0 .. A-1 (day 0: its first day)</span>
 <span class="sd">        last2 (R, J, 12, N) float16  each run's last two steps at the start of its days 0, POOL_STRIDE_DAYS, ...</span>
 <span class="sd">        start_day (R,)               each run's first day (global);  valid (R,) the starts each run reached before it</span>
 <span class="sd">                                     went astray (non-finite or |z| &gt; STATE_LIMIT), if it did</span>
-<span class="sd">    sample(B) -&gt; (memory, first days, ages): pool starts, uniformly over every run's starts (age 0 included).</span>
+<span class="sd">    `sample(B)` -&gt; (memory, first days, ages): pool starts, uniformly over every run's starts (age 0 included).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">coupler</span><span class="p">,</span> <span class="n">step</span><span class="p">,</span> <span class="n">n_runs</span><span class="p">,</span> <span class="n">generator</span><span class="p">):</span>
@@ -579,7 +579,7 @@
 
     <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">global_diagnostics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Every run's daily global values, and ACCESS-OM2's on the same days, (R, max_age, 6) float64 each: the ocean</span>
+<span class="w">        </span><span class="sd">"""Every run's daily global values, and ACCESS-OM2's on the same days, (R, `max_age`, 6) float64 each: the ocean</span>
 <span class="sd">        totals of the heat (J) and salt (psu kg) content, and the area-weighted means of SST, SSS, u and v."""</span>
         <span class="n">c</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">A</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupler</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_runs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_age</span>
         <span class="n">weight</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">cell_area</span> <span class="o">/</span> <span class="n">c</span><span class="o">.</span><span class="n">cell_area</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
@@ -596,7 +596,7 @@
 <div class="viewcode-block" id="Pool.sample">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_pool.Pool.sample">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">sample</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">allowed_days</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""B starts: (NativeMemory, first days (B,), ages (B,) days)."""</span>
+<span class="w">        </span><span class="sd">"""B starts: (`NativeMemory`, first days (B,), ages (B,) days)."""</span>
         <span class="n">c</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupler</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_age</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">days</span> <span class="o">=</span> <span class="n">allowed_days</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">allowed_days</span><span class="p">),</span> <span class="p">(</span><span class="n">B</span><span class="p">,),</span> <span class="n">generator</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">generator</span><span class="p">)]</span>
@@ -634,9 +634,9 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">window_loss</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">coupler</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">memory</span><span class="p">,</span> <span class="n">days</span><span class="p">,</span> <span class="n">loader</span><span class="p">,</span> <span class="n">grad_days</span><span class="p">,</span> <span class="n">losses</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="n">input_noise</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
                 <span class="n">n_days</span><span class="o">=</span><span class="n">WINDOW_DAYS</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Roll each start n_days days on (the loader streams each day's inputs, prefetching the next) and score every</span>
+<span class="sd">    Roll each start `n_days` days on (the loader streams each day's inputs, prefetching the next) and score every</span>
 <span class="sd">    day's mean against ACCESS-OM2's. Returns (the loss of the gradient days, with gradients; every day's loss,</span>
-<span class="sd">    (n_days,) detached; the memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it</span>
+<span class="sd">    (`n_days`,) detached; the memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it</span>
 <span class="sd">    starts from is held fixed (detached), so no gradient runs back through a chain of days.</span>
 <span class="sd">    """</span>
     <span class="n">c</span> <span class="o">=</span> <span class="n">step</span><span class="o">.</span><span class="n">coupler</span>
@@ -745,7 +745,7 @@
 <div class="viewcode-block" id="pool_astray">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_pool.pool_astray">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pool_astray</span><span class="p">(</span><span class="n">pool</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">world</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""How many of the pool's runs, on all GPUs, went astray (non-finite or |z| &gt; STATE_LIMIT) before max_age."""</span>
+<span class="w">    </span><span class="sd">"""How many of the pool's runs, on all GPUs, went astray (non-finite or |z| &gt; `STATE_LIMIT`) before `max_age`."""</span>
     <span class="k">if</span> <span class="n">pool</span><span class="o">.</span><span class="n">max_age</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">pool</span><span class="o">.</span><span class="n">valid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="mi">0</span>
     <span class="n">n</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">pool</span><span class="o">.</span><span class="n">valid</span> <span class="o">&lt;</span> <span class="p">(</span><span class="n">pool</span><span class="o">.</span><span class="n">max_age</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">POOL_STRIDE_DAYS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>

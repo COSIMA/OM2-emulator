@@ -310,13 +310,13 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">compute_normalisation</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">fit_period</span><span class="p">,</span> <span class="n">mask_variable</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The monthly climatology of every variable: the mean and std of each grid</span>
-<span class="sd">    cell for each calendar month, fitted over fit_period (first and last month,</span>
+<span class="sd">    cell for each calendar month, fitted over `fit_period` (first and last month,</span>
 <span class="sd">    inclusive). Both are returned on ds's whole time axis: every month gets its</span>
 <span class="sd">    calendar month's values. Also returns the ocean mask: 1 where</span>
-<span class="sd">    mask_variable has data in the first month, 0 on land.</span>
+<span class="sd">    `mask_variable` has data in the first month, 0 on land.</span>
 
 <span class="sd">    ds has dimensions (time, latitude, longitude). The numbers are the same as</span>
-<span class="sd">    the "Spatial_climatology" strategy of Data.build_normalisation (the</span>
+<span class="sd">    the "Spatial_climatology" strategy of `Data.build_normalisation` (the</span>
 <span class="sd">    PyEarthTools version used by the older notebooks); the test suite checks</span>
 <span class="sd">    this.</span>
 <span class="sd">    """</span>
@@ -351,8 +351,8 @@
 <span class="sd">    far outside anything the network saw in training. With one scale per flux, the same error is</span>
 <span class="sd">    small everywhere.</span>
 
-<span class="sd">    std        : Dataset of (time, latitude, longitude) per-cell std, from compute_normalisation</span>
-<span class="sd">    ocean_area : (latitude, longitude) DataArray, cell area on ocean and 0 on land</span>
+<span class="sd">    std        : Dataset of (time, latitude, longitude) per-cell std, from `compute_normalisation`</span>
+<span class="sd">    `ocean_area` : (latitude, longitude) DataArray, cell area on ocean and 0 on land</span>
 <span class="sd">    returns    : {variable: float}</span>
 <span class="sd">    """</span>
     <span class="n">weight</span> <span class="o">=</span> <span class="n">ocean_area</span> <span class="o">/</span> <span class="n">ocean_area</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
@@ -551,8 +551,8 @@
 <span class="sd">      initial_forcing   (B, C, H, W)           month t0 (closure's two-month flux average)</span>
 <span class="sd">      target_time_index (B, n_steps)           time indices t0+1 ... t0+n_steps</span>
 
-<span class="sd">    Only n_steps target/forcing months are cut, so short rollouts (e.g. early</span>
-<span class="sd">    in a rollout_schedule) move proportionally less data.</span>
+<span class="sd">    Only `n_steps` target/forcing months are cut, so short rollouts (e.g. early</span>
+<span class="sd">    in a `rollout_schedule`) move proportionally less data.</span>
 <span class="sd">    """</span>
     <span class="n">device</span> <span class="o">=</span> <span class="n">prognostic</span><span class="o">.</span><span class="n">device</span>
     <span class="n">t0</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">t0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
@@ -576,7 +576,7 @@
 <span class="sd">    Everything downstream code needs from the data, plus the dataloaders.</span>
 
 <span class="sd">    The dataloaders yield batches of initial months (B,) only; turn them into</span>
-<span class="sd">    windows with `windows` (on the CPU) or let EmulatorModule cut them on</span>
+<span class="sd">    windows with `windows` (on the CPU) or let `EmulatorModule` cut them on</span>
 <span class="sd">    the GPU.</span>
 <span class="sd">    """</span>
 
@@ -604,7 +604,7 @@
 <div class="viewcode-block" id="ExperimentData.windows">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.data.ExperimentData.windows">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">windows</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">n_steps</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_prior</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Rollout windows (see gather_windows) for initial months t0, from the CPU fields."""</span>
+<span class="w">        </span><span class="sd">"""Rollout windows (see `gather_windows`) for initial months t0, from the CPU fields."""</span>
         <span class="n">f</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span>
         <span class="k">return</span> <span class="n">gather_windows</span><span class="p">(</span>
             <span class="n">f</span><span class="p">[</span><span class="s2">"prognostic"</span><span class="p">],</span> <span class="n">f</span><span class="p">[</span><span class="s2">"forcing"</span><span class="p">],</span> <span class="n">t0</span><span class="p">,</span>

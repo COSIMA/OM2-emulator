@@ -289,7 +289,7 @@
 <span class="sd">    A convolution that sees only ocean cells: a partial convolution (Liu et al. 2018,</span>
 <span class="sd">    "Image Inpainting for Irregular Holes Using Partial Convolutions").</span>
 
-<span class="sd">    forward(x, mask) -&gt; (out, new_mask)</span>
+<span class="sd">    `forward(x, mask)` -&gt; (out, `new_mask`)</span>
 <span class="sd">        x        : (B, C_in, H, W)</span>
 <span class="sd">        mask     : (B, 1, H, W), or (1, 1, H, W) shared by the whole batch; 1 = ocean, 0 = land</span>
 <span class="sd">        out      : (B, C_out, H_out, W_out)</span>
@@ -354,14 +354,14 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">upsample_on_grid</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Bilinear upsampling of x (B, C, h, w) to size = (H, W) on the ACCESS-OM2 tripolar grid, with the</span>
-<span class="sd">    same neighbours as PartialConv2d:</span>
+<span class="sd">    same neighbours as `PartialConv2d`:</span>
 <span class="sd">      * longitude (the last dimension) is periodic: one column is wrapped around on each side, so the</span>
 <span class="sd">        east and west edges interpolate across the seam. W must be a whole multiple of w.</span>
 <span class="sd">      * north: the tripole fold. One ghost row, the top row reversed in x, is added above the top row,</span>
 <span class="sd">        so the output rows nearest the fold interpolate towards their fold neighbours instead of</span>
 <span class="sd">        copying the top row. (South is left as it was: the edge row is repeated.)</span>
 <span class="sd">    The ghost rows and columns are cut off again afterwards. The interpolation is given the true scale</span>
-<span class="sd">    factors, so every output cell samples the same input position as plain F.interpolate(x, size).</span>
+<span class="sd">    factors, so every output cell samples the same input position as plain `F.interpolate(x, size)`.</span>
 <span class="sd">    """</span>
     <span class="n">h</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span>
     <span class="n">scale_x</span> <span class="o">=</span> <span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="n">w</span>                  <span class="c1"># e.g. 2: every input column becomes 2 output columns</span>
@@ -557,9 +557,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">UNet</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Mask-aware U-Net: two stride-2 encoder levels, a bottleneck, and a decoder with skip connections at</span>
-<span class="sd">    every resolution. Every convolution is a PartialConv2d, so land never enters the computation.</span>
+<span class="sd">    every resolution. Every convolution is a `PartialConv2d`, so land never enters the computation.</span>
 
-<span class="sd">    forward(x, mask) -&gt; (B, output_channel_count, H, W)</span>
+<span class="sd">    `forward(x, mask)` -&gt; (B, `output_channel_count`, H, W)</span>
 <span class="sd">        x    : (B, input_channel_count, H, W) inputs (prior states, forcing, [noise])</span>
 <span class="sd">        mask : (1, 1, H, W) or (B, 1, H, W) ocean mask, 1 = ocean</span>
 
@@ -568,12 +568,12 @@
 <span class="sd">        level 1 (1/2 resolution)   : width_multiplier * width_channel_count   (32 for 8 inputs and 4)</span>
 <span class="sd">        level 2 (1/4 resolution)   : 2 x level 1</span>
 <span class="sd">        bottleneck (1/4 resolution): 4 x level 1</span>
-<span class="sd">    width_channel_count defaults to input_channel_count. Setting it lets extra inputs (the noise</span>
+<span class="sd">    `width_channel_count` defaults to `input_channel_count`. Setting it lets extra inputs (the noise</span>
 <span class="sd">    channels of the CRPS ensemble) leave every layer but the first unchanged, so a trained network's</span>
-<span class="sd">    weights still fit. width_multiplier must be &gt;= 2 for the first layer to carry every signed input</span>
-<span class="sd">    through its ReLU (each needs a +/- pair of channels). vector_inputs: the input channels that are grid</span>
+<span class="sd">    weights still fit. `width_multiplier` must be &gt;= 2 for the first layer to carry every signed input</span>
+<span class="sd">    through its ReLU (each needs a +/- pair of channels). `vector_inputs`: the input channels that are grid</span>
 <span class="sd">    components of vectors (u, v, wind stress); the first layer's fold padding flips their sign</span>
-<span class="sd">    (PartialConv2d fold_sign). Without it, the native free runs' currents ran away next to the fold</span>
+<span class="sd">    (`PartialConv2d` `fold_sign`). Without it, the native free runs' currents ran away next to the fold</span>
 <span class="sd">    (u 1.09 m/s at 89.8N where ACCESS-OM2 has ~0.001) and the columns there drifted out of range.</span>
 
 <span class="sd">    Design notes:</span>

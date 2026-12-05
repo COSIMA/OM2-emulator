@@ -287,9 +287,9 @@
 <span class="sd">                   conserves (freshwater content would need each column's mass, which MOM does not save exactly).</span>
 
 <span class="sd">The rerun's files (the Ocean emulator session's final table, tested on Jan 1959): outputNNN/ocean/</span>
-<span class="sd">ocean_step_snap__YYYY_MM.nc (snapshots) and ocean_step_flux__YYYY_MM.nc (the step's fluxes, with time_bounds,</span>
+<span class="sd">`ocean_step_snap__YYYY_MM.nc` (snapshots) and `ocean_step_flux__YYYY_MM.nc` (the step's fluxes, with `time_bounds`,</span>
 <span class="sd">and aice: the ice fraction MOM received for the step; CICE's own per-step history ran its ranks out of memory). How</span>
-<span class="sd">their stamps pair with the steps (RERUN_NAMES), measured on that test:</span>
+<span class="sd">their stamps pair with the steps (`RERUN_NAMES`), measured on that test:</span>
 <span class="sd">    snapshots       stamped at the end of a step, but holding the content at its START (the heat budget closes only</span>
 <span class="sd">                    with that pairing): the state at the end of step k is the record stamped at the end of step k+1</span>
 <span class="sd">    fluxes, aice    stamped at the step's centre</span>
@@ -297,13 +297,13 @@
 
 <span class="sd">The rerun's fields at the 1.5-h output frequency are one step each: a "mean" over the interval is the value applied</span>
 <span class="sd">in that step. Averaged fields are stamped at the step's centre, snapshots at its end; records are matched to steps</span>
-<span class="sd">by those stamps (RerunYear), not by their position, so it does not matter how they are grouped into files.</span>
+<span class="sd">by those stamps (`RerunYear`), not by their position, so it does not matter how they are grouped into files.</span>
 
-<span class="sd">The data arrives a model year at a time (watch_and_pull), each year is turned into one memory-mappable file of</span>
-<span class="sd">physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen</span>
-<span class="sd">(fit_normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).</span>
+<span class="sd">The data arrives a model year at a time (`watch_and_pull`), each year is turned into one memory-mappable file of</span>
+<span class="sd">physical values (`ingest_year`), the normalisation is fitted once on the first `FIT_YEARS` and then frozen</span>
+<span class="sd">(`fit_normalisation`), and every new year starts a training increment from the last checkpoint (`native_train.py`).</span>
 
-<span class="sd">Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as daily.py.</span>
+<span class="sd">Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as `daily.py`.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
@@ -381,7 +381,7 @@
 <div class="viewcode-block" id="ingested_steps">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.ingested_steps">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ingested_steps</span><span class="p">(</span><span class="n">year</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Steps of a year in its ingested files: the whole year, but LAST_RERUN_YEAR a day short."""</span>
+<span class="w">    </span><span class="sd">"""Steps of a year in its ingested files: the whole year, but `LAST_RERUN_YEAR` a day short."""</span>
     <span class="k">return</span> <span class="n">steps_in_year</span><span class="p">(</span><span class="n">year</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">STEPS_PER_DAY</span> <span class="k">if</span> <span class="n">year</span> <span class="o">==</span> <span class="n">LAST_RERUN_YEAR</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span></div>
 
 
@@ -411,7 +411,7 @@
 <span class="sd">    covers (2,920 forcing updates a year, at 00, 03, ... Z), so step k of a day takes the day's record k // 2.</span>
 <span class="sd">    Returns (month index into the weather cache, record within that month), both like `steps`.</span>
 
-<span class="sd">    month_starts: (M,) global step index of the first step of every month of the weather cache.</span>
+<span class="sd">    `month_starts`: (M,) global step index of the first step of every month of the weather cache.</span>
 <span class="sd">    """</span>
     <span class="n">steps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span>
     <span class="n">month</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">month_starts</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
@@ -423,7 +423,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.basis">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">basis</span><span class="p">(</span><span class="n">steps</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    (.., N_BASIS) float64: the functions the normalisation's mean and variance are fitted with, at each step's centre:</span>
+<span class="sd">    (.., `N_BASIS`) float64: the functions the normalisation's mean and variance are fitted with, at each step's centre:</span>
 <span class="sd">    1, 3 annual harmonics, and 2 diurnal harmonics (UTC: each cell's own fit gives its local time) each modulated by</span>
 <span class="sd">    1 and the first annual harmonic (the diurnal cycle of the heat flux is ~10 x larger in summer).</span>
 <span class="sd">    """</span>
@@ -451,7 +451,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.u_to_t">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">u_to_t</span><span class="p">(</span><span class="n">field</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A u-cell field (..., H, W), NaN on land, averaged onto the t-cells: the mean of the defined corners among the</span>
-<span class="sd">    four u-corners (i, j), (i-1, j), (i, j-1), (i-1, j-1), longitude periodic (as om2_grid.regrid_u_to_t)."""</span>
+<span class="sd">    four u-corners `(i, j)`, `(i-1, j)`, `(i, j-1)`, `(i-1, j-1)`, longitude periodic (as `om2_grid.regrid_u_to_t`)."""</span>
     <span class="n">ne</span> <span class="o">=</span> <span class="n">field</span>
     <span class="n">nw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">south</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">1</span><span class="p">,</span> <span class="p">:],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">2</span><span class="p">)</span>
@@ -508,7 +508,7 @@
 <div class="viewcode-block" id="map_watched">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.map_watched">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">map_watched</span><span class="p">(</span><span class="n">pool</span><span class="p">,</span> <span class="n">fn</span><span class="p">,</span> <span class="n">jobs</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""pool.map(fn, jobs), in order, but raising TimeoutError if any result takes longer than `timeout` seconds after</span>
+<span class="w">    </span><span class="sd">"""`pool.map(fn, jobs)`, in order, but raising TimeoutError if any result takes longer than `timeout` seconds after</span>
 <span class="sd">    the one before it (a hung pool); with `label`, prints each result's arrival."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
     <span class="n">pending</span> <span class="o">=</span> <span class="p">[</span><span class="n">pool</span><span class="o">.</span><span class="n">apply_async</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="p">(</span><span class="n">job</span><span class="p">,))</span> <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">]</span>
@@ -539,8 +539,8 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Every rerun variable of one year, step by step, from the netCDF files in `folders` (the year's, and the next</span>
 <span class="sd">    year's if it has come: the snapshot that ends 31 December may be stamped there). Records are found by their time</span>
-<span class="sd">    stamps: a step value of step k is stamped at its centre, a snapshot at its end. LAST_RERUN_YEAR lacks its last</span>
-<span class="sd">    day (n_steps is a day short).</span>
+<span class="sd">    stamps: a step value of step k is stamped at its centre, a snapshot at its end. `LAST_RERUN_YEAR` lacks its last</span>
+<span class="sd">    day (`n_steps` is a day short).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">year</span><span class="p">,</span> <span class="n">folders</span><span class="p">):</span>
@@ -574,15 +574,15 @@
 <div class="viewcode-block" id="RerunYear.read">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.RerunYear.read">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">steps</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""(len(steps), H, W) of `key` at the year's steps `steps` (consecutive), NaN on land, on the t-cells, in the</span>
-<span class="sd">        file's own precision (temp_int_rhodz and salt_int_rhodz are float64: a step's change is below float32's)."""</span>
+<span class="w">        </span><span class="sd">"""(`len(steps)`, H, W) of `key` at the year's steps `steps` (consecutive), NaN on land, on the t-cells, in the</span>
+<span class="sd">        file's own precision (`temp_int_rhodz` and `salt_int_rhodz` are float64: a step's change is below float32's)."""</span>
         <span class="k">return</span> <span class="n">_read</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">where</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="RerunYear.read_many">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.RerunYear.read_many">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">read_many</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">keys</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">pool</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""{key: read(key, steps)}, the keys decompressed in parallel by `pool` (each record is zlib-compressed on</span>
+<span class="w">        </span><span class="sd">"""{key: `read(key, steps)`}, the keys decompressed in parallel by `pool` (each record is zlib-compressed on</span>
 <span class="sd">        its own, and decompression is what an ingest spends its time on)."""</span>
         <span class="k">if</span> <span class="n">pool</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">steps</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">}</span>
@@ -603,7 +603,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.physical_steps">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">physical_steps</span><span class="p">(</span><span class="n">rerun</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">ocean_cells</span><span class="p">,</span> <span class="n">pool</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The state, the fluxes and the ice of consecutive steps of a RerunYear (step -1: the start of the year), at the</span>
+<span class="sd">    The state, the fluxes and the ice of consecutive steps of a `RerunYear` (step -1: the start of the year), at the</span>
 <span class="sd">    ocean cells:</span>
 <span class="sd">        state   (n, 6, N) float64  STATE at the end of each step (J/m2, psu kg/m2, degC, psu, m/s, m/s)</span>
 <span class="sd">        fluxes  (n, 5, N) float64  FLUXES applied in each step: heat (the monthly data's total_surface_heat_flx),</span>
@@ -667,7 +667,7 @@
 <div class="viewcode-block" id="Grid.restoring_target">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.Grid.restoring_target">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">restoring_target</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">steps</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""(len(steps), N): MOM's monthly target interpolated linearly between mid-months to each step's centre."""</span>
+<span class="w">        </span><span class="sd">"""(`len(steps)`, N): MOM's monthly target interpolated linearly between mid-months to each step's centre."""</span>
         <span class="n">centre</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">FIRST_YEAR</span><span class="si">}</span><span class="s2">-01-01T00:00"</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">)</span> <span class="o">+</span> <span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">STEP_SECONDS</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"timedelta64[s]"</span><span class="p">)</span>
         <span class="n">months</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">FIRST_YEAR</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">-12"</span><span class="p">,</span> <span class="s2">"M"</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">(</span><span class="s2">"2020-01"</span><span class="p">,</span> <span class="s2">"M"</span><span class="p">))</span>
         <span class="n">starts</span> <span class="o">=</span> <span class="n">months</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[s]"</span><span class="p">)</span>
@@ -684,9 +684,9 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.native_open_ocean_fluxes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">native_open_ocean_fluxes</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">open_water</span><span class="p">,</span> <span class="n">surface</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    coupler.open_ocean_fluxes on one JRA55-do record per row, times the open-water fraction: (B, 4, cells) heat,</span>
-<span class="sd">    freshwater, tau_x, tau_y into the ocean. records (B, 5, cells) float16 as the weather cache stores them;</span>
-<span class="sd">    open_water (B, cells); surface (B, 3, cells) SST (K), u, v (m/s).</span>
+<span class="sd">    `coupler.open_ocean_fluxes` on one JRA55-do record per row, times the open-water fraction: (B, 4, cells) heat,</span>
+<span class="sd">    freshwater, `tau_x`, `tau_y` into the ocean. records (B, 5, cells) float16 as the weather cache stores them;</span>
+<span class="sd">    `open_water` (B, cells); surface (B, 3, cells) SST (K), u, v (m/s).</span>
 <span class="sd">    """</span>
     <span class="n">valid</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">records</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">surface</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">records_sum</span> <span class="o">=</span> <span class="n">_records_sum_compiled</span> <span class="k">if</span> <span class="n">surface</span><span class="o">.</span><span class="n">is_cuda</span> <span class="k">else</span> <span class="n">_records_sum</span>
@@ -700,7 +700,7 @@
 <div class="viewcode-block" id="step_top_cell_mass">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.step_top_cell_mass">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">step_top_cell_mass</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">steps</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""(len(steps), N): the month's top-cell mass of each step."""</span>
+<span class="w">    </span><span class="sd">"""(`len(steps)`, N): the month's top-cell mass of each step."""</span>
     <span class="n">month</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">month_starts</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">(),</span> <span class="n">right</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">top_cell_mass</span><span class="p">)[</span><span class="n">month</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">()</span></div>
 
@@ -709,7 +709,7 @@
 <div class="viewcode-block" id="step_records">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.step_records">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">step_records</span><span class="p">(</span><span class="n">weather</span><span class="p">,</span> <span class="n">month_starts</span><span class="p">,</span> <span class="n">steps</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""(len(steps), 5, N) float16: the JRA55-do record applied in each step (jra_record), from the weather cache."""</span>
+<span class="w">    </span><span class="sd">"""(`len(steps)`, 5, N) float16: the JRA55-do record applied in each step (`jra_record`), from the weather cache."""</span>
     <span class="n">month</span><span class="p">,</span> <span class="n">record</span> <span class="o">=</span> <span class="n">jra_record</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">steps</span><span class="p">),</span> <span class="n">month_starts</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">weather</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="p">:,</span> <span class="n">r</span><span class="p">]</span> <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">month</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">record</span><span class="o">.</span><span class="n">tolist</span><span class="p">())])</span></div>
 
@@ -718,7 +718,7 @@
 <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">ingest_year</span><span class="p">(</span><span class="n">year</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">out_dir</span><span class="o">=</span><span class="n">NATIVE_CACHE</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">,</span> <span class="n">chunk</span><span class="o">=</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">8</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    One rerun year -&gt; out_dir/year_YYYY.pt (torch.save, memory-mappable), all at the ocean cells, physical units:</span>
+<span class="sd">    One rerun year -&gt; `out_dir/year_YYYY.pt` (`torch.save`, memory-mappable), all at the ocean cells, physical units:</span>
 <span class="sd">        state     (S, 6, N) float64  STATE at the end of every step (S = steps in the year, a day fewer in</span>
 <span class="sd">                                     LAST_RERUN_YEAR); start (6, N): at its start</span>
 <span class="sd">        coupled   (S, 5, N) float32  the fluxes MOM applied in every step: what the coupler gives on ACCESS-OM2's state</span>
@@ -791,7 +791,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.restoring_salt_flux">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">restoring_salt_flux</span><span class="p">(</span><span class="n">sss</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">top_cell_mass</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x</span>
-<span class="sd">    coupler.salinity_restoring (which gives it as the equivalent freshwater flux)."""</span>
+<span class="sd">    `coupler.salinity_restoring` (which gives it as the equivalent freshwater flux)."""</span>
     <span class="k">return</span> <span class="o">-</span><span class="n">S_REF</span> <span class="o">*</span> <span class="n">salinity_restoring</span><span class="p">(</span><span class="n">sss</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">top_cell_mass</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">)</span></div>
 
 
@@ -804,9 +804,9 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_fit_year</span><span class="p">(</span><span class="n">job</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""One year's least-squares sums (a worker of fit_normalisation): for the mean, the basis' Gram matrix and its</span>
+<span class="w">    </span><span class="sd">"""One year's least-squares sums (a worker of `fit_normalisation`): for the mean, the basis' Gram matrix and its</span>
 <span class="sd">    products with the state and the fluxes; for the variance, its products with the squared anomalies from the mean</span>
-<span class="sd">    fitted in the first pass (read from the file `means`; the workers are fresh processes, see worker_pool)."""</span>
+<span class="sd">    fitted in the first pass (read from the file `means`; the workers are fresh processes, see `worker_pool`)."""</span>
     <span class="n">year</span><span class="p">,</span> <span class="n">cache</span><span class="p">,</span> <span class="n">chunk</span><span class="p">,</span> <span class="n">which</span><span class="p">,</span> <span class="n">threads</span><span class="p">,</span> <span class="n">means</span> <span class="o">=</span> <span class="n">job</span>
     <span class="n">torch</span><span class="o">.</span><span class="n">set_num_threads</span><span class="p">(</span><span class="n">threads</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">which</span> <span class="o">!=</span> <span class="s2">"mean"</span> <span class="ow">and</span> <span class="n">_FIT</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">means</span><span class="p">:</span>
@@ -832,11 +832,11 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.fit_normalisation">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">fit_normalisation</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="n">FIT_YEARS</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">FIT_YEARS</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="n">cache</span><span class="o">=</span><span class="n">NATIVE_CACHE</span><span class="p">,</span> <span class="n">chunk</span><span class="o">=</span><span class="mi">512</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Least-squares fits, per cell, of the mean and then the variance of the anomalies, on basis() (N_BASIS functions:</span>
+<span class="sd">    Least-squares fits, per cell, of the mean and then the variance of the anomalies, on `basis()` (`N_BASIS` functions:</span>
 <span class="sd">    the seasonal cycle, and the diurnal cycle modulated by the season), of the state and of the coupled fluxes, over</span>
 <span class="sd">    `years`, on the CPU: one worker process per year reads and sums its year (reading /scratch is what takes the time:</span>
 <span class="sd">    one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved</span>
-<span class="sd">    to cache/normalisation.pt:</span>
+<span class="sd">    to `cache/normalisation.pt`:</span>
 <span class="sd">        state_mean, state_var   (N_BASIS, 6, N)  coefficients;  flux_mean (N_BASIS, 5, N)</span>
 <span class="sd">        state_std_floor (6, N)  the std is never below it: the columns' std is constant (their annual rms), the</span>
 <span class="sd">                                surface's floored at SURFACE_STD_FLOOR x its annual rms (as daily.py)</span>
@@ -884,7 +884,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">fit_tendency_std</span><span class="p">(</span><span class="n">saved</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">years</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">NATIVE_CACHE</span><span class="p">,</span> <span class="n">blocks</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">128</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    (6,) the ocean's (area-weighted) rms change of each variable's z-score in one 1.5-h step, over `blocks` stretches</span>
-<span class="sd">    of `length` steps spread through each year: the size of the network's output (NativeStep). Without it the network</span>
+<span class="sd">    of `length` steps spread through each year: the size of the network's output (`NativeStep`). Without it the network</span>
 <span class="sd">    has to learn changes of ~0.02 z (the columns, SST, SSS; u and v ~0.3) on an output whose natural size is 1, and</span>
 <span class="sd">    its first updates make each step's change several times too big; 640 steps of that blew every 40-day rollout up.</span>
 <span class="sd">    """</span>
@@ -910,7 +910,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Normalisation</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The frozen normalisation on the GPU: mean and std of the state, mean of the coupled fluxes, at any steps, and the</span>
-<span class="sd">    size of a step's change (tendency_std: the scale of the network's output, NativeStep). Always</span>
+<span class="sd">    size of a step's change (`tendency_std`: the scale of the network's output, `NativeStep`). Always</span>
 <span class="sd">    float64 and outside autocast: the heat content's mean is ~2e11 J/m2 (beyond float16), and the columns'</span>
 <span class="sd">    climatological transport is the difference of two consecutive steps' means.</span>
 <span class="sd">    """</span>
@@ -948,12 +948,12 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.NativeCoupler">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NativeCoupler</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    coupler(latest_z, inputs) -&gt; (forcing_z, fluxes): every step, as ACCESS-OM2's coupling does,</span>
+<span class="sd">    `coupler(latest_z, inputs)` -&gt; (`forcing_z`, fluxes): every step, as ACCESS-OM2's coupling does,</span>
 <span class="sd">        heat, freshwater, tau = rest(s) + B(the emulator's state at the end of s-1, JRA record of s) (1 - aice(s))</span>
 <span class="sd">        salt                  = rest(s) + R(the emulator's SSS at the end of s-1)</span>
-<span class="sd">    rest(s) is ACCESS-OM2's flux of step s minus B and R on ACCESS-OM2's own state at the end of s-1 (ingest_year),</span>
+<span class="sd">    `rest(s)` is ACCESS-OM2's flux of step s minus B and R on ACCESS-OM2's own state at the end of s-1 (`ingest_year`),</span>
 <span class="sd">    so on ACCESS-OM2's own state the coupled flux is exactly the flux MOM applied. B is the open-ocean bulk formulae</span>
-<span class="sd">    (coupler.open_ocean_fluxes) on the step's JRA55-do record, R MOM's salinity restoring as a salt flux. The salt</span>
+<span class="sd">    (`coupler.open_ocean_fluxes`) on the step's JRA55-do record, R MOM's salinity restoring as a salt flux. The salt</span>
 <span class="sd">    flux's other part, the ice's, is ACCESS-OM2's, prescribed with the ice.</span>
 
 <span class="sd">        latest_z  (B, 6, H, W) the emulator's state (z-scores) at the end of step s-1</span>
@@ -1012,8 +1012,8 @@
 <div class="viewcode-block" id="river_mouths">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.river_mouths">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">river_mouths</span><span class="p">(</span><span class="n">coupler</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms)</span>
-<span class="sd">    passes MOUTH_FLUX at any time of FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their</span>
+<span class="w">    </span><span class="sd">"""(N,) bool: the cells where the fitted daily-mean heat flux (`Normalisation.flux` without its diurnal terms)</span>
+<span class="sd">    passes `MOUTH_FLUX` at any time of `FIRST_YEAR`-1980 (open-ocean fluxes stay within a few hundred W/m2), and their</span>
 <span class="sd">    ocean neighbours (the 8 around them: the runoff lands in a neighbouring cell some years). Longitude periodic."""</span>
     <span class="n">steps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">year_start_step</span><span class="p">(</span><span class="n">FIRST_YEAR</span><span class="p">),</span> <span class="n">year_start_step</span><span class="p">(</span><span class="mi">1981</span><span class="p">),</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">STEPS_PER_DAY</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">coupler</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">daily</span> <span class="o">=</span> <span class="n">basis</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">coupler</span><span class="o">.</span><span class="n">normalisation</span><span class="o">.</span><span class="n">flux_mean</span><span class="p">)[:,</span> <span class="p">:</span><span class="mi">7</span><span class="p">]</span>                 <span class="c1"># the mean and 3 annual harmonics</span>
@@ -1031,22 +1031,22 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.NativeStep">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NativeStep</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    step(prior, forcing_z, steps, fluxes) -&gt; (B, 6, H, W): the state (z-scores) at the end of step s.</span>
-<span class="sd">    fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, COLUMN_FLUXES]).</span>
+<span class="sd">    `step(prior, forcing_z, steps, fluxes)` -&gt; (B, 6, H, W): the state (z-scores) at the end of step s.</span>
+<span class="sd">    fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, `COLUMN_FLUXES`]).</span>
 
 <span class="sd">    The surface: the latest state plus the network's change, the network's output in units of a typical step's</span>
-<span class="sd">    change of each variable (Normalisation.tendency_std). The columns, in flux form in physical units:</span>
+<span class="sd">    change of each variable (`Normalisation.tendency_std`). The columns, in flux form in physical units:</span>
 <span class="sd">        X(s) = X(s-1) + 5400 F(s) + T - &lt;T&gt;,   T = T_clim + L x std</span>
-<span class="sd">    F(s) the coupled heat or salt flux of the step, T the transport: its climatology T_clim (the change of the</span>
-<span class="sd">    columns' fitted mean minus 5400 x the fitted mean flux: what balances the mean flux) plus the network's change L,</span>
-<span class="sd">    with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.</span>
-<span class="sd">    At river mouths (river_mouths) T also carries away the flux's departure from its fitted mean, -5400 (F - F_mean),</span>
-<span class="sd">    as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from year to year</span>
-<span class="sd">    (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's output scale</span>
-<span class="sd">    per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over the ocean with</span>
-<span class="sd">    the rest of &lt;T&gt;, so the totals still change by exactly what the fluxes put in.</span>
+<span class="sd">    F(s) the coupled heat or salt flux of the step, T the transport: its climatology `T_clim` (the change of the</span>
+<span class="sd">    columns' fitted mean minus 5400 x the fitted mean flux: what balances the mean flux) plus the network's change</span>
+<span class="sd">    L, with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.</span>
+<span class="sd">    At river mouths (`river_mouths`) T also carries away the flux's departure from its fitted mean, -5400 (F -</span>
+<span class="sd">    `F_mean`), as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from</span>
+<span class="sd">    year to year (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's</span>
+<span class="sd">    output scale per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over</span>
+<span class="sd">    the ocean with the rest of &lt;T&gt;, so the totals still change by exactly what the fluxes put in.</span>
 
-<span class="sd">    prior (B, 4 x 6, H, W) the network's input state (NativeMemory.prior), forcing_z (B, 5, H, W), steps (B,).</span>
+<span class="sd">    prior (B, 4 x 6, H, W) the network's input state (`NativeMemory.prior`), `forcing_z` (B, 5, H, W), steps (B,).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">network</span><span class="p">,</span> <span class="n">coupler</span><span class="p">):</span>
@@ -1095,7 +1095,7 @@
 <span class="sd">    What the network sees of the past: the means of two 30-day blocks (the 60 whole days before the current one,</span>
 <span class="sd">    oldest first) and the states at the end of the last two steps. Held as daily means: a 60-day ring (B, 60, 6, N)</span>
 <span class="sd">    plus the current day's running sum, so a rollout keeps ~100 MB per row, not 960 steps. A day's mean is taken in</span>
-<span class="sd">    physical units and normalised at midday, the same for ACCESS-OM2's days (StepData.true_memory) as for the</span>
+<span class="sd">    physical units and normalised at midday, the same for ACCESS-OM2's days (`StepData.true_memory`) as for the</span>
 <span class="sd">    emulator's. Every rollout starts at the start of a day and every row advances together, so a day ends for all</span>
 <span class="sd">    rows at once.</span>
 
@@ -1117,7 +1117,7 @@
 <div class="viewcode-block" id="NativeMemory.advance">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.NativeMemory.advance">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">advance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_z</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">coupler</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""The memory one step on: new_z (B, 6, H, W) the state at the end of global steps (B,). No gradient is kept</span>
+<span class="w">        </span><span class="sd">"""The memory one step on: `new_z` (B, 6, H, W) the state at the end of global steps (B,). No gradient is kept</span>
 <span class="sd">        in the ring."""</span>
         <span class="n">last2</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">last2</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">:],</span> <span class="n">new_z</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">last2</span><span class="o">.</span><span class="n">dtype</span><span class="p">)],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">day_sum</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">day_sum</span> <span class="o">+</span> <span class="n">coupler</span><span class="o">.</span><span class="n">physical</span><span class="p">(</span><span class="n">coupler</span><span class="o">.</span><span class="n">at_ocean</span><span class="p">(</span><span class="n">new_z</span><span class="o">.</span><span class="n">detach</span><span class="p">())</span><span class="o">.</span><span class="n">double</span><span class="p">(),</span> <span class="n">steps</span><span class="p">)</span>
@@ -1184,7 +1184,7 @@
 <div class="viewcode-block" id="StepData.true_memory">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.StepData.true_memory">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">true_memory</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">first_steps</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">to_grid</span><span class="p">,</span> <span class="n">at_ocean</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""NativeMemory of ACCESS-OM2 before each first step (B,), every one the first step of a day."""</span>
+<span class="w">        </span><span class="sd">"""`NativeMemory` of ACCESS-OM2 before each first step (B,), every one the first step of a day."""</span>
         <span class="k">assert</span> <span class="p">(</span><span class="n">first_steps</span> <span class="o">%</span> <span class="n">STEPS_PER_DAY</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
         <span class="n">ring</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">first_steps</span><span class="o">.</span><span class="n">tolist</span><span class="p">():</span>
@@ -1211,7 +1211,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.StepPrefetcher">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">StepPrefetcher</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Gathers the inputs and the true states of the next steps on a background thread (pinned memory, a side</span>
-<span class="sd">    stream), while the GPU works on the current ones. request(steps (B, n)) then get() -&gt; list of n dicts."""</span>
+<span class="sd">    stream), while the GPU works on the current ones. `request(steps (B, n))` then `get()` -&gt; list of n dicts."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">device</span><span class="p">):</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">concurrent.futures</span>
@@ -1287,14 +1287,14 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.NativeDissipation">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NativeDissipation</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    forward(z) -&gt; z + strength x L(z): one explicit diffusion step on (B, 6, H, W) z-scores, for the channels in</span>
+<span class="sd">    `forward(z)` -&gt; z + strength x L(z): one explicit diffusion step on (B, 6, H, W) z-scores, for the channels in</span>
 <span class="sd">    `channels` (the rest returned unchanged).</span>
 
 <span class="sd">    L exchanges between ocean neighbours only, so nothing crosses a coastline: east-west (longitude periodic),</span>
-<span class="sd">    north-south, and across the tripole fold. Unlike constraints.GridScaleDissipation, which treats the fold as a wall,</span>
-<span class="sd">    a cell (i) of the top row exchanges with its mirror (W - 1 - i), the neighbour MOM's fold condition gives it (on</span>
-<span class="sd">    the 1 deg grid the pairs are &lt;= 50 km apart, the row's own spacing 29-46 km); u and v change sign across the fold.</span>
-<span class="sd">    The weights are symmetric, so the ocean sum of a scalar's z-scores is unchanged.</span>
+<span class="sd">    north-south, and across the tripole fold. Unlike `constraints.GridScaleDissipation`, which treats the fold as a</span>
+<span class="sd">    wall, a cell (i) of the top row exchanges with its mirror (W - 1 - i), the neighbour MOM's fold condition gives</span>
+<span class="sd">    it (on the 1 deg grid the pairs are &lt;= 50 km apart, the row's own spacing 29-46 km); u and v change sign across</span>
+<span class="sd">    the fold. The weights are symmetric, so the ocean sum of a scalar's z-scores is unchanged.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">strength</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="n">SURFACE</span><span class="p">,</span> <span class="n">vectors</span><span class="o">=</span><span class="n">VECTORS</span><span class="p">):</span>
@@ -1336,12 +1336,12 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.PersistentRollouts">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PersistentRollouts</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    One GPU's training rollouts. n_rollouts x members rows (the members of a rollout share its steps).</span>
+<span class="sd">    One GPU's training rollouts. `n_rollouts` x members rows (the members of a rollout share its steps).</span>
 
 <span class="sd">        rollouts.memory                       where the next update starts (no gradients)</span>
 <span class="sd">        rollouts.next_steps(n)                (rows, n) the global steps it predicts</span>
 <span class="sd">        rollouts.carry_on(memory, n, max_age_steps, start_days)   keep its end; restart where due</span>
-<span class="sd">    start_days: (D,) the global days (index of their first step / 16) a rollout may start on, with 60 days of memory</span>
+<span class="sd">    `start_days`: (D,) the global days (index of their first step / 16) a rollout may start on, with 60 days of memory</span>
 <span class="sd">    and room for its steps before the training period ends.</span>
 <span class="sd">    """</span>
 
@@ -1388,7 +1388,7 @@
     <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">carry_on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">memory</span><span class="p">,</span> <span class="n">n_steps</span><span class="p">,</span> <span class="n">max_age_steps</span><span class="p">,</span> <span class="n">start_days</span><span class="p">,</span> <span class="n">last_step</span><span class="p">,</span> <span class="n">next_n</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Keep the end of an update. At the end of a day (all rows share its phase), start again every rollout past</span>
-<span class="sd">        its age limit, about to pass last_step, or gone astray (non-finite, |z| &gt; STATE_LIMIT); returns how many</span>
+<span class="sd">        its age limit, about to pass `last_step`, or gone astray (non-finite, |z| &gt; `STATE_LIMIT`); returns how many</span>
 <span class="sd">        went astray."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">step</span> <span class="o">+=</span> <span class="n">n_steps</span>
@@ -1414,8 +1414,8 @@
 <div class="viewcode-block" id="pending_years">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.pending_years">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">pending_years</span><span class="p">(</span><span class="n">rerun</span><span class="o">=</span><span class="n">RERUN</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">NATIVE_CACHE</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Pulled years (rerun/YYYY/.pulled) not yet ingested, each once the next year has been pulled too: the state at</span>
-<span class="sd">    the end of a year is the snapshot stamped 01:30 on 1 January of the next (LAST_RERUN_YEAR at once)."""</span>
+<span class="w">    </span><span class="sd">"""Pulled years (`rerun/YYYY/.pulled`) not yet ingested, each once the next year has been pulled too: the state at</span>
+<span class="sd">    the end of a year is the snapshot stamped 01:30 on 1 January of the next (`LAST_RERUN_YEAR` at once)."""</span>
     <span class="n">pulled</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">rerun</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*/.pulled"</span><span class="p">)}</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">y</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">pulled</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">cache</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"year_</span><span class="si">{</span><span class="n">y</span><span class="si">}</span><span class="s2">.pt"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">and</span> <span class="p">(</span><span class="n">y</span> <span class="o">+</span> <span class="mi">1</span> <span class="ow">in</span> <span class="n">pulled</span> <span class="ow">or</span> <span class="n">y</span> <span class="o">==</span> <span class="n">LAST_RERUN_YEAR</span><span class="p">)]</span></div>
 

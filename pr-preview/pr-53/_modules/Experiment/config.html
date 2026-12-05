@@ -280,7 +280,7 @@
 
 <span class="sd">Sample dates: a training/validation sample is identified by its INITIAL month,</span>
 <span class="sd">the month of its last prior state. A sample with initial month t uses the prior</span>
-<span class="sd">states t-n_prior+1 ... t, and predicts months t+1 ... t+posterior_steps, driven</span>
+<span class="sd">states t-n_prior+1 ... t, and predicts months t+1 ... t+`posterior_steps`, driven</span>
 <span class="sd">by the forcing in those same months.</span>
 <span class="sd">"""</span>
 
@@ -314,8 +314,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.config.rollout_spec">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">rollout_spec</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"rollout_steps"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A rollout length as (n_free, n_trained): n -&gt; (0, n); [n_free, n_trained]</span>
-<span class="sd">    -&gt; (n_free, n_trained). See WindowConfig.rollout_steps.</span>
+<span class="sd">    A rollout length as (`n_free`, `n_trained`): n -&gt; (0, n); [`n_free`, `n_trained`]</span>
+<span class="sd">    -&gt; (`n_free`, `n_trained`). See `WindowConfig.rollout_steps`.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
@@ -765,7 +765,7 @@
 <div class="viewcode-block" id="ExperimentConfig.active_closures">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.active_closures">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">active_closures</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""{budget: ClosureConfig} for every "&lt;budget&gt;_closure" term with a non-zero weight."""</span>
+<span class="w">        </span><span class="sd">"""{budget: `ClosureConfig`} for every "&lt;budget&gt;_closure" term with a non-zero weight."""</span>
         <span class="n">lo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">loss</span>
         <span class="k">return</span> <span class="p">{</span>
             <span class="n">budget</span><span class="p">:</span> <span class="n">closure</span>
@@ -811,7 +811,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.load">[docs]</a>
     <span class="nd">@classmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""The config written by save() (e.g. a training stage's run_dir/config.json), validated."""</span>
+<span class="w">        </span><span class="sd">"""The config written by `save()` (e.g. a training stage's `run_dir/config.json`), validated."""</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
         <span class="k">for</span> <span class="n">section</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">RETIRED_FIELDS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="k">for</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>

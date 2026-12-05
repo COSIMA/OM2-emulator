@@ -276,12 +276,13 @@
 <span class="sd">coupler on its own state every step, for years. Member 0 starts from ACCESS-OM2's state exactly; every other member</span>
 <span class="sd">from that state plus PERTURBATION x white noise (z-scores) in its last two steps: the ensemble's spread is then the</span>
 <span class="sd">emulator's own (intrinsic) variability, its mean the forced response. After every step the surface gets one step of</span>
-<span class="sd">grid-scale dissipation (native.NativeDissipation), as the daily and monthly free runs, but across the tripole fold too.</span>
+<span class="sd">grid-scale dissipation (`native.NativeDissipation`), as the daily and monthly free runs, but across the tripole</span>
+<span class="sd">fold too.</span>
 
 <span class="sd">    srun ... python -m Experiment.native_freerun run NETWORK OUT FIRST_YEAR LAST_YEAR    (MEMBERS_PER_GPU on each GPU)</span>
 <span class="sd">    python -m Experiment.native_freerun accessom2 OUT FIRST_YEAR LAST_YEAR                (CPU)</span>
 
-<span class="sd">Each member (OUT/member_MMM.pt) and ACCESS-OM2 (OUT/accessom2.pt) is written as</span>
+<span class="sd">Each member (`OUT/member_MMM.pt`) and ACCESS-OM2 (`OUT/accessom2.pt`) is written as</span>
 <span class="sd">    daily       (days, 8) float64  globals of every day: the ocean totals of the heat (J) and salt (psu kg) content;</span>
 <span class="sd">                                   the area-weighted means of SST (degC), SSS (psu), u, v (m/s), the net heat flux into</span>
 <span class="sd">                                   the ocean (W/m2) and the freshwater flux (kg/m2/s)</span>
@@ -291,7 +292,7 @@
 <span class="sd">    peak        (days, 6) float32  the largest |z| of each variable at the end of every day;  peak_cell (days, 6) int32</span>
 <span class="sd">                its ocean cell (index into the grid's ocean cells)</span>
 
-<span class="sd">A member that goes astray also writes OUT/astray_member_MMM.pt, enough to look at the blow-up without running again:</span>
+<span class="sd">A member that goes astray also writes `OUT/astray_member_MMM.pt`, enough to look at the blow-up without running again:</span>
 <span class="sd">    ring        (60, 6, N) the daily-mean states (z-scores) of the 60 days up to the day it went astray</span>
 <span class="sd">    restart     the member's NativeMemory (last2, ring, day_sum, phase) at the start of restart_day, RESTART_DAYS to</span>
 <span class="sd">                2 x RESTART_DAYS before it went astray: running on from it needs only those days</span>
@@ -328,7 +329,7 @@
 <div class="viewcode-block" id="year_days">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native_freerun.year_days">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">year_days</span><span class="p">(</span><span class="n">first_year</span><span class="p">,</span> <span class="n">last_year</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Global days [first, last) from 1 January of first_year to the last ingested day of last_year."""</span>
+<span class="w">    </span><span class="sd">"""Global days [first, last) from 1 January of `first_year` to the last ingested day of `last_year`."""</span>
     <span class="n">first</span> <span class="o">=</span> <span class="n">nat</span><span class="o">.</span><span class="n">year_start_step</span><span class="p">(</span><span class="n">first_year</span><span class="p">)</span> <span class="o">//</span> <span class="n">nat</span><span class="o">.</span><span class="n">STEPS_PER_DAY</span>
     <span class="n">last</span> <span class="o">=</span> <span class="p">(</span><span class="n">nat</span><span class="o">.</span><span class="n">year_start_step</span><span class="p">(</span><span class="n">last_year</span><span class="p">)</span> <span class="o">+</span> <span class="n">nat</span><span class="o">.</span><span class="n">ingested_steps</span><span class="p">(</span><span class="n">last_year</span><span class="p">))</span> <span class="o">//</span> <span class="n">nat</span><span class="o">.</span><span class="n">STEPS_PER_DAY</span>
     <span class="k">return</span> <span class="n">first</span><span class="p">,</span> <span class="n">last</span></div>

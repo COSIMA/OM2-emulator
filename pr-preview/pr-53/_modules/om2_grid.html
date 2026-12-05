@@ -280,19 +280,19 @@
 <a class="viewcode-back" href="../appendix/library.html#om2_grid.regrid_u_to_t">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">regrid_u_to_t</span><span class="p">(</span><span class="n">data_array</span><span class="p">,</span> <span class="n">target_ds</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Average a u-cell (xu_ocean/yu_ocean) field onto the t-cell</span>
-<span class="sd">    (xt_ocean/yt_ocean) grid of `target_ds`.</span>
+<span class="sd">    Average a u-cell (`xu_ocean/yu_ocean`) field onto the t-cell</span>
+<span class="sd">    (`xt_ocean/yt_ocean`) grid of `target_ds`.</span>
 
-<span class="sd">    On MOM5's B-grid, u(i, j) is the north-east corner of t(i, j), so each</span>
-<span class="sd">    t-cell has four surrounding u-corners: (i, j), (i-1, j), (i, j-1) and</span>
-<span class="sd">    (i-1, j-1). Each t-cell takes the mean of the corners that are defined</span>
+<span class="sd">    On MOM5's B-grid, `u(i, j)` is the north-east corner of `t(i, j)`, so each</span>
+<span class="sd">    t-cell has four surrounding u-corners: `(i, j)`, `(i-1, j)`, `(i, j-1)` and</span>
+<span class="sd">    `(i-1, j-1)`. Each t-cell takes the mean of the corners that are defined</span>
 <span class="sd">    (ocean), with i-1 wrapping around in longitude; the southernmost row has</span>
 <span class="sd">    only its two northern corners.</span>
 
 <span class="sd">    This replaces bilinear interpolation (xarray .interp), which returned NaN</span>
 <span class="sd">    at every t-cell with a land corner (a ring of coastal ocean cells: 5892 of</span>
 <span class="sd">    the 69809 at 1 degree) and in the westernmost column (-279.5 lies outside</span>
-<span class="sd">    the u-grid's -279.0 .. 80.0), so tau_x, tau_y and surface_speed were</span>
+<span class="sd">    the u-grid's -279.0 .. 80.0), so `tau_x`, `tau_y` and `surface_speed` were</span>
 <span class="sd">    missing there.</span>
 <span class="sd">    """</span>
     <span class="n">ne</span> <span class="o">=</span> <span class="n">data_array</span>
@@ -308,13 +308,13 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">surface_freshwater_flux</span><span class="p">(</span><span class="n">pme_net</span><span class="p">,</span> <span class="n">runoff</span><span class="p">,</span> <span class="n">sfc_salt_flux_ice</span><span class="p">,</span> <span class="n">s_ref</span><span class="o">=</span><span class="mf">35.0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Surface freshwater flux (kg m^-2 s^-1, &gt; 0 into the ocean) consistent with</span>
-<span class="sd">    the freshwater content sum_z(rho_dzt * (S_ref - S) / S_ref), S in g/kg.</span>
+<span class="sd">    the freshwater content `sum_z(rho_dzt * (S_ref - S) / S_ref)`, S in g/kg.</span>
 
-<span class="sd">    Freshwater content = mass - (salt in g) / S_ref, so its tendency is the</span>
-<span class="sd">    mass flux (pme_net + runoff; pme_net already holds the restoring and the</span>
-<span class="sd">    sea-ice melt mass) minus the salt flux in g m^-2 s^-1 over S_ref. MOM5's</span>
-<span class="sd">    sfc_salt_flux_ice is in kg of salt, hence the factor 1000. (v1 and v2 of</span>
-<span class="sd">    the dataset divided by S_ref only, making the sea-ice term 1000 times too</span>
+<span class="sd">    Freshwater content = mass - (salt in g) / `S_ref`, so its tendency is the</span>
+<span class="sd">    mass flux (`pme_net` + runoff; `pme_net` already holds the restoring and the</span>
+<span class="sd">    sea-ice melt mass) minus the salt flux in g m^-2 s^-1 over `S_ref`. MOM5's</span>
+<span class="sd">    `sfc_salt_flux_ice` is in kg of salt, hence the factor 1000. (v1 and v2 of</span>
+<span class="sd">    the dataset divided by `S_ref` only, making the sea-ice term 1000 times too</span>
 <span class="sd">    small: the 1970-2018 global freshwater budget then mis-closed by</span>
 <span class="sd">    -1.13e15 kg, 22% of the content change, against -2.5e14 kg with this flux.)</span>
 <span class="sd">    """</span>

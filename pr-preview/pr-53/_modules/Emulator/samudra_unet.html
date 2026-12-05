@@ -282,12 +282,12 @@
 <span class="c1"># checkpointing modes, bfloat16, positional channels, pointwise-linear layers),</span>
 <span class="c1"># all off by default in Samudra.</span>
 <span class="sd">"""</span>
-<span class="sd">The Samudra architecture as the tendency network of ForwardEmulator (ModelConfig.arch =</span>
+<span class="sd">The Samudra architecture as the tendency network of `ForwardEmulator` (`ModelConfig.arch` =</span>
 <span class="sd">"samudra"), so it can be compared with this package's UNet on the same data,</span>
 <span class="sd">losses, residual update and budget constraint.</span>
 
 <span class="sd">Differences from Samudra as published, all from the shared design here: the</span>
-<span class="sd">wrapper adds the prediction to the last state (Samudra's pred_residuals</span>
+<span class="sd">wrapper adds the prediction to the last state (Samudra's `pred_residuals`</span>
 <span class="sd">defaults to False), and land is handled as in Samudra itself (inputs are zero</span>
 <span class="sd">on land, nothing is filled), with the losses, not the network, masking it.</span>
 <span class="sd">"""</span>
@@ -300,7 +300,7 @@
 <div class="viewcode-block" id="CappedGELU">
 <a class="viewcode-back" href="../../appendix/library.html#Emulator.samudra_unet.CappedGELU">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CappedGELU</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""GELU clamped at cap_value."""</span>
+<span class="w">    </span><span class="sd">"""GELU clamped at `cap_value`."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cap_value</span><span class="o">=</span><span class="mf">10.0</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
@@ -325,9 +325,9 @@
 <a class="viewcode-back" href="../../appendix/library.html#Emulator.samudra_unet.ConvNeXtBlock">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ConvNeXtBlock</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Samudra's ConvNeXt block: two dilated 3x3 convolutions at upscale_factor x</span>
+<span class="sd">    Samudra's ConvNeXt block: two dilated 3x3 convolutions at `upscale_factor` x</span>
 <span class="sd">    the input width (batch norm + capped GELU after each), a 1x1 projection to</span>
-<span class="sd">    out_channels, and a skip (identity, or 1x1 when the widths differ).</span>
+<span class="sd">    `out_channels`, and a skip (identity, or 1x1 when the widths differ).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">in_channels</span><span class="p">,</span> <span class="n">out_channels</span><span class="p">,</span> <span class="n">dilation</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">upscale_factor</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">width_channels</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -376,10 +376,10 @@
 <a class="viewcode-back" href="../../appendix/library.html#Emulator.samudra_unet.SamudraUNet">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SamudraUNet</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    forward(x, mask) -&gt; (B, out_channels, H, W). `mask` is accepted for the</span>
-<span class="sd">    ForwardEmulator interface and not used (see the module docstring).</span>
+<span class="sd">    `forward(x, mask)` -&gt; (B, `out_channels`, H, W). `mask` is accepted for the</span>
+<span class="sd">    `ForwardEmulator` interface and not used (see the module docstring).</span>
 
-<span class="sd">    ch_width / dilation: one entry per level (Samudra's defaults:</span>
+<span class="sd">    `ch_width` / dilation: one entry per level (Samudra's defaults:</span>
 <span class="sd">    [200, 250, 300, 400] and [1, 2, 4, 8], about 127 million parameters for</span>
 <span class="sd">    eight inputs). Going down, each level is a ConvNeXt block then a 2x average</span>
 <span class="sd">    pool; a middle block; going up, a 2x upsample plus the skip from that</span>

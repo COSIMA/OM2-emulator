@@ -278,18 +278,18 @@
 <span class="sd">branch trains only the denoiser.</span>
 
 <span class="sd">The denoiser follows EDM (Karras, Aittala, Aila &amp; Laine 2022, NeurIPS): the</span>
-<span class="sd">preconditioned D(x; sigma) = c_skip x + c_out F(c_in x, c_noise), noise levels</span>
-<span class="sd">sigma ~ lognormal(p_mean, p_std) in training, and Heun's second-order sampler</span>
+<span class="sd">preconditioned D(x; sigma) = `c_skip` x + `c_out` F(c_in x, c_noise), noise levels</span>
+<span class="sd">sigma ~ `lognormal(p_mean, p_std)` in training, and Heun's second-order sampler</span>
 <span class="sd">on the rho-spaced noise schedule. The noise level reaches the UNet as an extra</span>
-<span class="sd">constant input channel, log(sigma) / 4.</span>
+<span class="sd">constant input channel, `log(sigma)` / 4.</span>
 
 <span class="sd">    diffusion = build_diffusion(cfg, data, trunk_model)</span>
 <span class="sd">    module    = build_diffusion_module(cfg, diffusion, data)</span>
 <span class="sd">    trainer   = build_trainer(cfg)          # cfg.window.rollout_schedule unused</span>
 <span class="sd">    trainer.fit(module, data.train_dl, data.valid_dl)</span>
 
-<span class="sd">ResidualDiffusion(prior, forcing, mask) returns one sampled next state, with</span>
-<span class="sd">the call signature of ForwardEmulator, so the rollouts and the skill test use</span>
+<span class="sd">`ResidualDiffusion(prior, forcing, mask)` returns one sampled next state, with</span>
+<span class="sd">the call signature of `ForwardEmulator`, so the rollouts and the skill test use</span>
 <span class="sd">it unchanged (the budget constraint is applied after it, as for every model).</span>
 <span class="sd">"""</span>
 
@@ -375,7 +375,7 @@
 <div class="viewcode-block" id="ResidualDiffusion.noise_levels">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.diffusion.ResidualDiffusion.noise_levels">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">noise_levels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""The sampler's decreasing noise levels sigma_0 &gt; ... &gt; sigma_{N-1}, then 0 (N = steps or sampler_steps)."""</span>
+<span class="w">        </span><span class="sd">"""The sampler's decreasing noise levels `sigma_0` &gt; ... &gt; sigma_{N-1}, then 0 (N = steps or `sampler_steps`)."""</span>
         <span class="n">s</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span>
         <span class="n">n</span> <span class="o">=</span> <span class="n">steps</span> <span class="ow">or</span> <span class="n">s</span><span class="o">.</span><span class="n">sampler_steps</span>
         <span class="n">i</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -387,8 +387,8 @@
 
     <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">sample_residual</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">condition</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default</span>
-<span class="sd">        sampler_steps)."""</span>
+<span class="w">        </span><span class="sd">"""Heun (EDM Algorithm 1) from pure noise at `sigma_max` to a residual sample, in `steps` (default</span>
+<span class="sd">        `sampler_steps`)."""</span>
         <span class="n">sigmas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">noise_levels</span><span class="p">(</span><span class="n">condition</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">steps</span><span class="p">)</span>
         <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">condition</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">*</span> <span class="n">sigmas</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">ones</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">condition</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
@@ -416,8 +416,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.diffusion.build_diffusion">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_diffusion</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">mean_model</span><span class="p">,</span> <span class="n">sigma_data_batches</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The ResidualDiffusion for cfg: mean_model (the trained deterministic trunk,</span>
-<span class="sd">    frozen) plus a fresh denoiser UNet. sigma_data is the RMS residual of the</span>
+<span class="sd">    The `ResidualDiffusion` for cfg: `mean_model` (the trained deterministic trunk,</span>
+<span class="sd">    frozen) plus a fresh denoiser UNet. `sigma_data` is the RMS residual of the</span>
 <span class="sd">    mean model over a few training batches (one-step, true inputs).</span>
 <span class="sd">    """</span>
     <span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">train</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
@@ -437,7 +437,7 @@
 
 <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">residual_rms</span><span class="p">(</span><span class="n">mean_model</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">n_batches</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Area-weighted RMS of (truth - mean_model) over the ocean for one-step training windows."""</span>
+<span class="w">    </span><span class="sd">"""Area-weighted RMS of (truth - `mean_model`) over the ocean for one-step training windows."""</span>
     <span class="n">f</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span>
     <span class="n">device</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">mean_model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="o">.</span><span class="n">device</span>
     <span class="n">weight</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span><span class="p">[</span><span class="s2">"area"</span><span class="p">]</span> <span class="o">*</span> <span class="n">f</span><span class="p">[</span><span class="s2">"mask"</span><span class="p">])</span><span class="o">.</span><span class="n">float</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
@@ -461,19 +461,19 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.diffusion.DiffusionModule">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DiffusionModule</span><span class="p">(</span><span class="n">L</span><span class="o">.</span><span class="n">LightningModule</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Trains the denoiser of a ResidualDiffusion on one-step residuals. The mean</span>
+<span class="sd">    Trains the denoiser of a `ResidualDiffusion` on one-step residuals. The mean</span>
 <span class="sd">    model stays frozen.</span>
 
-<span class="sd">    Rollout (pushforward) training: with rollout_steps [n_free, 1] (or a</span>
-<span class="sd">    schedule of them; see WindowConfig) the full model first runs n_free months</span>
+<span class="sd">    Rollout (pushforward) training: with `rollout_steps` [`n_free`, 1] (or a</span>
+<span class="sd">    schedule of them; see `WindowConfig`) the full model first runs `n_free` months</span>
 <span class="sd">    freely from the true state, without gradients: mean + sampled residual, with</span>
-<span class="sd">    the evaluation sampler (diffusion.sampler_steps) and the budget constraint.</span>
+<span class="sd">    the evaluation sampler (`diffusion.sampler_steps`) and the budget constraint.</span>
 <span class="sd">    The denoiser then learns the next month's residual from that drifted state,</span>
 <span class="sd">    i.e. to correct the drift its own samples cause. Trained on true inputs only,</span>
 <span class="sd">    a residual model adds independent noise every month and the variance of free</span>
 <span class="sd">    runs grows without bound.</span>
 
-<span class="sd">    Logs train_loss / val_loss; validation is one step from true states with a</span>
+<span class="sd">    Logs `train_loss` / `val_loss`; validation is one step from true states with a</span>
 <span class="sd">    fixed random seed, so epochs are comparable.</span>
 <span class="sd">    """</span>
 
@@ -498,8 +498,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.diffusion.DiffusionModule.push_forward">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">push_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">n_free</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Run the full model n_free months from the true states at t0, without</span>
-<span class="sd">        gradients, and return the one-step window that follows (gather_windows</span>
+<span class="sd">        Run the full model `n_free` months from the true states at t0, without</span>
+<span class="sd">        gradients, and return the one-step window that follows (`gather_windows`</span>
 <span class="sd">        layout) with the model's own states as the prior.</span>
 <span class="sd">        """</span>
         <span class="n">t0</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">t0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prognostic_z</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>

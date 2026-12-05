@@ -273,7 +273,7 @@
 
 <span class="sd">`build_losses(cfg, data)` turns `cfg.loss.terms` into the list of callables</span>
 <span class="sd">that `Emulator.total_rollout_loss` evaluates at every rollout step. The loss</span>
-<span class="sd">functions themselves live in src/Emulator/om2_loss_functions.py.</span>
+<span class="sd">functions themselves live in `src/Emulator/om2_loss_functions.py`.</span>
 
 <span class="sd">Weights: the weight of term k at rollout step s is</span>
 
@@ -294,7 +294,7 @@
 <div class="viewcode-block" id="closure_loss">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.losses.closure_loss">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">closure_loss</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">budget</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The unit-weight closure callable for cfg.loss.closures[budget]."""</span>
+<span class="w">    </span><span class="sd">"""The unit-weight closure callable for `cfg.loss.closures`[budget]."""</span>
     <span class="n">d</span><span class="p">,</span> <span class="n">closure</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">loss</span><span class="o">.</span><span class="n">closures</span><span class="p">[</span><span class="n">budget</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">budget_closure_loss</span><span class="p">(</span>
         <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
@@ -311,7 +311,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.losses.closure_std_fields">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">closure_std_fields</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    {budget: (content_std, flux_std)} for every active closure, each (T, H, W)</span>
+<span class="sd">    {budget: (`content_std`, `flux_std`)} for every active closure, each (T, H, W)</span>
 <span class="sd">    in physical units: the rollout context's `closure_std`.</span>
 <span class="sd">    """</span>
     <span class="n">d</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span>
@@ -380,7 +380,7 @@
 <div class="viewcode-block" id="build_losses">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.losses.build_losses">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_losses</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""List of WeightedLossTerm for every active term in cfg.loss.terms."""</span>
+<span class="w">    </span><span class="sd">"""List of `WeightedLossTerm` for every active term in `cfg.loss.terms`."""</span>
     <span class="n">lo</span><span class="p">,</span> <span class="n">n_steps</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">loss</span><span class="p">,</span> <span class="n">cfg</span><span class="o">.</span><span class="n">window</span><span class="o">.</span><span class="n">posterior_steps</span>
     <span class="k">if</span> <span class="n">lo</span><span class="o">.</span><span class="n">step_weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">relative</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span> <span class="o">*</span> <span class="n">n_steps</span>
