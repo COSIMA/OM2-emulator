@@ -6,10 +6,10 @@ $$
 \mathbf x_{t+1} = \mathbf x_t + \text{UNet}\big(\mathbf x_{t-1}, \mathbf x_t, \mathbf f_{t+1}, \boldsymbol\epsilon\big)
 $$
 
-`ForwardEmulator` wraps the UNet so that it predicts the **change**: persisting the current anomaly costs it nothing
-and it only learns the tendency. The monthly network's inputs are two states × 6 variables + 4 coupled forcings =
-16 channels, plus 4 channels of fresh $\mathcal N(0,1)$ noise $\boldsymbol\epsilon$ in the ensemble, so every call
-samples a different next state.
+`ForwardEmulator` wraps the UNet {cite:p}`Ronneberger2015` so that it predicts the **change**: persisting the current
+anomaly costs it nothing and it only learns the tendency. The monthly network's inputs are two states × 6 variables + 4
+coupled forcings = 16 channels, plus 4 channels of fresh $\mathcal N(0,1)$ noise $\boldsymbol\epsilon$ in the ensemble,
+so every call samples a different next state.
 
 **Memory of the daily network.** It sees the same two months, compactly: the means of the two 30-day blocks before
 the latest two days, then those two days (`daily.network_prior`; 4 states, 28 input channels with the forcing). Its
@@ -21,7 +21,7 @@ Two stride-2 encoder levels (to 1/4 resolution), a bottleneck of three 3×3 conv
 with fewer weights), and a decoder with skip connections from both encoder levels; ~1.6 million parameters at width
 multiplier 4. Design choices that mattered:
 
-- **Partial convolutions** (Liu et al. 2018): each convolution sees only the ocean cells in its window and is
+- **Partial convolutions** {cite:p}`Liu2018`: each convolution sees only the ocean cells in its window and is
   rescaled by (window size)/(ocean cells in it), so coasts are not damped.
 - **Grid-aware padding**: longitude wraps around (with non-periodic padding the seam acted as a coastline and held
   98% of the fastest-growing perturbation), and the northern edge follows the **tripole fold** (row $j$, column $i$
