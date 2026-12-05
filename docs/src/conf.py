@@ -8,12 +8,24 @@ from sphinx.util import logging
 SRC = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC))
 
+# The example notebooks are rendered as they are committed (no outputs: running them needs a GPU, the data and hours),
+# copied into the docs at build time. The docs workflow takes them, like src/, from the setonix branch.
+NOTEBOOKS = Path(__file__).resolve().parents[2] / "notebooks"
+EXAMPLES = ["Ocean_Emulator_UNet", "Ocean_Emulator_UNet_CRPS", "Ocean_Emulator_Daily", "Extract_om2_data"]
+_rendered = Path(__file__).resolve().parent / "notebooks"
+_rendered.mkdir(exist_ok=True)
+for _old in _rendered.glob("*.ipynb"):
+    _old.unlink()
+for _name in EXAMPLES:
+    if (NOTEBOOKS / f"{_name}.ipynb").exists():
+        (_rendered / f"{_name}.ipynb").write_bytes((NOTEBOOKS / f"{_name}.ipynb").read_bytes())
+
 project = "ACCESS-OEm"
 author = "ACCESS-OEm developers"
 copyright = "2026, ACCESS-OEm developers"
 
 extensions = [
-    "myst_parser",
+    "myst_nb",                    # MyST Markdown (myst_parser) and notebooks
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
@@ -22,7 +34,8 @@ extensions = [
 ]
 myst_enable_extensions = ["dollarmath", "amsmath", "colon_fence", "deflist"]
 myst_heading_anchors = 3          # links to sections (page.md#a-heading) resolve
-source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
+source_suffix = {".md": "myst-nb", ".ipynb": "myst-nb", ".rst": "restructuredtext"}
+nb_execution_mode = "off"         # shown as committed, never run
 
 # The API pages import the package without its heavy dependencies (no GPU or data needed to build the docs).
 autodoc_mock_imports = ["torch", "numpy", "pandas", "xarray", "netCDF4", "lightning", "matplotlib", "scipy", "dask",

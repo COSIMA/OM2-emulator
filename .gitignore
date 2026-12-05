@@ -11,3 +11,7 @@ src/.ipynb*
 .ipynb_checkpoints/
 *__pycache__*
 runs/
+
+# example notebooks copied into the docs at build time (docs/src/conf.py)
+docs/src/notebooks/
+docs/build/
