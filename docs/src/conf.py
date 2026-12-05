@@ -45,11 +45,73 @@ html_theme_options = {
 }
 
 
-# The docstrings in src/ are plain text laid out for reading in an editor (aligned tables of arguments), not
-# reStructuredText: show them as written, in a preformatted block.
-def _docstring_as_written(app, what, name, obj, options, lines):
+# The docstrings in src/ are plain text laid out for an editor, not reStructuredText. Paragraphs at the docstring's
+# own indentation are shown as prose (reflowed, `name` as inline code); lines indented further (aligned tables of
+# arguments, formulas) are shown as written, in a preformatted block. Every other character reStructuredText would
+# read as markup is escaped, so nothing in a docstring is interpreted.
+_INLINE_CODE = re.compile(r"`([^`\s](?:[^`]*[^`\s])?)`")
+_OPEN_BEFORE = set(" \t-:/'\"<([{")       # may precede inline code without an escaped space
+_CLOSE_AFTER = set(" \t-.,:;!?\\/'\")]}>`")  # may follow it
+
+
+def _escape(text):
+    return re.sub(r"([^A-Za-z0-9\s])", r"\\\1", text)
+
+
+def _prose(text):
+    out, pos = [], 0
+    for m in _INLINE_CODE.finditer(text):
+        out.append(_escape(text[pos:m.start()]))
+        before = text[m.start() - 1] if m.start() else " "
+        after = text[m.end()] if m.end() < len(text) else " "
+        out.append(("" if before in _OPEN_BEFORE else "\\ ") + "``" + m.group(1) + "``"
+                   + ("" if after in _CLOSE_AFTER else "\\ "))
+        pos = m.end()
+    out.append(_escape(text[pos:]))
+    return "".join(out)
+
+
+def _docstring_to_rst(lines):
+    blocks, kind, current = [], None, []
+
+    def close():
+        nonlocal kind, current
+        if current:
+            blocks.append((kind, current))
+        kind, current = None, []
+
+    for i, line in enumerate(lines):
+        if not line.strip():
+            # A blank line inside an indented block keeps it going if the block continues after it.
+            following = next((rest for rest in lines[i + 1:] if rest.strip()), "")
+            if kind == "literal" and following[:1].isspace():
+                current.append("")
+                continue
+            close()
+        elif line[:1].isspace():
+            if kind != "literal":
+                close()
+                kind = "literal"
+            current.append(line)
+        else:
+            if kind != "prose":
+                close()
+                kind = "prose"
+            current.append(line.strip())
+    close()
+
+    out = []
+    for kind, block in blocks:
+        if kind == "prose":
+            out += [_prose(" ".join(block)), ""]
+        else:
+            out += ["::", ""] + [("    " + line) if line else "" for line in block] + [""]
+    return out
+
+
+def _render_docstring(app, what, name, obj, options, lines):
     if any(line.strip() for line in lines):
-        lines[:] = ["::", ""] + ["    " + line for line in lines] + [""]
+        lines[:] = _docstring_to_rst(lines)
 
 
 # Every module of src/ must be on an API page (an automodule directive), and every
@@ -67,5 +129,5 @@ def _check_modules(app):
 
 
 def setup(app):
-    app.connect("autodoc-process-docstring", _docstring_as_written)
+    app.connect("autodoc-process-docstring", _render_docstring)
     app.connect("builder-inited", _check_modules)
