@@ -45,8 +45,8 @@ MOM restores the SSS towards WOA13 (`salt_sfc_restore.nc`) as a salt flux over 2
 its global mean removed (`zero_net_salt_restore`). As the freshwater flux it equals:
 
 $$
-R = \frac{\rho\,\Delta z_\text{top}\,(\text{SSS} - S_\text{target})}{\tau\,S_\text{ref}} - \langle\,\cdot\,\rangle,
-\qquad \tau = 21.28\ \text{days},\ S_\text{ref} = 35\ \text{psu}
+R = \frac{\rho\,\Delta z_\text{top}\,(\text{SSS} - S_\text{target})}{t_\text{restore}\,S_\text{ref}} - \langle\,\cdot\,\rangle,
+\qquad t_\text{restore} = 21.28\ \text{days},\ S_\text{ref} = 35\ \text{psu}
 $$
 
 with the target interpolated linearly in time between mid-months, as MOM does. Offline check (1958): R² = 0.999.
