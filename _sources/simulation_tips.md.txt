@@ -1,25 +1,26 @@
 # Simulation tips
 
-Lessons that cost a run to learn.
+Lessons that cost a run to learn. Most hold on any machine; the ones that depend on the machine are at the end, under
+[Setonix](#setonix-pawsey) and [Gadi](#gadi-nci). See also [running on HPC](running_on_hpc.md).
 
-## Data and storage
+## On any machine
 
-- **Keep data on non-purgeable storage.** `/scratch` on Setonix is purged after 21 days untouched; caches there are
-  backed up to Acacia and restored by the job script. Anything that cannot be rebuilt cheaply belongs on
-  `/software` or in Acacia.
-- **Read caches from the node's NVMe, not from Lustre.** Memory-mapped from `/scratch`, eight processes faulting in
-  random days ran at ~100 MB/s and a daily epoch did not finish in 25 minutes; from `/tmp` it takes about a minute.
+### Data
+
 - **The monthly file's time axis starts in 1958-01**; the emulators start in 1970 (offset 144 months).
 - **SST is in K** in both the monthly and daily data, whatever the `units` attribute says.
+- **Keep data on storage that is not purged**, with a backup of anything expensive to rebuild (the caches take hours).
+- **Read caches from the node's own disk, not from the shared parallel file system**, when several processes read
+  them at random (see [Setonix](#setonix-pawsey) for the numbers).
 
-## Normalisation
+### Normalisation
 
 - **Watch the largest |z| of ACCESS-OM2's own data.** A std that collapses somewhere (under sea ice) turns ordinary
   anomalies into hundreds of stds, which then dominate the loss. Check the max and the 99.99th percentile of the
   training data's |z| per variable before training.
 - **One scale per flux** for the forcing, for the same reason.
 
-## Training
+### Training
 
 - **Start daily networks from persistence** and lengthen rollouts gradually: an untrained network diverges within
   a month of daily steps.
@@ -37,7 +38,7 @@ Lessons that cost a run to learn.
 - **Lightning returns a trained module on the CPU**: move it back to the GPU before testing.
 - **A NaN loss under mixed precision** silently skips the update; the notebooks stop instead.
 
-## Coupling
+### Coupling
 
 - **No truth in the forcing.** Anything in the forcing that depends on ACCESS-OM2's surface of the step being
   predicted is a leak the network will exploit (it did, twice: the lagged flux remainder and the restoring
@@ -46,10 +47,31 @@ Lessons that cost a run to learn.
 - **Do not iterate the coupling** to remove the lag bias: it changes ACCESS-OM2's coupling sequence, and the emulator
   would no longer replace MOM in place.
 
-## Data-parallel jobs
+### Data-parallel jobs
 
 - **Make every stop collective.** A check that raises on one GPU only (a NaN loss) leaves the other copies waiting
   at the next gradient exchange until the job's walltime; the job script cannot see it, because only copy 0's exit
   status counts. The daily notebook sums the non-finite flag over all GPUs before raising.
-- **Profile a running job with `py-spy dump --pid <kernel pid>`** (installed in the Setonix venv), through
-  `srun --jobid=<job> --overlap`: seven copies stuck in the same optimizer step and one missing is a stopped copy.
+- **Profile a running job with `py-spy dump --pid <kernel pid>`**: seven copies stuck in the same optimizer step and
+  one missing is a stopped copy.
+
+## Setonix (Pawsey)
+
+- **`/scratch` is purged after 21 days untouched.** The caches there are backed up to Acacia and restored by the job
+  script; anything that cannot be rebuilt cheaply belongs on `/software` or in Acacia.
+- **Copy the caches to the node's NVMe (`/tmp`).** Memory-mapped from `/scratch` (Lustre), eight processes faulting in
+  random days ran at ~100 MB/s and a daily epoch did not finish in 25 minutes; from `/tmp` it takes about a minute.
+  `jobs/run_notebook.slurm` does the copy.
+- **`py-spy` is installed in the project venv**; reach a running job's node with `srun --jobid=<job> --overlap`.
+
+## Gadi (NCI)
+
+- **`/scratch` purges files not read for 100 days**: keep the data on `/g/data` (the copies are under
+  `/g/data/nm47/txs156/OM2-emulator/data/`).
+- **`module purge` before loading `pet`**: the modules `~/.bashrc` loads (conda/analysis3, cuda, openmpi) clash with it.
+- **The Settings cells point at Setonix**: set the data paths to the Gadi copies (see
+  [running on HPC](running_on_hpc.md)).
+- **On `gpuvolta` (V100, 32 GB) lower the daily notebook's batches** (`STAGE1_BATCH`, `STAGE2_BATCH`); this changes the
+  training, so expect different results from a Setonix run.
+- **`jobs/run_notebook.pbs` reads the caches straight from `/g/data`.** It requests 100 GB of job-local disk
+  (`$PBS_JOBFS`), but does not copy the caches there as the Setonix job does.
