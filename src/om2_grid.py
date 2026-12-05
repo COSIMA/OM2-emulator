@@ -9,7 +9,7 @@ import xarray as xr
 def regrid_u_to_t(data_array, target_ds):
     """
     Average a u-cell (xu_ocean/yu_ocean) field onto the t-cell
-    (xt_ocean/yt_ocean) grid of ``target_ds``.
+    (xt_ocean/yt_ocean) grid of `target_ds`.
 
     On MOM5's B-grid, u(i, j) is the north-east corner of t(i, j), so each
     t-cell has four surrounding u-corners: (i, j), (i-1, j), (i, j-1) and

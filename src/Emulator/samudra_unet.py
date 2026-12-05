@@ -89,7 +89,7 @@ def _match(x, like):
 
 class SamudraUNet(nn.Module):
     """
-    forward(x, mask) -> (B, out_channels, H, W). ``mask`` is accepted for the
+    forward(x, mask) -> (B, out_channels, H, W). `mask` is accepted for the
     ForwardEmulator interface and not used (see the module docstring).
 
     ch_width / dilation: one entry per level (Samudra's defaults:

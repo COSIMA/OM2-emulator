@@ -1,9 +1,9 @@
 """
 Experiment configuration: every user-facing setting of an emulator run.
 
-The notebook builds one ``ExperimentConfig`` and passes it to the builders in
-this package (``build_data``, ``build_model``, ``build_losses``,
-``build_module``, ``build_trainer`` and the evaluation functions). Nothing else
+The notebook builds one `ExperimentConfig` and passes it to the builders in
+this package (`build_data`, `build_model`, `build_losses`,
+`build_module`, `build_trainer` and the evaluation functions). Nothing else
 in the notebook should need editing to change an experiment.
 
 Dates are "YYYY-MM" strings. All date ranges are INCLUSIVE.

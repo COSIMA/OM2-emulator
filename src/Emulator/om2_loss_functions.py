@@ -3,7 +3,7 @@ Composable rollout loss functions for OM2 emulator models.
 
 Each public loss constructor returns a callable with a shared rollout-step
 context signature. A training notebook can assemble any list of losses and pass
-that list to ``total_rollout_loss`` without changing the rollout loop.
+that list to `total_rollout_loss` without changing the rollout loop.
 """
 
 import numpy as np
@@ -28,11 +28,11 @@ def squeeze_field_axes(field):
 def field_loss(*, pred_t, target_t, mask, area, method="mse", n_members=1, **_):
     """
     Ocean-masked, AREA-WEIGHTED mean of a per-cell error for one rollout step,
-    in z-score units. ``method`` chooses the per-cell error:
+    in z-score units. `method` chooses the per-cell error:
 
       "mse"   squared error (pred_t - target_t)^2.
 
-      "crps"  fair CRPS of an ensemble. The batch holds ``n_members`` (from the
+      "crps"  fair CRPS of an ensemble. The batch holds `n_members` (from the
               rollout context) consecutive members of each sample: pred_t is
               (B * M, ...) and target_t repeats the truth for every member.
               Per cell, the fair (unbiased in M) CRPS is
@@ -47,17 +47,17 @@ def field_loss(*, pred_t, target_t, mask, area, method="mse", n_members=1, **_):
               they are by MSE.
 
     The per-cell error is then averaged over the ocean, each cell weighted by
-    its area (``area`` from the rollout context, m^2), like every evaluation
+    its area (`area` from the rollout context, m^2), like every evaluation
     metric, the per-variable RMSE logged in training, and the closure terms. On
     the ACCESS-OM2 1-degree grid cell areas vary 17x (latitudinal refinement
     near the equator, small cells near the poles): an unweighted per-cell mean
     gave the regions poleward of 60 degrees ~27% of the loss for ~10% of the
     ocean area.
 
-    Each training setup chooses ``method`` once when it builds its list of
+    Each training setup chooses `method` once when it builds its list of
     losses (the loss cell of the UNet notebooks, LOSS_TERMS in
     src/Experiment/losses.py); rollout-context entries it does not use are
-    absorbed by ``**_``. The loss weight is applied by the caller.
+    absorbed by `**_`. The loss weight is applied by the caller.
     """
     if method == "mse":
         error = (pred_t - target_t) ** 2                               # (B, P, H, W)
@@ -174,11 +174,11 @@ def spectral_loss(*, row_length_km, n_lon):
     the amplitude of every individual 2-D Fourier mode: noisy, and its FFT ran
     across the non-periodic north/south edges.)
 
-    ``row_length_km``: (H,) the length of every grid row (grid_row_length_km),
-    which sets its physical wavenumbers. ``n_lon``: cells per row.
+    `row_length_km`: (H,) the length of every grid row (grid_row_length_km),
+    which sets its physical wavenumbers. `n_lon`: cells per row.
 
     The returned loss is called with the whole rollout context
-    (``loss(**context)``); the loss weight is applied by the caller.
+    (`loss(**context)`); the loss weight is applied by the caller.
     """
     # The grid's band layout (see zonal_wavenumber_bands), computed once. The tensors are
     # moved to the field's device at every call: a few hundred kB, negligible next to the network.
@@ -229,19 +229,19 @@ def budget_closure_loss(
 
     The flux must be in content units per second; no unit conversion is applied.
 
-    ``content_channel_index`` picks the content out of the prediction and the
+    `content_channel_index` picks the content out of the prediction and the
     initial state when the model predicts several prognostic variables,
-    (B, P, H, W). ``flux_channel_index`` picks the flux out of channel-stacked
+    (B, P, H, W). `flux_channel_index` picks the flux out of channel-stacked
     forcing (B, C, H, W). With a single channel neither has any effect.
 
     Normalisation std fields (to turn z-scores into physical anomalies):
-        budget=None : the rollout context's ``ohc_std`` (content) and
-                      ``forcing_std`` (flux), as in the original heat-only loss.
-        budget=name : ``closure_std[name] = (content_std, flux_std)`` from the
+        budget=None : the rollout context's `ohc_std` (content) and
+                      `forcing_std` (flux), as in the original heat-only loss.
+        budget=name : `closure_std[name] = (content_std, flux_std)` from the
                       rollout context, so several budgets can be used at once.
     Each std is (T, H, W), indexed with the sample's time indices.
 
-    ``min_scale`` is a floor (in content units x m^2, e.g. J or kg) on the
+    `min_scale` is a floor (in content units x m^2, e.g. J or kg) on the
     normalisation scale of the residual; see the end of loss_fn.
 
     The closure is evaluated on ANOMALIES relative to the monthly spatial
@@ -268,7 +268,7 @@ def budget_closure_loss(
 
         This needs the flux in the INITIAL month, F[t0], which is not part of
         the rollout forcing (that starts at the first target month). It must be
-        supplied as ``initial_forcing`` (see total_rollout_loss).
+        supplied as `initial_forcing` (see total_rollout_loss).
 
     Why anomalies (i.e. why the climatological mean is NOT added back):
         The model is trained on, and predicts, anomalies. Writing each full field
@@ -492,7 +492,7 @@ def global_closure_loss(
 ):
     """
     The original heat-only closure, kept for the older notebooks: uses the
-    rollout context's ``ohc_std`` and ``forcing_std`` (the heat-flux std).
+    rollout context's `ohc_std` and `forcing_std` (the heat-flux std).
     New code should use heat_closure_loss / freshwater_closure_loss.
     """
     return budget_closure_loss(
@@ -532,40 +532,40 @@ def total_rollout_loss(
     """
     Run an autoregressive rollout and average any supplied loss callables.
 
-    ``initial_prior_states`` is (B, n_prior * n_prognostic, H, W): the prior
-    states stacked oldest first, each contributing ``n_prognostic`` channels.
+    `initial_prior_states` is (B, n_prior * n_prognostic, H, W): the prior
+    states stacked oldest first, each contributing `n_prognostic` channels.
     After every step the oldest state is dropped and the prediction appended.
 
-    ``target_sequence`` is either (B, n_steps, H, W) for one prognostic variable
+    `target_sequence` is either (B, n_steps, H, W) for one prognostic variable
     or (B, n_steps, n_prognostic, H, W).
 
-    ``forcing_sequence`` is either (B, n_steps, H, W) for a single forcing
+    `forcing_sequence` is either (B, n_steps, H, W) for a single forcing
     variable, or (B, n_steps, C, H, W) for channel-stacked forcing. Each step
     passes the model a (B, C, H, W) forcing tensor either way.
 
-    ``initial_forcing`` is the forcing in the initial month (the month of the
+    `initial_forcing` is the forcing in the initial month (the month of the
     last prior state, time index target_time_indices[:, 0] - 1), shaped like a
-    single step of ``forcing_sequence``: (B, H, W) or (B, C, H, W). The model
+    single step of `forcing_sequence`: (B, H, W) or (B, C, H, W). The model
     never sees it; it is only used by global_closure_loss for the two-month
     flux average in the first rollout step.
 
-    ``closure_std`` is {budget: (content_std, flux_std)} for the closure losses
+    `closure_std` is {budget: (content_std, flux_std)} for the closure losses
     built with a budget name (heat_closure_loss, freshwater_closure_loss, ...).
-    ``ohc_std`` / ``forcing_std`` serve the original global_closure_loss.
+    `ohc_std` / `forcing_std` serve the original global_closure_loss.
 
-    ``checkpoint_steps=True`` recomputes each step's model activations during
+    `checkpoint_steps=True` recomputes each step's model activations during
     the backward pass instead of keeping them (gradient checkpointing): peak
     memory is about one step's activations instead of n_steps', for roughly
     one extra forward pass of compute. The loss and gradients are unchanged.
-    ``steps_in_memory`` keeps the activations of the last that many steps
+    `steps_in_memory` keeps the activations of the last that many steps
     (no recompute for them) and checkpoints only the earlier ones: memory for
     about steps_in_memory + 1 steps, with proportionally less recompute.
 
-    ``month_seconds`` (T,) gives the closure losses the true month lengths.
-    ``constraint(pred, previous, previous_index, target_index)``, if given, is
+    `month_seconds` (T,) gives the closure losses the true month lengths.
+    `constraint(pred, previous, previous_index, target_index)`, if given, is
     applied to every prediction before the losses and before it is fed back
     (e.g. Experiment.constraints.GlobalBudgetConstraint); it needs
-    target_time_indices. ``n_members`` is passed to the losses: with an
+    target_time_indices. `n_members` is passed to the losses: with an
     ensemble the batch holds n_members consecutive members per sample.
     """
     if not losses:

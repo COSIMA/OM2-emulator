@@ -100,7 +100,8 @@ class ResidualDiffusion(nn.Module):
 
     @torch.no_grad()
     def sample_residual(self, condition, mask, shape, steps=None):
-        """Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default sampler_steps)."""
+        """Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default
+        sampler_steps)."""
         sigmas = self.noise_levels(condition.device, steps)
         x = torch.randn(shape, device=condition.device) * sigmas[0]
         ones = torch.ones(shape[0], 1, 1, 1, device=condition.device)

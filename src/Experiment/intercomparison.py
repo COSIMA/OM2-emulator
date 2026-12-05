@@ -2,7 +2,7 @@
 Scores and figures that compare emulators (deterministic, CRPS ensemble,
 diffusion) on the same skill test.
 
-Every function takes ``skills`` = {name: Dataset from evaluation.run_skill_test}.
+Every function takes `skills` = {name: Dataset from evaluation.run_skill_test}.
 All scores are on anomalies (the field minus its monthly climatology),
 area-weighted over the ocean:
 

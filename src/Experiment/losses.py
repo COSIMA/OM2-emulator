@@ -1,8 +1,8 @@
 """
 Loss construction.
 
-``build_losses(cfg, data)`` turns ``cfg.loss.terms`` into the list of callables
-that ``Emulator.total_rollout_loss`` evaluates at every rollout step. The loss
+`build_losses(cfg, data)` turns `cfg.loss.terms` into the list of callables
+that `Emulator.total_rollout_loss` evaluates at every rollout step. The loss
 functions themselves live in src/Emulator/om2_loss_functions.py.
 
 Weights: the weight of term k at rollout step s is
@@ -10,7 +10,7 @@ Weights: the weight of term k at rollout step s is
     terms[k]      (a number, or a list with one absolute weight per step)
   x step_weights[s] / mean(step_weights)      (optional, shared by all terms)
 
-so ``step_weights`` shifts emphasis between lead times without changing the
+so `step_weights` shifts emphasis between lead times without changing the
 overall size of the loss.
 """
 
@@ -37,7 +37,7 @@ def closure_loss(cfg, budget):
 def closure_std_fields(cfg, data):
     """
     {budget: (content_std, flux_std)} for every active closure, each (T, H, W)
-    in physical units: the rollout context's ``closure_std``.
+    in physical units: the rollout context's `closure_std`.
     """
     d, f = cfg.data, data.fields
     return {
@@ -68,7 +68,7 @@ class WeightedLossTerm:
     """
     A loss term with per-step weights, plus a running total for logging.
 
-    ``running`` accumulates the weighted value (detached) over one rollout; the
+    `running` accumulates the weighted value (detached) over one rollout; the
     Lightning module reads and resets it after every batch.
     """
 
