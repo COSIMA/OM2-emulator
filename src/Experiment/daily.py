@@ -84,7 +84,7 @@ HEAT_PARTS = ["sfc_hflux_coupler", "sfc_hflux_pme", "sfc_hflux_from_runoff", "fr
 def ice_salt_flux(dvidtt):
     """CICE's salt flux into the ocean (kg/m2/s, MOM's `sfc_salt_flux_ice`) from its daily thermodynamic ice volume
     tendency dvidtt (cm/day): -RHOI `S_ICE` 1e-3 dvidtt. Ice growing at `S_ICE` takes its salt from the ocean."""
-    return -RHOI * S_ICE * 1e-3 * np.nan_to_num(dvidtt) / (100.0 * DAY_SECONDS)
+    return -RHOI * S_ICE * 1e-3 * np.nan_to_num(dvidtt) / (100.0 * DAY_SECONDS)   # psu -> kg/kg; cm/day -> m/s
 
 
 def u_to_t(field):

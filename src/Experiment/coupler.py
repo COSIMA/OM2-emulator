@@ -117,7 +117,7 @@ D608 = D378 / D622
 KAPPA = RDGAS / CP_AIR
 GUST = 1.0                      # m/s, added to the relative wind speed
 Z_REF = 10.0                    # m, height of the atmospheric values
-SALT_RESTORE_TSCALE = 21.28 * 86400.0   # s, MOM's salt_restore_tscale in ACCESS-OM2 (days)
+SALT_RESTORE_TSCALE = 21.28 * 86400.0   # s: MOM's salt_restore_tscale in ACCESS-OM2, 21.28 days x 86400 s/day
 S_REF = 35.0                    # psu, the data's reference salinity: freshwater flux = -1000 x salt flux / S_REF
 
 
@@ -306,7 +306,7 @@ def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
     tv = t * (1 + 0.608 * q)
     u = torch.clamp(w_atm, min=0.5)
     u10 = u
-    cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3
+    cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3   # Large & Yeager: the fits give 1e3 x the coefficients
     cd_n10_rt = torch.sqrt(cd_n10)
     ce_n10 = 34.6 * cd_n10_rt / 1e3
     stable = (t >= ts).to(t.dtype)                       # 0.5 + sign(0.5, t - ts): sign(0) = +
@@ -330,7 +330,7 @@ def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
                             torch.log((1 + 2 * x + x2) * (1 + x2) / 8) - 2 * (torch.atan(x) - np.arctan(1.0)))
         psi_h = torch.where(is_stable, -5 * zeta, 2 * torch.log((1 + x2) / 2))
         u10 = u / (1 + cd_n10_rt * (np.log(Z_REF / 10) - psi_m) / VONKAR)
-        cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3
+        cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3   # Large & Yeager: the fits give 1e3 x the coefficients
         cd_n10_rt = torch.sqrt(cd_n10)
         ce_n10 = 34.6 * cd_n10_rt / 1e3
         stable = (zeta >= 0).to(t.dtype)
