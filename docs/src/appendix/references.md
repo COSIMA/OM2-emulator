@@ -12,7 +12,5 @@
   *Climate Dynamics*, 33, 341–364.
 - Liu, G., Reda, F. A., Shih, K. J., Wang, T.-C., Tao, A., and Catanzaro, B. (2018). Image inpainting for irregular
   holes using partial convolutions. *ECCV*.
-- Ramadhan, A., et al. (2020). Oceananigans.jl: Fast and friendly geophysical fluid dynamics on GPUs. *Journal of Open
-  Source Software*, 5(53), 2018. (The layout of these docs follows Oceananigans'.)
 - Tsujino, H., et al. (2018). JRA-55 based surface dataset for driving ocean–sea-ice models (JRA55-do). *Ocean
   Modelling*, 130, 79–139.
