@@ -9,7 +9,7 @@ forcing for any run length; the network only decides where the heat and
 freshwater go.
 
 The time step is the true month length. Between the centres of months a and b
-the flux integral is F_a L_a / 2 + F_b L_b / 2 (L = month length): with a fixed
+the flux integral is `F_a` `L_a` / 2 + `F_b` `L_b` / 2 (L = month length): with a fixed
 30-day month the 1970-2018 ACCESS-OM2 heat budget mis-closed by about half of
 the OHC change, against about 5% with true month lengths.
 """
@@ -20,15 +20,15 @@ import torch.nn as nn
 
 class GlobalBudgetConstraint(nn.Module):
     """
-    forward(pred, previous, previous_index, target_index, flux_previous=None, flux_target=None)
+    `forward(pred, previous, previous_index, target_index, flux_previous=None, flux_target=None)`
         -> pred, with every enforced budget closed exactly.
 
     pred, previous   : (B, P, H, W) z-scores: the predicted next state and the
                        state it was predicted from
-    previous_index,
-    target_index     : (B,) time indices of those two states (their months)
-    flux_previous,
-    flux_target      : (B, C) ocean-integrated surface fluxes of those two months, one row per
+    `previous_index`,
+    `target_index`     : (B,) time indices of those two states (their months)
+    `flux_previous`,
+    `flux_target`      : (B, C) ocean-integrated surface fluxes of those two months, one row per
                        sample, when the fluxes come from the coupler (each sample has
                        its own, computed from its own surface). Leave out to use ACCESS-OM2's
                        fluxes stored at construction (flux_global).
@@ -38,7 +38,7 @@ class GlobalBudgetConstraint(nn.Module):
         R = sum(area * (C_pred - C_previous)) - sign * (G_a L_a + G_b L_b) / 2
 
     where G is the ocean-integrated surface flux of a month. The correction
-    adds k * std_target to C_pred with k = -R / sum(area * std_target): a
+    adds k * `std_target` to `C_pred` with k = -R / `sum(area * std_target)`: a
     uniform shift of the z-score over the ocean, so it is spread where the
     content varies and never divides by a small std. It is linear in pred, so
     gradients pass through it.
@@ -46,11 +46,11 @@ class GlobalBudgetConstraint(nn.Module):
 
     def __init__(self, budgets, content_std, mean_global, flux_global, month_seconds, area, mask):
         """
-        budgets      : [(name, content_channel, flux_channel, flux_sign)]
-        content_std  : {name: (T, H, W) std of the content, physical units}
-        mean_global  : (T, P) ocean integral of the climatological mean of each prognostic variable
-        flux_global  : (T, C) ocean integral of each forcing variable (physical)
-        month_seconds: (T,) month lengths in seconds
+        budgets      : [(name, `content_channel`, `flux_channel`, `flux_sign`)]
+        `content_std`  : {name: (T, H, W) std of the content, physical units}
+        `mean_global`  : (T, P) ocean integral of the climatological mean of each prognostic variable
+        `flux_global`  : (T, C) ocean integral of each forcing variable (physical)
+        `month_seconds`: (T,) month lengths in seconds
         area, mask   : (H, W) cell area (m^2) and ocean mask
         """
         super().__init__()
@@ -66,7 +66,7 @@ class GlobalBudgetConstraint(nn.Module):
             self.register_buffer(f"{name}_std", content_std[name].float(), persistent=False)
 
     def residual(self, pred, previous, previous_index, target_index, budget, flux_previous=None, flux_target=None):
-        """(B,) budget residual R (content units x m^2) of one budget, and sum(area * std_target)."""
+        """(B,) budget residual R (content units x m^2) of one budget, and `sum(area * std_target)`."""
         name, c, f, sign = budget
         if flux_previous is None:   # ACCESS-OM2's fluxes of those months
             flux_previous = self.flux_global[previous_index]
@@ -91,7 +91,7 @@ class GlobalBudgetConstraint(nn.Module):
 
 
 def enforced_budgets(cfg):
-    """{budget: ClosureConfig} enforced exactly: enforce=True, content predicted, flux in the forcing."""
+    """{budget: `ClosureConfig`} enforced exactly: enforce=True, content predicted, flux in the forcing."""
     d = cfg.data
     return {
         name: c for name, c in cfg.loss.closures.items()
@@ -100,7 +100,7 @@ def enforced_budgets(cfg):
 
 
 def build_constraint(cfg, data):
-    """The GlobalBudgetConstraint for cfg's enforced budgets, or None if there are none."""
+    """The `GlobalBudgetConstraint` for cfg's enforced budgets, or None if there are none."""
     budgets = enforced_budgets(cfg)
     if not budgets:
         return None
@@ -116,7 +116,7 @@ def build_constraint(cfg, data):
 
 class GridScaleDissipation(nn.Module):
     """
-    forward(pred) -> pred + strength * L(pred): one explicit Laplacian diffusion step on the predicted state
+    `forward(pred)` -> pred + strength * L(pred): one explicit Laplacian diffusion step on the predicted state
     (z-scores), applied every month of a free-running rollout before the budget constraint.
 
     pred : (B, P, H, W) z-scores; mask : (H, W) ocean mask, 1 = ocean

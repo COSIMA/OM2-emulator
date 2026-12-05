@@ -54,7 +54,7 @@ class ACCESS_OHC(ArchiveIndex):
         data_interval: tuple[int, str] | int | str = (1, "month"),
         **kwargs: Any,
     ):
-        """Initialize the ACCESS_OHC archive.
+        """Initialize the `ACCESS_OHC` archive.
 
         Parameters
         ----------
@@ -64,7 +64,7 @@ class ACCESS_OHC(ArchiveIndex):
             Root directory containing the ocean heat data.
         transforms : TransformCollection, optional
             Data transformations to apply.
-        data_interval : tuple[int, str] | int | str, optional
+        `data_interval` : tuple[int, str] | int | str, optional
             Nominal temporal interval for AdvancedTimeIndex-style operations,
             by default (1, "month").
         **kwargs
@@ -84,7 +84,7 @@ class ACCESS_OHC(ArchiveIndex):
         self.record_initialisation()
 
     def _dataset_path(self) -> Path:
-        """Return the canonical ACCESS_OHC NetCDF path."""
+        """Return the canonical `ACCESS_OHC` NetCDF path."""
         return self.root / "1deg_ocean_heat_emulator_data.nc"
 
     def _get_ocean_mask(self) -> xr.DataArray:
@@ -136,7 +136,7 @@ class ACCESS_OHC(ArchiveIndex):
     def filesystem(self, querytime, **kwargs):
         """Resolve archive path for a given query time.
 
-        The ACCESS_OHC dataset is time-complete and stored in one NetCDF file,
+        The `ACCESS_OHC` dataset is time-complete and stored in one NetCDF file,
         so all query times map to the same path.
         """
         path = self._dataset_path()

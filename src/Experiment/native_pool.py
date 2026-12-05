@@ -2,7 +2,7 @@
 Training the native (1.5-h) emulator from a POOL of its own free runs: FengWu's replay buffer at ACCESS-OM2's step.
 
 Every training sample starts from a state the network drifted into by itself, at some date and some age (days since
-the run left ACCESS-OM2's state), and is then rolled out WINDOW_DAYS days at the native 1.5-h step, the coupler on
+the run left ACCESS-OM2's state), and is then rolled out `WINDOW_DAYS` days at the native 1.5-h step, the coupler on
 the rollout's own state every step, and scored on DAILY means against ACCESS-OM2's daily means (the user's decision:
 the coupler leakage is a property of the step, which stays at 1.5 h; sub-daily errors are accepted).
 
@@ -22,10 +22,10 @@ the coupler leakage is a property of the step, which stays at 1.5 h; sub-daily e
         emulators; see the docs). Each gradient step is recomputed in the backward pass instead of kept
         (torch.utils.checkpoint). The GPUs average their gradients (all_reduce) and Adam takes one step.
 
-Data: the compact per-year files ingest_year writes (train_YYYY.pt: the coupler's per-step inputs and ACCESS-OM2's
-daily means), copied by the job to each node's NVMe (TRAIN_CACHE), and the 3-hourly weather cache. The weather and
+Data: the compact per-year files `ingest_year` writes (`train_YYYY.pt`: the coupler's per-step inputs and ACCESS-OM2's
+daily means), copied by the job to each node's NVMe (`TRAIN_CACHE`), and the 3-hourly weather cache. The weather and
 the per-step inputs of every window are gathered a day at a time on a background thread while the GPU works on the
-day before (DayLoader).
+day before (`DayLoader`).
 
     srun ... python -m Experiment.native_pool            (in src/; jobs/native_pool_train.slurm)
 """
@@ -91,7 +91,7 @@ class TrainData:
     """
     The training years on this GPU: ACCESS-OM2's daily means as z-scores (on the GPU, ~0.6 GB a year), the last two
     steps of every day (host, memory-mapped), the coupler's per-step inputs (host, memory-mapped; streamed a day at a
-    time by DayLoader).
+    time by `DayLoader`).
     """
 
     def __init__(self, years, grid, normalisation, device):
@@ -120,7 +120,7 @@ class TrainData:
         return self.years[y], day - nat.year_start_step(y) // nat.STEPS_PER_DAY
 
     def true_start(self, days, to_grid):
-        """NativeMemory of ACCESS-OM2 at the start of each global day (B,): its last two steps and 60 daily means."""
+        """`NativeMemory` of ACCESS-OM2 at the start of each global day (B,): its last two steps and 60 daily means."""
         last2 = []
         for d in torch.as_tensor(days).tolist():
             data, k = self._where_day(d - 1)
@@ -177,7 +177,7 @@ class GridTables:
 
 class DayLoader:
     """One day's inputs for a batch, gathered on a background thread and copied on a side stream while the GPU works
-    on the day before: request(days (B,)) then get() -> {key: (B, 16, ...)} on the GPU, every key of STEP_KEYS."""
+    on the day before: `request(days (B,))` then `get()` -> {key: (B, 16, ...)} on the GPU, every key of `STEP_KEYS`."""
 
     def __init__(self, data, tables, device):
         import concurrent.futures
@@ -219,12 +219,12 @@ def step_inputs(day, k):
 
 class Pool:
     """
-    This GPU's free runs (see the module docstring). After build(max_age):
+    This GPU's free runs (see the module docstring). After `build(max_age)`:
         daily (R, A, 6, N) float16   each run's daily-mean z of its days 0 .. A-1 (day 0: its first day)
         last2 (R, J, 12, N) float16  each run's last two steps at the start of its days 0, POOL_STRIDE_DAYS, ...
         start_day (R,)               each run's first day (global);  valid (R,) the starts each run reached before it
                                      went astray (non-finite or |z| > STATE_LIMIT), if it did
-    sample(B) -> (memory, first days, ages): pool starts, uniformly over every run's starts (age 0 included).
+    `sample(B)` -> (memory, first days, ages): pool starts, uniformly over every run's starts (age 0 included).
     """
 
     def __init__(self, data, coupler, step, n_runs, generator):
@@ -274,7 +274,7 @@ class Pool:
 
     @torch.no_grad()
     def global_diagnostics(self):
-        """Every run's daily global values, and ACCESS-OM2's on the same days, (R, max_age, 6) float64 each: the ocean
+        """Every run's daily global values, and ACCESS-OM2's on the same days, (R, `max_age`, 6) float64 each: the ocean
         totals of the heat (J) and salt (psu kg) content, and the area-weighted means of SST, SSS, u and v."""
         c, R, A = self.coupler, self.n_runs, self.max_age
         weight = c.cell_area / c.cell_area.sum()
@@ -289,7 +289,7 @@ class Pool:
         return {"own": own, "truth": truth}
 
     def sample(self, B, allowed_days):
-        """B starts: (NativeMemory, first days (B,), ages (B,) days)."""
+        """B starts: (`NativeMemory`, first days (B,), ages (B,) days)."""
         c = self.coupler
         if self.max_age == 0:
             days = allowed_days[torch.randint(len(allowed_days), (B,), generator=self.generator)]
@@ -323,9 +323,9 @@ class Pool:
 def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area, input_noise=0.0,
                 n_days=WINDOW_DAYS):
     """
-    Roll each start n_days days on (the loader streams each day's inputs, prefetching the next) and score every
+    Roll each start `n_days` days on (the loader streams each day's inputs, prefetching the next) and score every
     day's mean against ACCESS-OM2's. Returns (the loss of the gradient days, with gradients; every day's loss,
-    (n_days,) detached; the memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it
+    (`n_days`,) detached; the memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it
     starts from is held fixed (detached), so no gradient runs back through a chain of days.
     """
     c = step.coupler
@@ -422,7 +422,7 @@ def allreduce_gradients(parameters, world):
 
 
 def pool_astray(pool, device, world):
-    """How many of the pool's runs, on all GPUs, went astray (non-finite or |z| > STATE_LIMIT) before max_age."""
+    """How many of the pool's runs, on all GPUs, went astray (non-finite or |z| > `STATE_LIMIT`) before `max_age`."""
     if pool.max_age == 0 or pool.valid is None:
         return 0
     n = torch.tensor(float((pool.valid < (pool.max_age - 1) // POOL_STRIDE_DAYS + 1).sum()), device=device)

@@ -1,15 +1,15 @@
 """
-One training increment of the native emulator (native.py), on every GPU of the job (srun, one process per GPU).
+One training increment of the native emulator (`native.py`), on every GPU of the job (srun, one process per GPU).
 
-Started by jobs/native_pipeline.slurm whenever a new rerun year has been ingested: it carries on from the last
+Started by `jobs/native_pipeline.slurm` whenever a new rerun year has been ingested: it carries on from the last
 checkpoint (or starts the network as persistence), trains for MINUTES of wall clock on every ingested training year,
 with the newest year drawn as often as all the others together, and saves the checkpoint and a log. The training
 keeps up with the rerun: ACCESS-OM2 makes a model year every 1-2 hours, an increment takes ~15 minutes.
 
-Each update: every GPU's PersistentRollouts score their next WINDOW steps against ACCESS-OM2 (area-weighted MSE +
-SPECTRAL_WEIGHT x the spectral loss, all six variables, every step), with the coupler on the rollout's own state
+Each update: every GPU's `PersistentRollouts` score their next WINDOW steps against ACCESS-OM2 (area-weighted MSE +
+`SPECTRAL_WEIGHT` x the spectral loss, all six variables, every step), with the coupler on the rollout's own state
 every step and gradients through all of it, then carry on from the end. The rollouts' maximum age grows with the
-updates done in all increments so far (MAX_AGE_DAYS after AGE_RAMP_UPDATES), and the window from 1 step to a day.
+updates done in all increments so far (`MAX_AGE_DAYS` after `AGE_RAMP_UPDATES`), and the window from 1 step to a day.
 
     python -m Experiment.native_train            (in src/, under srun)
 """
@@ -127,8 +127,8 @@ def training_days(years):
 
 @torch.no_grad()
 def validate(step, coupler, data, device, rows=8):
-    """Area-weighted rms error (z) of every variable after VALID_DAYS days from ACCESS-OM2's state, rows starts in
-    VALID_YEAR spread over the year."""
+    """Area-weighted rms error (z) of every variable after `VALID_DAYS` days from ACCESS-OM2's state, rows starts in
+    `VALID_YEAR` spread over the year."""
     # from day 61 of the year on: ACCESS-OM2's 60 days of memory before each start are then in the same year or the
     # year before it (both ingested)
     first_day = nat.year_start_step(VALID_YEAR) // nat.STEPS_PER_DAY + nat.MEMORY_DAYS + 1 + torch.linspace(0, 360 - nat.MEMORY_DAYS - max(VALID_DAYS), rows).long()

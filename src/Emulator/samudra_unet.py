@@ -12,12 +12,12 @@
 # checkpointing modes, bfloat16, positional channels, pointwise-linear layers),
 # all off by default in Samudra.
 """
-The Samudra architecture as the tendency network of ForwardEmulator (ModelConfig.arch =
+The Samudra architecture as the tendency network of `ForwardEmulator` (`ModelConfig.arch` =
 "samudra"), so it can be compared with this package's UNet on the same data,
 losses, residual update and budget constraint.
 
 Differences from Samudra as published, all from the shared design here: the
-wrapper adds the prediction to the last state (Samudra's pred_residuals
+wrapper adds the prediction to the last state (Samudra's `pred_residuals`
 defaults to False), and land is handled as in Samudra itself (inputs are zero
 on land, nothing is filled), with the losses, not the network, masking it.
 """
@@ -28,7 +28,7 @@ import torch.nn.functional as F
 
 
 class CappedGELU(nn.Module):
-    """GELU clamped at cap_value."""
+    """GELU clamped at `cap_value`."""
 
     def __init__(self, cap_value=10.0):
         super().__init__()
@@ -47,9 +47,9 @@ def _pad(x, n):
 
 class ConvNeXtBlock(nn.Module):
     """
-    Samudra's ConvNeXt block: two dilated 3x3 convolutions at upscale_factor x
+    Samudra's ConvNeXt block: two dilated 3x3 convolutions at `upscale_factor` x
     the input width (batch norm + capped GELU after each), a 1x1 projection to
-    out_channels, and a skip (identity, or 1x1 when the widths differ).
+    `out_channels`, and a skip (identity, or 1x1 when the widths differ).
     """
 
     def __init__(self, in_channels, out_channels, dilation=1, kernel_size=3, upscale_factor=4, width_channels=None):
@@ -89,10 +89,10 @@ def _match(x, like):
 
 class SamudraUNet(nn.Module):
     """
-    forward(x, mask) -> (B, out_channels, H, W). `mask` is accepted for the
-    ForwardEmulator interface and not used (see the module docstring).
+    `forward(x, mask)` -> (B, `out_channels`, H, W). `mask` is accepted for the
+    `ForwardEmulator` interface and not used (see the module docstring).
 
-    ch_width / dilation: one entry per level (Samudra's defaults:
+    `ch_width` / dilation: one entry per level (Samudra's defaults:
     [200, 250, 300, 400] and [1, 2, 4, 8], about 127 million parameters for
     eight inputs). Going down, each level is a ConvNeXt block then a 2x average
     pool; a middle block; going up, a 2x upsample plus the skip from that

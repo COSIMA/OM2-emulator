@@ -1,9 +1,9 @@
 """
 Standard figures for the skill test, the control run and training history.
 
-All functions take the Datasets returned by evaluation.run_skill_test /
-run_control and return the matplotlib Figure. The plot_*_all_variables /
-plot_skill_evaluation functions draw every prognostic variable in the Dataset.
+All functions take the Datasets returned by `evaluation.run_skill_test` /
+`run_control` and return the matplotlib Figure. The plot_*_all_variables /
+`plot_skill_evaluation` functions draw every prognostic variable in the Dataset.
 """
 
 from pathlib import Path
@@ -70,7 +70,7 @@ def _power_of_ten(values):
 def plot_snapshots(skill, periods, anomaly_scale=None, difference_scale=None, variable=None):
     """
     Predicted anomaly, true anomaly and their difference, one row per period.
-    Scales as in plot_skill_evaluation (None = automatic).
+    Scales as in `plot_skill_evaluation` (None = automatic).
     """
     variable = variable or _default_variable(skill)
     pred, truth = skill[f"{variable}_pred_anom"], skill[f"{variable}_truth_anom"]
@@ -98,7 +98,7 @@ def plot_skill_evaluation(skill, variable, periods, anomaly_scale=None, differen
     difference (one row per period), with the global-integrated anomaly
     through the skill test as a full-width panel underneath.
 
-    anomaly_scale / difference_scale: a number, {variable: number}, or None
+    `anomaly_scale` / `difference_scale`: a number, {variable: number}, or None
     for an automatic scale (99th percentile of |truth anomaly| / |difference|).
     """
     pred, truth = skill[f"{variable}_pred_anom"], skill[f"{variable}_truth_anom"]
@@ -168,7 +168,7 @@ def plot_skill_diagnostics(skill, variables=None):
     """
     One row per variable (default: every prognostic variable): RMSE against
     persistence and climatology, anomaly correlation, and anomaly amplitude
-    through the skill test (evaluation.skill_diagnostics).
+    through the skill test (`evaluation.skill_diagnostics`).
     """
     variables = [variables] if isinstance(variables, str) else variables or prognostic_variables(skill)
     fig, axes = plt.subplots(len(variables), 3, figsize=(18, 3.4 * len(variables)), sharex=True,
@@ -198,7 +198,7 @@ def plot_spectra(skill, variables=None):
     """
     Zonal power spectra of the truth (solid) and emulator (dashed) anomalies,
     one row per variable, over the first, middle and last year of the skill
-    test (evaluation.zonal_spectrum). Emulator above the truth at short
+    test (`evaluation.zonal_spectrum`). Emulator above the truth at short
     wavelengths = small-scale noise growing; below at long wavelengths =
     large-scale anomalies fading.
     """
@@ -230,7 +230,7 @@ def plot_spectra(skill, variables=None):
 def plot_meridional_transports(transports):
     """
     Implied meridional transports through the skill test (evaluation.
-    meridional_transports), one row per budget (heat = MHT, freshwater = MFWT):
+    `meridional_transports`), one row per budget (heat = MHT, freshwater = MFWT):
 
       1. time-mean northward transport, ACCESS-OM2 vs emulator, both implied
          from content tendency and surface flux (the emulator's best possible
@@ -275,10 +275,10 @@ def plot_meridional_transports(transports):
 def plot_rmse_by_epoch(history, variables=None, baselines=None):
     """
     Train and validation RMSE (normalised units) per epoch, one panel per
-    variable. history is EmulatorModule.rmse_history, or a run_dir whose
-    metrics.csv has the {stage}_rmse_{variable} columns. baselines is an
+    variable. history is `EmulatorModule.rmse_history`, or a `run_dir` whose
+    `metrics.csv` has the {stage}_rmse_{variable} columns. baselines is an
     optional {label: {variable: rmse}}, each drawn as a horizontal line, e.g.
-    {"Validation persistence (z held fixed)": evaluation.persistence_rmse(...),
+    {"Validation persistence (z held fixed)": `evaluation.persistence_rmse(...)`,
      "Validation climatology (zero anomaly)": evaluation.climatology_rmse(...)}.
     """
     if not isinstance(history, pd.DataFrame):
@@ -371,7 +371,7 @@ def plot_control(control, variables=None):
 
 
 def plot_training_history(run_dir):
-    """Train/validation loss per epoch from the CSV log in run_dir (needs train.run_dir)."""
+    """Train/validation loss per epoch from the CSV log in `run_dir` (needs `train.run_dir`)."""
     metrics = read_metrics(run_dir)
     fig, ax = plt.subplots(figsize=(11, 4.5), constrained_layout=True)
     for column in ("train_loss", "val_loss"):
@@ -387,7 +387,7 @@ def plot_training_history(run_dir):
 
 
 def plot_growth_mode(result, data):
-    """Maps of the leading growth mode from evaluation.leading_growth_mode, one panel per variable."""
+    """Maps of the leading growth mode from `evaluation.leading_growth_mode`, one panel per variable."""
     lat, lon = data.fields["latitude"], data.fields["longitude"]
     names = result["names"]
     fig, axes = plt.subplots(1, len(names), figsize=(5 * len(names), 4), squeeze=False, constrained_layout=True)

@@ -37,9 +37,9 @@ ARCHITECTURES = {
 
 class ForwardEmulator(nn.Module):
     """
-    One-step forward emulator: next state = most recent state + tendency_network(inputs).
+    One-step forward emulator: next state = most recent state + `tendency_network(inputs)`.
 
-    forward(prior, forcing, mask) -> (B, P, H, W) the next state, in float32 (so the losses stay in full
+    `forward(prior, forcing, mask)` -> (B, P, H, W) the next state, in float32 (so the losses stay in full
     precision when training with 16-bit mixed precision)
         prior   : (B, n_prior * P, H, W) prior states stacked oldest first
         forcing : (B, C, H, W) forcing of the month being predicted
@@ -49,7 +49,7 @@ class ForwardEmulator(nn.Module):
     recent state, so persisting the current anomaly costs it nothing and it only has to learn the
     tendency. Land values are ignored: the losses and the evaluation mask them out.
 
-    noise_channels > 0 (the CRPS ensemble): the network also gets that many channels of fresh N(0, 1)
+    `noise_channels` > 0 (the CRPS ensemble): the network also gets that many channels of fresh N(0, 1)
     noise at every call, after the forcing, so every call samples a different next state. With 0 no
     noise channel is added.
     """
@@ -73,7 +73,7 @@ class ForwardEmulator(nn.Module):
 
 
 def build_model(cfg, data):
-    """Build the ForwardEmulator described by cfg.model for the variables in data."""
+    """Build the `ForwardEmulator` described by `cfg.model` for the variables in data."""
     # Seed everything first so the initial weights (and later the shuffling of
     # the training data) are reproducible for a given cfg.train.seed.
     random.seed(cfg.train.seed)

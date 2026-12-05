@@ -17,9 +17,9 @@ native emulator mimics the model step for step:
                    conserves (freshwater content would need each column's mass, which MOM does not save exactly).
 
 The rerun's files (the Ocean emulator session's final table, tested on Jan 1959): outputNNN/ocean/
-ocean_step_snap__YYYY_MM.nc (snapshots) and ocean_step_flux__YYYY_MM.nc (the step's fluxes, with time_bounds,
+`ocean_step_snap__YYYY_MM.nc` (snapshots) and `ocean_step_flux__YYYY_MM.nc` (the step's fluxes, with `time_bounds`,
 and aice: the ice fraction MOM received for the step; CICE's own per-step history ran its ranks out of memory). How
-their stamps pair with the steps (RERUN_NAMES), measured on that test:
+their stamps pair with the steps (`RERUN_NAMES`), measured on that test:
     snapshots       stamped at the end of a step, but holding the content at its START (the heat budget closes only
                     with that pairing): the state at the end of step k is the record stamped at the end of step k+1
     fluxes, aice    stamped at the step's centre
@@ -27,13 +27,13 @@ MOM's time axis is decoded proleptic Gregorian (decoded with its "GREGORIAN" att
 
 The rerun's fields at the 1.5-h output frequency are one step each: a "mean" over the interval is the value applied
 in that step. Averaged fields are stamped at the step's centre, snapshots at its end; records are matched to steps
-by those stamps (RerunYear), not by their position, so it does not matter how they are grouped into files.
+by those stamps (`RerunYear`), not by their position, so it does not matter how they are grouped into files.
 
-The data arrives a model year at a time (watch_and_pull), each year is turned into one memory-mappable file of
-physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen
-(fit_normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).
+The data arrives a model year at a time (`watch_and_pull`), each year is turned into one memory-mappable file of
+physical values (`ingest_year`), the normalisation is fitted once on the first `FIT_YEARS` and then frozen
+(`fit_normalisation`), and every new year starts a training increment from the last checkpoint (`native_train.py`).
 
-Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as daily.py.
+Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as `daily.py`.
 """
 
 import math
@@ -106,7 +106,7 @@ def steps_in_year(year):
 
 
 def ingested_steps(year):
-    """Steps of a year in its ingested files: the whole year, but LAST_RERUN_YEAR a day short."""
+    """Steps of a year in its ingested files: the whole year, but `LAST_RERUN_YEAR` a day short."""
     return steps_in_year(year) - (STEPS_PER_DAY if year == LAST_RERUN_YEAR else 0)
 
 
@@ -127,7 +127,7 @@ def jra_record(steps, month_starts):
     covers (2,920 forcing updates a year, at 00, 03, ... Z), so step k of a day takes the day's record k // 2.
     Returns (month index into the weather cache, record within that month), both like `steps`.
 
-    month_starts: (M,) global step index of the first step of every month of the weather cache.
+    `month_starts`: (M,) global step index of the first step of every month of the weather cache.
     """
     steps = torch.as_tensor(steps)
     month = torch.searchsorted(month_starts, steps, right=True) - 1
@@ -136,7 +136,7 @@ def jra_record(steps, month_starts):
 
 def basis(steps):
     """
-    (.., N_BASIS) float64: the functions the normalisation's mean and variance are fitted with, at each step's centre:
+    (.., `N_BASIS`) float64: the functions the normalisation's mean and variance are fitted with, at each step's centre:
     1, 3 annual harmonics, and 2 diurnal harmonics (UTC: each cell's own fit gives its local time) each modulated by
     1 and the first annual harmonic (the diurnal cycle of the heat flux is ~10 x larger in summer).
     """
@@ -161,7 +161,7 @@ N_BASIS = 19
 
 def u_to_t(field):
     """A u-cell field (..., H, W), NaN on land, averaged onto the t-cells: the mean of the defined corners among the
-    four u-corners (i, j), (i-1, j), (i, j-1), (i-1, j-1), longitude periodic (as om2_grid.regrid_u_to_t)."""
+    four u-corners `(i, j)`, `(i-1, j)`, `(i, j-1)`, `(i-1, j-1)`, longitude periodic (as `om2_grid.regrid_u_to_t`)."""
     ne = field
     nw = np.roll(field, 1, axis=-1)
     south = lambda x: np.concatenate([np.full_like(x[..., :1, :], np.nan), x[..., :-1, :]], axis=-2)
@@ -212,7 +212,7 @@ def worker_pool(n, initializer=None, initargs=()):
 
 
 def map_watched(pool, fn, jobs, timeout, label=""):
-    """pool.map(fn, jobs), in order, but raising TimeoutError if any result takes longer than `timeout` seconds after
+    """`pool.map(fn, jobs)`, in order, but raising TimeoutError if any result takes longer than `timeout` seconds after
     the one before it (a hung pool); with `label`, prints each result's arrival."""
     import time
     pending = [pool.apply_async(fn, (job,)) for job in jobs]
@@ -240,8 +240,8 @@ class RerunYear:
     """
     Every rerun variable of one year, step by step, from the netCDF files in `folders` (the year's, and the next
     year's if it has come: the snapshot that ends 31 December may be stamped there). Records are found by their time
-    stamps: a step value of step k is stamped at its centre, a snapshot at its end. LAST_RERUN_YEAR lacks its last
-    day (n_steps is a day short).
+    stamps: a step value of step k is stamped at its centre, a snapshot at its end. `LAST_RERUN_YEAR` lacks its last
+    day (`n_steps` is a day short).
     """
 
     def __init__(self, year, folders):
@@ -273,12 +273,12 @@ class RerunYear:
         self._open = {}
 
     def read(self, key, steps):
-        """(len(steps), H, W) of `key` at the year's steps `steps` (consecutive), NaN on land, on the t-cells, in the
-        file's own precision (temp_int_rhodz and salt_int_rhodz are float64: a step's change is below float32's)."""
+        """(`len(steps)`, H, W) of `key` at the year's steps `steps` (consecutive), NaN on land, on the t-cells, in the
+        file's own precision (`temp_int_rhodz` and `salt_int_rhodz` are float64: a step's change is below float32's)."""
         return _read(key, steps, self.where, self._open)
 
     def read_many(self, keys, steps, pool=None):
-        """{key: read(key, steps)}, the keys decompressed in parallel by `pool` (each record is zlib-compressed on
+        """{key: `read(key, steps)`}, the keys decompressed in parallel by `pool` (each record is zlib-compressed on
         its own, and decompression is what an ingest spends its time on)."""
         if pool is None:
             return {key: self.read(key, steps) for key in keys}
@@ -292,7 +292,7 @@ class RerunYear:
 
 def physical_steps(rerun, steps, ocean_cells, pool=None):
     """
-    The state, the fluxes and the ice of consecutive steps of a RerunYear (step -1: the start of the year), at the
+    The state, the fluxes and the ice of consecutive steps of a `RerunYear` (step -1: the start of the year), at the
     ocean cells:
         state   (n, 6, N) float64  STATE at the end of each step (J/m2, psu kg/m2, degC, psu, m/s, m/s)
         fluxes  (n, 5, N) float64  FLUXES applied in each step: heat (the monthly data's total_surface_heat_flx),
@@ -351,7 +351,7 @@ class Grid:
         self.restore_target = np.nan_to_num(woa).reshape(12, -1)[:, self.ocean_cells].astype(np.float32)   # (12, N)
 
     def restoring_target(self, steps):
-        """(len(steps), N): MOM's monthly target interpolated linearly between mid-months to each step's centre."""
+        """(`len(steps)`, N): MOM's monthly target interpolated linearly between mid-months to each step's centre."""
         centre = np.datetime64(f"{FIRST_YEAR}-01-01T00:00", "s") + ((np.asarray(steps) + 0.5) * STEP_SECONDS).astype("timedelta64[s]")
         months = np.arange(np.datetime64(f"{FIRST_YEAR - 1}-12", "M"), np.datetime64("2020-01", "M"))
         starts = months.astype("datetime64[s]")
@@ -364,9 +364,9 @@ class Grid:
 
 def native_open_ocean_fluxes(records, open_water, surface):
     """
-    coupler.open_ocean_fluxes on one JRA55-do record per row, times the open-water fraction: (B, 4, cells) heat,
-    freshwater, tau_x, tau_y into the ocean. records (B, 5, cells) float16 as the weather cache stores them;
-    open_water (B, cells); surface (B, 3, cells) SST (K), u, v (m/s).
+    `coupler.open_ocean_fluxes` on one JRA55-do record per row, times the open-water fraction: (B, 4, cells) heat,
+    freshwater, `tau_x`, `tau_y` into the ocean. records (B, 5, cells) float16 as the weather cache stores them;
+    `open_water` (B, cells); surface (B, 3, cells) SST (K), u, v (m/s).
     """
     valid = torch.ones(records.shape[0], 1, device=surface.device)
     records_sum = _records_sum_compiled if surface.is_cuda else _records_sum
@@ -377,13 +377,13 @@ def native_open_ocean_fluxes(records, open_water, surface):
 
 
 def step_top_cell_mass(grid, steps):
-    """(len(steps), N): the month's top-cell mass of each step."""
+    """(`len(steps)`, N): the month's top-cell mass of each step."""
     month = torch.searchsorted(grid.month_starts, torch.as_tensor(steps).contiguous(), right=True) - 1
     return torch.as_tensor(grid.top_cell_mass)[month].float()
 
 
 def step_records(weather, month_starts, steps):
-    """(len(steps), 5, N) float16: the JRA55-do record applied in each step (jra_record), from the weather cache."""
+    """(`len(steps)`, 5, N) float16: the JRA55-do record applied in each step (`jra_record`), from the weather cache."""
     month, record = jra_record(torch.as_tensor(steps), month_starts)
     return torch.stack([weather[m, :, r] for m, r in zip(month.tolist(), record.tolist())])
 
@@ -391,7 +391,7 @@ def step_records(weather, month_starts, steps):
 @torch.no_grad()
 def ingest_year(year, grid, out_dir=NATIVE_CACHE, device="cuda", chunk=16 * 8):
     """
-    One rerun year -> out_dir/year_YYYY.pt (torch.save, memory-mappable), all at the ocean cells, physical units:
+    One rerun year -> `out_dir/year_YYYY.pt` (`torch.save`, memory-mappable), all at the ocean cells, physical units:
         state     (S, 6, N) float64  STATE at the end of every step (S = steps in the year, a day fewer in
                                      LAST_RERUN_YEAR); start (6, N): at its start
         coupled   (S, 5, N) float32  the fluxes MOM applied in every step: what the coupler gives on ACCESS-OM2's state
@@ -462,7 +462,7 @@ def ingest_year(year, grid, out_dir=NATIVE_CACHE, device="cuda", chunk=16 * 8):
 
 def restoring_salt_flux(sss, target, top_cell_mass, cell_area):
     """MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x
-    coupler.salinity_restoring (which gives it as the equivalent freshwater flux)."""
+    `coupler.salinity_restoring` (which gives it as the equivalent freshwater flux)."""
     return -S_REF * salinity_restoring(sss, target, top_cell_mass, cell_area)
 
 
@@ -474,9 +474,9 @@ _FIT = {}
 
 
 def _fit_year(job):
-    """One year's least-squares sums (a worker of fit_normalisation): for the mean, the basis' Gram matrix and its
+    """One year's least-squares sums (a worker of `fit_normalisation`): for the mean, the basis' Gram matrix and its
     products with the state and the fluxes; for the variance, its products with the squared anomalies from the mean
-    fitted in the first pass (read from the file `means`; the workers are fresh processes, see worker_pool)."""
+    fitted in the first pass (read from the file `means`; the workers are fresh processes, see `worker_pool`)."""
     year, cache, chunk, which, threads, means = job
     torch.set_num_threads(threads)
     if which != "mean" and _FIT.get("path") != means:
@@ -500,11 +500,11 @@ def _fit_year(job):
 
 def fit_normalisation(grid, years=range(FIT_YEARS[0], FIT_YEARS[1] + 1), cache=NATIVE_CACHE, chunk=512):
     """
-    Least-squares fits, per cell, of the mean and then the variance of the anomalies, on basis() (N_BASIS functions:
+    Least-squares fits, per cell, of the mean and then the variance of the anomalies, on `basis()` (`N_BASIS` functions:
     the seasonal cycle, and the diurnal cycle modulated by the season), of the state and of the coupled fluxes, over
     `years`, on the CPU: one worker process per year reads and sums its year (reading /scratch is what takes the time:
     one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved
-    to cache/normalisation.pt:
+    to `cache/normalisation.pt`:
         state_mean, state_var   (N_BASIS, 6, N)  coefficients;  flux_mean (N_BASIS, 5, N)
         state_std_floor (6, N)  the std is never below it: the columns' std is constant (their annual rms), the
                                 surface's floored at SURFACE_STD_FLOOR x its annual rms (as daily.py)
@@ -549,7 +549,7 @@ def fit_normalisation(grid, years=range(FIT_YEARS[0], FIT_YEARS[1] + 1), cache=N
 def fit_tendency_std(saved, grid, years, cache=NATIVE_CACHE, blocks=8, length=128):
     """
     (6,) the ocean's (area-weighted) rms change of each variable's z-score in one 1.5-h step, over `blocks` stretches
-    of `length` steps spread through each year: the size of the network's output (NativeStep). Without it the network
+    of `length` steps spread through each year: the size of the network's output (`NativeStep`). Without it the network
     has to learn changes of ~0.02 z (the columns, SST, SSS; u and v ~0.3) on an output whose natural size is 1, and
     its first updates make each step's change several times too big; 640 steps of that blew every 40-day rollout up.
     """
@@ -572,7 +572,7 @@ def fit_tendency_std(saved, grid, years, cache=NATIVE_CACHE, blocks=8, length=12
 class Normalisation(nn.Module):
     """
     The frozen normalisation on the GPU: mean and std of the state, mean of the coupled fluxes, at any steps, and the
-    size of a step's change (tendency_std: the scale of the network's output, NativeStep). Always
+    size of a step's change (`tendency_std`: the scale of the network's output, `NativeStep`). Always
     float64 and outside autocast: the heat content's mean is ~2e11 J/m2 (beyond float16), and the columns'
     climatological transport is the difference of two consecutive steps' means.
     """
@@ -601,12 +601,12 @@ class Normalisation(nn.Module):
 
 class NativeCoupler(nn.Module):
     """
-    coupler(latest_z, inputs) -> (forcing_z, fluxes): every step, as ACCESS-OM2's coupling does,
+    `coupler(latest_z, inputs)` -> (`forcing_z`, fluxes): every step, as ACCESS-OM2's coupling does,
         heat, freshwater, tau = rest(s) + B(the emulator's state at the end of s-1, JRA record of s) (1 - aice(s))
         salt                  = rest(s) + R(the emulator's SSS at the end of s-1)
-    rest(s) is ACCESS-OM2's flux of step s minus B and R on ACCESS-OM2's own state at the end of s-1 (ingest_year),
+    `rest(s)` is ACCESS-OM2's flux of step s minus B and R on ACCESS-OM2's own state at the end of s-1 (`ingest_year`),
     so on ACCESS-OM2's own state the coupled flux is exactly the flux MOM applied. B is the open-ocean bulk formulae
-    (coupler.open_ocean_fluxes) on the step's JRA55-do record, R MOM's salinity restoring as a salt flux. The salt
+    (`coupler.open_ocean_fluxes`) on the step's JRA55-do record, R MOM's salinity restoring as a salt flux. The salt
     flux's other part, the ice's, is ACCESS-OM2's, prescribed with the ice.
 
         latest_z  (B, 6, H, W) the emulator's state (z-scores) at the end of step s-1
@@ -650,8 +650,8 @@ MOUTH_FLUX = 1000.0      # W/m2: a fitted daily-mean heat flux beyond this, at a
 
 
 def river_mouths(coupler):
-    """(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms)
-    passes MOUTH_FLUX at any time of FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their
+    """(N,) bool: the cells where the fitted daily-mean heat flux (`Normalisation.flux` without its diurnal terms)
+    passes `MOUTH_FLUX` at any time of `FIRST_YEAR`-1980 (open-ocean fluxes stay within a few hundred W/m2), and their
     ocean neighbours (the 8 around them: the runoff lands in a neighbouring cell some years). Longitude periodic."""
     steps = torch.arange(year_start_step(FIRST_YEAR), year_start_step(1981), 10 * STEPS_PER_DAY, device=coupler.mask.device)
     daily = basis(steps).to(coupler.normalisation.flux_mean)[:, :7]                 # the mean and 3 annual harmonics
@@ -666,22 +666,22 @@ def river_mouths(coupler):
 
 class NativeStep(nn.Module):
     """
-    step(prior, forcing_z, steps, fluxes) -> (B, 6, H, W): the state (z-scores) at the end of step s.
-    fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, COLUMN_FLUXES]).
+    `step(prior, forcing_z, steps, fluxes)` -> (B, 6, H, W): the state (z-scores) at the end of step s.
+    fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, `COLUMN_FLUXES`]).
 
     The surface: the latest state plus the network's change, the network's output in units of a typical step's
-    change of each variable (Normalisation.tendency_std). The columns, in flux form in physical units:
+    change of each variable (`Normalisation.tendency_std`). The columns, in flux form in physical units:
         X(s) = X(s-1) + 5400 F(s) + T - <T>,   T = T_clim + L x std
-    F(s) the coupled heat or salt flux of the step, T the transport: its climatology T_clim (the change of the
-    columns' fitted mean minus 5400 x the fitted mean flux: what balances the mean flux) plus the network's change L,
-    with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.
-    At river mouths (river_mouths) T also carries away the flux's departure from its fitted mean, -5400 (F - F_mean),
-    as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from year to year
-    (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's output scale
-    per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over the ocean with
-    the rest of <T>, so the totals still change by exactly what the fluxes put in.
+    F(s) the coupled heat or salt flux of the step, T the transport: its climatology `T_clim` (the change of the
+    columns' fitted mean minus 5400 x the fitted mean flux: what balances the mean flux) plus the network's change
+    L, with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.
+    At river mouths (`river_mouths`) T also carries away the flux's departure from its fitted mean, -5400 (F -
+    `F_mean`), as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from
+    year to year (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's
+    output scale per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over
+    the ocean with the rest of <T>, so the totals still change by exactly what the fluxes put in.
 
-    prior (B, 4 x 6, H, W) the network's input state (NativeMemory.prior), forcing_z (B, 5, H, W), steps (B,).
+    prior (B, 4 x 6, H, W) the network's input state (`NativeMemory.prior`), `forcing_z` (B, 5, H, W), steps (B,).
     """
 
     def __init__(self, network, coupler):
@@ -724,7 +724,7 @@ class NativeMemory:
     What the network sees of the past: the means of two 30-day blocks (the 60 whole days before the current one,
     oldest first) and the states at the end of the last two steps. Held as daily means: a 60-day ring (B, 60, 6, N)
     plus the current day's running sum, so a rollout keeps ~100 MB per row, not 960 steps. A day's mean is taken in
-    physical units and normalised at midday, the same for ACCESS-OM2's days (StepData.true_memory) as for the
+    physical units and normalised at midday, the same for ACCESS-OM2's days (`StepData.true_memory`) as for the
     emulator's. Every rollout starts at the start of a day and every row advances together, so a day ends for all
     rows at once.
 
@@ -741,7 +741,7 @@ class NativeMemory:
         return torch.cat([to_grid(blocks[:, 0]), to_grid(blocks[:, 1]), self.last2], dim=1)
 
     def advance(self, new_z, steps, coupler):
-        """The memory one step on: new_z (B, 6, H, W) the state at the end of global steps (B,). No gradient is kept
+        """The memory one step on: `new_z` (B, 6, H, W) the state at the end of global steps (B,). No gradient is kept
         in the ring."""
         last2 = torch.cat([self.last2[:, 6:], new_z.to(self.last2.dtype)], dim=1)
         day_sum = self.day_sum + coupler.physical(coupler.at_ocean(new_z.detach()).double(), steps)
@@ -793,7 +793,7 @@ class StepData:
         return (x.pin_memory() if pin else x).to(device, non_blocking=pin)
 
     def true_memory(self, first_steps, device, to_grid, at_ocean):
-        """NativeMemory of ACCESS-OM2 before each first step (B,), every one the first step of a day."""
+        """`NativeMemory` of ACCESS-OM2 before each first step (B,), every one the first step of a day."""
         assert (first_steps % STEPS_PER_DAY == 0).all()
         ring = []
         for s in first_steps.tolist():
@@ -816,7 +816,7 @@ class StepData:
 
 class StepPrefetcher:
     """Gathers the inputs and the true states of the next steps on a background thread (pinned memory, a side
-    stream), while the GPU works on the current ones. request(steps (B, n)) then get() -> list of n dicts."""
+    stream), while the GPU works on the current ones. `request(steps (B, n))` then `get()` -> list of n dicts."""
 
     def __init__(self, data, device):
         import concurrent.futures
@@ -883,14 +883,14 @@ NETWORK_VECTOR_INPUTS = [6 * k + v for k in range(4) for v in VECTORS] + [24 + F
 
 class NativeDissipation(nn.Module):
     """
-    forward(z) -> z + strength x L(z): one explicit diffusion step on (B, 6, H, W) z-scores, for the channels in
+    `forward(z)` -> z + strength x L(z): one explicit diffusion step on (B, 6, H, W) z-scores, for the channels in
     `channels` (the rest returned unchanged).
 
     L exchanges between ocean neighbours only, so nothing crosses a coastline: east-west (longitude periodic),
-    north-south, and across the tripole fold. Unlike constraints.GridScaleDissipation, which treats the fold as a wall,
-    a cell (i) of the top row exchanges with its mirror (W - 1 - i), the neighbour MOM's fold condition gives it (on
-    the 1 deg grid the pairs are <= 50 km apart, the row's own spacing 29-46 km); u and v change sign across the fold.
-    The weights are symmetric, so the ocean sum of a scalar's z-scores is unchanged.
+    north-south, and across the tripole fold. Unlike `constraints.GridScaleDissipation`, which treats the fold as a
+    wall, a cell (i) of the top row exchanges with its mirror (W - 1 - i), the neighbour MOM's fold condition gives
+    it (on the 1 deg grid the pairs are <= 50 km apart, the row's own spacing 29-46 km); u and v change sign across
+    the fold. The weights are symmetric, so the ocean sum of a scalar's z-scores is unchanged.
     """
 
     def __init__(self, mask, strength, channels=SURFACE, vectors=VECTORS):
@@ -926,12 +926,12 @@ class NativeDissipation(nn.Module):
 
 class PersistentRollouts:
     """
-    One GPU's training rollouts. n_rollouts x members rows (the members of a rollout share its steps).
+    One GPU's training rollouts. `n_rollouts` x members rows (the members of a rollout share its steps).
 
         rollouts.memory                       where the next update starts (no gradients)
         rollouts.next_steps(n)                (rows, n) the global steps it predicts
         rollouts.carry_on(memory, n, max_age_steps, start_days)   keep its end; restart where due
-    start_days: (D,) the global days (index of their first step / 16) a rollout may start on, with 60 days of memory
+    `start_days`: (D,) the global days (index of their first step / 16) a rollout may start on, with 60 days of memory
     and room for its steps before the training period ends.
     """
 
@@ -972,7 +972,7 @@ class PersistentRollouts:
     @torch.no_grad()
     def carry_on(self, memory, n_steps, max_age_steps, start_days, last_step, next_n):
         """Keep the end of an update. At the end of a day (all rows share its phase), start again every rollout past
-        its age limit, about to pass last_step, or gone astray (non-finite, |z| > STATE_LIMIT); returns how many
+        its age limit, about to pass `last_step`, or gone astray (non-finite, |z| > `STATE_LIMIT`); returns how many
         went astray."""
         self.memory = memory.detach()
         self.step += n_steps
@@ -995,8 +995,8 @@ class PersistentRollouts:
 
 
 def pending_years(rerun=RERUN, cache=NATIVE_CACHE):
-    """Pulled years (rerun/YYYY/.pulled) not yet ingested, each once the next year has been pulled too: the state at
-    the end of a year is the snapshot stamped 01:30 on 1 January of the next (LAST_RERUN_YEAR at once)."""
+    """Pulled years (`rerun/YYYY/.pulled`) not yet ingested, each once the next year has been pulled too: the state at
+    the end of a year is the snapshot stamped 01:30 on 1 January of the next (`LAST_RERUN_YEAR` at once)."""
     pulled = {int(p.parent.name) for p in rerun.glob("*/.pulled")}
     return [y for y in sorted(pulled) if not (cache / f"year_{y}.pt").exists() and (y + 1 in pulled or y == LAST_RERUN_YEAR)]
 

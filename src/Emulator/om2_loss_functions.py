@@ -55,8 +55,8 @@ def field_loss(*, pred_t, target_t, mask, area, method="mse", n_members=1, **_):
     ocean area.
 
     Each training setup chooses `method` once when it builds its list of
-    losses (the loss cell of the UNet notebooks, LOSS_TERMS in
-    src/Experiment/losses.py); rollout-context entries it does not use are
+    losses (the loss cell of the UNet notebooks, `LOSS_TERMS` in
+    `src/Experiment/losses.py`); rollout-context entries it does not use are
     absorbed by `**_`. The loss weight is applied by the caller.
     """
     if method == "mse":
@@ -89,9 +89,9 @@ def grid_row_length_km(geolat, geolon):
     A row runs all the way round (longitude is periodic), so its length is the
     sum of the great-circle distances between neighbouring cell centres,
     including the last cell to the first. On a latitude-longitude row this is
-    2 pi R cos(latitude). On the ACCESS-OM2 tripole grid north of ~65N it is
+    2 pi R `cos(latitude)`. On the ACCESS-OM2 tripole grid north of ~65N it is
     not: a row there is a closed curve round the two grid poles, thousands of
-    km long even at the top row (where 2 pi R cos(89.8 deg) would give 160 km).
+    km long even at the top row (where 2 pi R `cos(89.8 deg)` would give 160 km).
     geolat and geolon must be defined over land too (the grid file, not a
     land-masked copy).
     """
@@ -111,9 +111,9 @@ def zonal_wavenumber_bands(row_length_km, n_lon):
     k (cycles/km), so a band is the same length scale in every row and at every
     resolution (1 deg or 1/10 deg). Every row is used, the tripole rows of the
     Arctic included: a grid row is periodic everywhere, and its true length
-    (grid_row_length_km) gives its harmonics a physical wavenumber.
+    (`grid_row_length_km`) gives its harmonics a physical wavenumber.
 
-    Returns (band, power_weight, k_band):
+    Returns (band, `power_weight`, `k_band`):
       band          (rows * harmonics,) band number of each (row, harmonic),
                     flattened row by row;
       power_weight  (rows, harmonics): multiplies |rfft|^2 so that it sums to
@@ -147,13 +147,13 @@ def zonal_wavenumber_bands(row_length_km, n_lon):
 
 def spectral_loss(*, row_length_km, n_lon):
     """
-    Return the spectral loss for a grid with these row lengths and n_lon cells
+    Return the spectral loss for a grid with these row lengths and `n_lon` cells
     per row: the mean squared difference in log10 ENERGY per physical
     wavenumber band, per sample and variable.
 
     Every grid row of the ocean-masked field (land = 0) is Fourier transformed
     along the row, which is periodic. The power of each harmonic is summed into
-    log-spaced bands of physical wavenumber (zonal_wavenumber_bands), weighting
+    log-spaced bands of physical wavenumber (`zonal_wavenumber_bands`), weighting
     rows by their length (their area share), so the band energies add up to the
     area-weighted along-row variance. The loss compares log energies band by
     band.
@@ -174,7 +174,7 @@ def spectral_loss(*, row_length_km, n_lon):
     the amplitude of every individual 2-D Fourier mode: noisy, and its FFT ran
     across the non-periodic north/south edges.)
 
-    `row_length_km`: (H,) the length of every grid row (grid_row_length_km),
+    `row_length_km`: (H,) the length of every grid row (`grid_row_length_km`),
     which sets its physical wavenumbers. `n_lon`: cells per row.
 
     The returned loss is called with the whole rollout context
@@ -242,7 +242,7 @@ def budget_closure_loss(
     Each std is (T, H, W), indexed with the sample's time indices.
 
     `min_scale` is a floor (in content units x m^2, e.g. J or kg) on the
-    normalisation scale of the residual; see the end of loss_fn.
+    normalisation scale of the residual; see the end of `loss_fn`.
 
     The closure is evaluated on ANOMALIES relative to the monthly spatial
     climatology, in PHYSICAL units. For a window from the initial month t0 to
@@ -252,7 +252,7 @@ def budget_closure_loss(
             ~= dt * sum_xy area * ( 1/2 F'[t0] + F'[t0+1] + ... + F'[t0+n-1] + 1/2 F'[t0+n] )
 
     where ' denotes the anomaly from the climatological mean for that calendar
-    month, C is the content and F the surface flux (times surface_flux_sign).
+    month, C is the content and F the surface flux (times `surface_flux_sign`).
 
     Why the flux is averaged over two months (the 1/2 weights):
         C and F are both MONTHLY MEANS. The difference between two consecutive
@@ -297,7 +297,7 @@ def budget_closure_loss(
     Note the contrast with `field_loss` / `spectral_loss`: those are fitting
     objectives, not conservation laws, so they deliberately stay in z-score
     space, where every month and every unit of ocean area is weighted roughly
-    equally (field_loss is area-weighted).
+    equally (`field_loss` is area-weighted).
     """
     name = "global_closure_loss" if budget is None else f"{budget} closure loss"
 
@@ -446,8 +446,8 @@ def heat_closure_loss(
 ):
     """
     Global heat-budget closure: OHC (J/m^2) against the surface heat flux
-    (W/m^2, positive into the ocean for surface_flux_sign=+1). min_scale in J.
-    Reads closure_std[budget] from the rollout context; see budget_closure_loss.
+    (W/m^2, positive into the ocean for `surface_flux_sign`=+1). `min_scale` in J.
+    Reads `closure_std`[budget] from the rollout context; see `budget_closure_loss`.
     """
     return budget_closure_loss(
         weight=weight,
@@ -470,8 +470,8 @@ def freshwater_closure_loss(
     """
     Global freshwater-budget closure: freshwater content (kg/m^2, relative to
     a reference salinity) against the surface freshwater flux (kg/m^2/s,
-    positive into the ocean for surface_flux_sign=+1). min_scale in kg.
-    Reads closure_std[budget] from the rollout context; see budget_closure_loss.
+    positive into the ocean for `surface_flux_sign`=+1). `min_scale` in kg.
+    Reads `closure_std`[budget] from the rollout context; see `budget_closure_loss`.
     """
     return budget_closure_loss(
         weight=weight,
@@ -493,7 +493,7 @@ def global_closure_loss(
     """
     The original heat-only closure, kept for the older notebooks: uses the
     rollout context's `ohc_std` and `forcing_std` (the heat-flux std).
-    New code should use heat_closure_loss / freshwater_closure_loss.
+    New code should use `heat_closure_loss` / `freshwater_closure_loss`.
     """
     return budget_closure_loss(
         weight=weight,
@@ -532,41 +532,41 @@ def total_rollout_loss(
     """
     Run an autoregressive rollout and average any supplied loss callables.
 
-    `initial_prior_states` is (B, n_prior * n_prognostic, H, W): the prior
+    `initial_prior_states` is (B, `n_prior` * `n_prognostic`, H, W): the prior
     states stacked oldest first, each contributing `n_prognostic` channels.
     After every step the oldest state is dropped and the prediction appended.
 
-    `target_sequence` is either (B, n_steps, H, W) for one prognostic variable
-    or (B, n_steps, n_prognostic, H, W).
+    `target_sequence` is either (B, `n_steps`, H, W) for one prognostic variable
+    or (B, `n_steps`, `n_prognostic`, H, W).
 
-    `forcing_sequence` is either (B, n_steps, H, W) for a single forcing
-    variable, or (B, n_steps, C, H, W) for channel-stacked forcing. Each step
+    `forcing_sequence` is either (B, `n_steps`, H, W) for a single forcing
+    variable, or (B, `n_steps`, C, H, W) for channel-stacked forcing. Each step
     passes the model a (B, C, H, W) forcing tensor either way.
 
     `initial_forcing` is the forcing in the initial month (the month of the
-    last prior state, time index target_time_indices[:, 0] - 1), shaped like a
+    last prior state, time index `target_time_indices`[:, 0] - 1), shaped like a
     single step of `forcing_sequence`: (B, H, W) or (B, C, H, W). The model
-    never sees it; it is only used by global_closure_loss for the two-month
+    never sees it; it is only used by `global_closure_loss` for the two-month
     flux average in the first rollout step.
 
-    `closure_std` is {budget: (content_std, flux_std)} for the closure losses
-    built with a budget name (heat_closure_loss, freshwater_closure_loss, ...).
-    `ohc_std` / `forcing_std` serve the original global_closure_loss.
+    `closure_std` is {budget: (`content_std`, `flux_std`)} for the closure losses
+    built with a budget name (`heat_closure_loss`, `freshwater_closure_loss`, ...).
+    `ohc_std` / `forcing_std` serve the original `global_closure_loss`.
 
     `checkpoint_steps=True` recomputes each step's model activations during
     the backward pass instead of keeping them (gradient checkpointing): peak
-    memory is about one step's activations instead of n_steps', for roughly
+    memory is about one step's activations instead of `n_steps`', for roughly
     one extra forward pass of compute. The loss and gradients are unchanged.
     `steps_in_memory` keeps the activations of the last that many steps
     (no recompute for them) and checkpoints only the earlier ones: memory for
-    about steps_in_memory + 1 steps, with proportionally less recompute.
+    about `steps_in_memory` + 1 steps, with proportionally less recompute.
 
     `month_seconds` (T,) gives the closure losses the true month lengths.
     `constraint(pred, previous, previous_index, target_index)`, if given, is
     applied to every prediction before the losses and before it is fed back
-    (e.g. Experiment.constraints.GlobalBudgetConstraint); it needs
-    target_time_indices. `n_members` is passed to the losses: with an
-    ensemble the batch holds n_members consecutive members per sample.
+    (e.g. `Experiment.constraints.GlobalBudgetConstraint`); it needs
+    `target_time_indices`. `n_members` is passed to the losses: with an
+    ensemble the batch holds `n_members` consecutive members per sample.
     """
     if not losses:
         raise ValueError("total_rollout_loss requires at least one loss function")

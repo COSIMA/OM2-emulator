@@ -3,7 +3,7 @@ Loss construction.
 
 `build_losses(cfg, data)` turns `cfg.loss.terms` into the list of callables
 that `Emulator.total_rollout_loss` evaluates at every rollout step. The loss
-functions themselves live in src/Emulator/om2_loss_functions.py.
+functions themselves live in `src/Emulator/om2_loss_functions.py`.
 
 Weights: the weight of term k at rollout step s is
 
@@ -22,7 +22,7 @@ from .config import CLOSURE_SUFFIX, _is_active
 
 
 def closure_loss(cfg, budget):
-    """The unit-weight closure callable for cfg.loss.closures[budget]."""
+    """The unit-weight closure callable for `cfg.loss.closures`[budget]."""
     d, closure = cfg.data, cfg.loss.closures[budget]
     return budget_closure_loss(
         weight=1.0,
@@ -36,7 +36,7 @@ def closure_loss(cfg, budget):
 
 def closure_std_fields(cfg, data):
     """
-    {budget: (content_std, flux_std)} for every active closure, each (T, H, W)
+    {budget: (`content_std`, `flux_std`)} for every active closure, each (T, H, W)
     in physical units: the rollout context's `closure_std`.
     """
     d, f = cfg.data, data.fields
@@ -96,7 +96,7 @@ class WeightedLossTerm:
 
 
 def build_losses(cfg, data):
-    """List of WeightedLossTerm for every active term in cfg.loss.terms."""
+    """List of `WeightedLossTerm` for every active term in `cfg.loss.terms`."""
     lo, n_steps = cfg.loss, cfg.window.posterior_steps
     if lo.step_weights is None:
         relative = [1.0] * n_steps

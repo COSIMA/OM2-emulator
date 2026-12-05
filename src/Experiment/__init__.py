@@ -1,7 +1,7 @@
 """
 Config-driven emulator experiments.
 
-A notebook defines one ExperimentConfig and calls the builders below; the data
+A notebook defines one `ExperimentConfig` and calls the builders below; the data
 pipeline, model, losses, training and evaluation all live in this package.
 
     cfg     = ExperimentConfig(data=DataConfig(path=...), ...)
@@ -13,10 +13,10 @@ pipeline, model, losses, training and evaluation all live in this package.
     trainer.fit(module, data.train_dl, data.valid_dl)
     skill   = run_skill_test(cfg, model, data)
 
-Paradigms (cfg.paradigm): "deterministic", "crps_ensemble" (build_model adds
-noise inputs; trained with the "crps" term) and "diffusion" (build_diffusion on
-a trained deterministic model, trained with build_diffusion_module). Branches
-start from shared weights with load_trunk; intercomparison.py compares them.
+Paradigms (`cfg.paradigm`): "deterministic", "crps_ensemble" (`build_model` adds
+noise inputs; trained with the "crps" term) and "diffusion" (`build_diffusion` on
+a trained deterministic model, trained with `build_diffusion_module`). Branches
+start from shared weights with `load_trunk`; `intercomparison.py` compares them.
 """
 
 from .config import (

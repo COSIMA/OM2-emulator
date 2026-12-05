@@ -2,7 +2,7 @@
 Scores and figures that compare emulators (deterministic, CRPS ensemble,
 diffusion) on the same skill test.
 
-Every function takes `skills` = {name: Dataset from evaluation.run_skill_test}.
+Every function takes `skills` = {name: Dataset from `evaluation.run_skill_test`}.
 All scores are on anomalies (the field minus its monthly climatology),
 area-weighted over the ocean:
 
@@ -75,7 +75,7 @@ def ensemble_scores(skill, variable):
 
 
 def global_anomaly(skill, variable, kind="pred"):
-    """Ocean-integrated anomaly through the skill test (kind: pred, truth, pred_mean)."""
+    """Ocean-integrated anomaly through the skill test (kind: pred, truth, `pred_mean`)."""
     return global_integral(skill[f"{variable}_{kind}_anom"], skill["area"])
 
 
@@ -94,7 +94,7 @@ def intercomparison_summary(skills, variables, leads=(12, 36)):
     truth's, relative to the truth's: 0 = perfect, 1 = no better than zero
     anomaly), and the global-integral anomaly: RMS error against the truth and
     trend error (per decade, as a fraction of the truth's trend). Lower is
-    better except acc (higher), amplitude_ratio and spread_skill (1 is best).
+    better except acc (higher), `amplitude_ratio` and `spread_skill` (1 is best).
     """
     rows = []
     for name, skill in skills.items():
@@ -127,9 +127,9 @@ def intercomparison_summary(skills, variables, leads=(12, 36)):
 
 def seed_spread(summaries):
     """
-    Scores over training seeds. summaries = {seed: intercomparison_summary
-    table} (e.g. each seed run's intercomparison_summary.csv read back with
-    index_col=["variable", "emulator"]). Returns one row per (variable,
+    Scores over training seeds. summaries = {seed: `intercomparison_summary`
+    table} (e.g. each seed run's `intercomparison_summary.csv` read back with
+    `index_col`=["variable", "emulator"]). Returns one row per (variable,
     emulator), columns (score, statistic): the number of seeds, the mean, the
     standard deviation (ddof=1) and the min and max over seeds. An emulator
     missing from some runs is summarised over the runs that have it.
@@ -204,7 +204,7 @@ def plot_intercomparison(skills, variables):
 
 
 def plot_intercomparison_spectra(skills, variables):
-    """Zonal spectra (evaluation.zonal_spectrum) of one member per emulator and the truth, first and last year."""
+    """Zonal spectra (`evaluation.zonal_spectrum`) of one member per emulator and the truth, first and last year."""
     periods = {"first year": slice(0, 12), "last year": slice(-12, None)}
     fig, axes = plt.subplots(len(variables), len(periods), figsize=(12, 3.8 * len(variables)), squeeze=False,
                              constrained_layout=True)
@@ -229,7 +229,7 @@ def plot_intercomparison_spectra(skills, variables):
 
 def plot_intercomparison_transports(transports):
     """
-    transports = {emulator: evaluation.meridional_transports(...)}. One row per
+    transports = {emulator: `evaluation.meridional_transports(...)`}. One row per
     budget (MHT, MFWT): time-mean storage term (black: ACCESS-OM2) and the RMS
     over time of each emulator's monthly transport minus the truth's (black:
     the truth's standard deviation over time).
@@ -282,7 +282,7 @@ OM2_1DEG_BASIN_MASK = "/g/data/ik11/grids/om2_1deg_basinmask_yt_xt.nc"
 def load_basins(path, latitude, longitude, groups=BASIN_GROUPS):
     """
     (basin, latitude, longitude) boolean masks from a basin-id file on the
-    emulator's grid (e.g. OM2_1DEG_BASIN_MASK), one per entry of groups.
+    emulator's grid (e.g. `OM2_1DEG_BASIN_MASK`), one per entry of groups.
     """
     with xr.open_dataset(path) as ds:
         ids = ds["basin"].rename({d: n for d, n in zip(ds["basin"].dims, ("latitude", "longitude"))}).load()
@@ -294,7 +294,7 @@ def load_basins(path, latitude, longitude, groups=BASIN_GROUPS):
 
 
 def basin_anomaly(skill, variable, basins, kind="pred"):
-    """Ocean-integrated anomaly per basin, (basin, time) (kind: pred, truth, pred_mean; or ens -> member too)."""
+    """Ocean-integrated anomaly per basin, (basin, time) (kind: pred, truth, `pred_mean`; or ens -> member too)."""
     field = skill[f"{variable}_{kind}_anom"].fillna(0.0)
     return (field * skill["area"] * basins).sum(("latitude", "longitude"))
 
