@@ -288,9 +288,10 @@
           <section class="tex2jax_ignore mathjax_ignore" id="access-oem">
 <h1>ACCESS-OEm<a class="headerlink" href="#access-oem" title="Link to this heading">¶</a></h1>
 <p><strong>ACCESS-OEm</strong> (ACCESS Ocean Emulator) is a machine-learned replacement for the ocean model of
-<a class="reference external" href="https://github.com/COSIMA/access-om2">ACCESS-OM2</a>, the 1° global ocean–sea ice model forced by the JRA55-do
-atmosphere. It is meant to be swapped in <strong>in place of the ocean model (MOM5)</strong>: the prescribed atmosphere and the
-coupler stay exactly as they are, and the emulated ocean feels the surface fluxes its own surface produces.</p>
+<a class="reference external" href="https://github.com/COSIMA/access-om2">ACCESS-OM2</a>, the 1° global ocean–sea ice model <span class="bibtex-citation" id="id1">(<a class="reference internal" href="appendix/references.html#id6" title="Andrew E. Kiss, Andrew McC. Hogg, Nicholas Hannah, Fabio Boeira Dias, Gary B. Brassington, Matthew A. Chamberlain, Christopher Chapman, Peter Dobrohotoff, and others. ACCESS-OM2 v1.0: a global ocean–sea ice model at three resolutions. Geoscientific Model Development, 13:401–442, 2020. doi:10.5194/gmd-13-401-2020.">Kiss <em>et al.</em>, 2020</a>)</span> forced by the
+JRA55-do atmosphere <span class="bibtex-citation" id="id2">(<a class="reference internal" href="appendix/references.html#id10" title="Hiroyuki Tsujino, Shogo Urakawa, Hideyuki Nakano, R. Justin Small, Who M. Kim, Stephen G. Yeager, Gokhan Danabasoglu, Tatsuo Suzuki, and others. JRA-55 based surface dataset for driving ocean–sea-ice models (JRA55-do). Ocean Modelling, 130:79–139, 2018. doi:10.1016/j.ocemod.2018.07.002.">Tsujino <em>et al.</em>, 2018</a>)</span>. It is meant to be swapped in <strong>in place of the ocean model (MOM5)</strong>: the
+prescribed atmosphere and the coupler stay exactly as they are, and the emulated ocean feels the surface fluxes its own
+surface produces.</p>
 <p>The goal is an ocean that runs for decades without drifting and with plausible variability, at a tiny fraction of
 the cost of the dynamical model, so that large ensembles can separate forced from intrinsic variability.</p>
 <div class="important admonition">
