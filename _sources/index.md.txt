@@ -1,9 +1,10 @@
 # ACCESS-OEm
 
 **ACCESS-OEm** (ACCESS Ocean Emulator) is a machine-learned replacement for the ocean model of
-[ACCESS-OM2](https://github.com/COSIMA/access-om2), the 1° global ocean–sea ice model forced by the JRA55-do
-atmosphere. It is meant to be swapped in **in place of the ocean model (MOM5)**: the prescribed atmosphere and the
-coupler stay exactly as they are, and the emulated ocean feels the surface fluxes its own surface produces.
+[ACCESS-OM2](https://github.com/COSIMA/access-om2), the 1° global ocean–sea ice model {cite:p}`Kiss2020` forced by the
+JRA55-do atmosphere {cite:p}`Tsujino2018`. It is meant to be swapped in **in place of the ocean model (MOM5)**: the
+prescribed atmosphere and the coupler stay exactly as they are, and the emulated ocean feels the surface fluxes its own
+surface produces.
 
 The goal is an ocean that runs for decades without drifting and with plausible variability, at a tiny fraction of
 the cost of the dynamical model, so that large ensembles can separate forced from intrinsic variability.
