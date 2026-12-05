@@ -41,7 +41,6 @@ New here? Start with [why ocean emulation](why_ocean_emulation.md) and the [quic
 why_ocean_emulation
 quick_start
 running_on_hpc
-running_with_payu
 examples
 ```
 
