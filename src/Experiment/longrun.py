@@ -1,7 +1,7 @@
 """
 Long, repeat-year control runs: stability over centuries.
 
-run_repeat_year_control drives an emulator with one forcing year repeated
+`run_repeat_year_control` drives an emulator with one forcing year repeated
 (default ACCESS-OM2's RYF year, May 1990 - April 1991) for many years. With
 balance=True the year's net global heat and freshwater fluxes are removed
 (a uniform offset over the ocean, length-weighted so the year integrates to
@@ -32,10 +32,10 @@ def balanced_year_forcing(cfg, data, month_indices, balance=True):
     removed from each budget flux channel {channel: W m^-2 (or kg m^-2 s^-1)}.
 
     The offset is the length-weighted mean of the ocean-integrated flux over
-    the months divided by the ocean area, so sum_i (G_i - offset * A) L_i = 0.
+    the months divided by the ocean area, so `sum_i` (`G_i` - offset * A) `L_i` = 0.
     It is subtracted from the physical flux at every ocean cell; in z-scores
     that is offset / std. Budget flux channels are those of every closure in
-    cfg.loss.closures whose flux variable is forcing, enforced or not, so an
+    `cfg.loss.closures` whose flux variable is forcing, enforced or not, so an
     unconstrained emulator gets the same balanced input.
     """
     f = data.fields
@@ -61,7 +61,7 @@ def balanced_year_forcing(cfg, data, month_indices, balance=True):
 
 
 def _balanced_constraint(cfg, data, month_indices, offsets):
-    """build_constraint with each flux channel's global integral reduced by offset x ocean area."""
+    """`build_constraint` with each flux channel's global integral reduced by offset x ocean area."""
     constraint = build_constraint(cfg, data)
     if constraint is None or not offsets:
         return constraint
@@ -78,8 +78,8 @@ def _balanced_constraint(cfg, data, month_indices, offsets):
 def run_repeat_year_control(cfg, model, data, first_month="1990-05", years=1000, members=1, balance=True,
                             snapshot_years=(1, 10, 100, 1000), seed=0):
     """
-    Seed from the truth at the month before first_month, then run `years`
-    repeats of the 12 months from first_month, `members` members at once.
+    Seed from the truth at the month before `first_month`, then run `years`
+    repeats of the 12 months from `first_month`, `members` members at once.
     Returns an xarray Dataset of diagnostics (see the module docstring), with
     attrs giving the forcing year, the balance offsets and the member count.
     """
@@ -182,7 +182,7 @@ def reference_rms(data, variable, months=None):
 
 def plot_long_controls(controls, reference=None):
     """
-    controls = {emulator: run_repeat_year_control Dataset}. One row per
+    controls = {emulator: `run_repeat_year_control` Dataset}. One row per
     variable; columns: annual-mean global anomaly, annual-mean RMS anomaly
     (member mean, shading: member range; dashed: the truth's typical RMS from
     `reference` = {variable: value}), annual maximum |z|, and each decade's

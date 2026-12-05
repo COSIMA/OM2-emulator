@@ -6,12 +6,13 @@ An ensemble starts from ACCESS-OM2's state at the start of a year and runs freel
 coupler on its own state every step, for years. Member 0 starts from ACCESS-OM2's state exactly; every other member
 from that state plus PERTURBATION x white noise (z-scores) in its last two steps: the ensemble's spread is then the
 emulator's own (intrinsic) variability, its mean the forced response. After every step the surface gets one step of
-grid-scale dissipation (native.NativeDissipation), as the daily and monthly free runs, but across the tripole fold too.
+grid-scale dissipation (`native.NativeDissipation`), as the daily and monthly free runs, but across the tripole
+fold too.
 
     srun ... python -m Experiment.native_freerun run NETWORK OUT FIRST_YEAR LAST_YEAR    (MEMBERS_PER_GPU on each GPU)
     python -m Experiment.native_freerun accessom2 OUT FIRST_YEAR LAST_YEAR                (CPU)
 
-Each member (OUT/member_MMM.pt) and ACCESS-OM2 (OUT/accessom2.pt) is written as
+Each member (`OUT/member_MMM.pt`) and ACCESS-OM2 (`OUT/accessom2.pt`) is written as
     daily       (days, 8) float64  globals of every day: the ocean totals of the heat (J) and salt (psu kg) content;
                                    the area-weighted means of SST (degC), SSS (psu), u, v (m/s), the net heat flux into
                                    the ocean (W/m2) and the freshwater flux (kg/m2/s)
@@ -21,7 +22,7 @@ Each member (OUT/member_MMM.pt) and ACCESS-OM2 (OUT/accessom2.pt) is written as
     peak        (days, 6) float32  the largest |z| of each variable at the end of every day;  peak_cell (days, 6) int32
                 its ocean cell (index into the grid's ocean cells)
 
-A member that goes astray also writes OUT/astray_member_MMM.pt, enough to look at the blow-up without running again:
+A member that goes astray also writes `OUT/astray_member_MMM.pt`, enough to look at the blow-up without running again:
     ring        (60, 6, N) the daily-mean states (z-scores) of the 60 days up to the day it went astray
     restart     the member's NativeMemory (last2, ring, day_sum, phase) at the start of restart_day, RESTART_DAYS to
                 2 x RESTART_DAYS before it went astray: running on from it needs only those days
@@ -53,7 +54,7 @@ def day_month(days):
 
 
 def year_days(first_year, last_year):
-    """Global days [first, last) from 1 January of first_year to the last ingested day of last_year."""
+    """Global days [first, last) from 1 January of `first_year` to the last ingested day of `last_year`."""
     first = nat.year_start_step(first_year) // nat.STEPS_PER_DAY
     last = (nat.year_start_step(last_year) + nat.ingested_steps(last_year)) // nat.STEPS_PER_DAY
     return first, last

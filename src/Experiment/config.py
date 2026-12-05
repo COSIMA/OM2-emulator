@@ -10,7 +10,7 @@ Dates are "YYYY-MM" strings. All date ranges are INCLUSIVE.
 
 Sample dates: a training/validation sample is identified by its INITIAL month,
 the month of its last prior state. A sample with initial month t uses the prior
-states t-n_prior+1 ... t, and predicts months t+1 ... t+posterior_steps, driven
+states t-n_prior+1 ... t, and predicts months t+1 ... t+`posterior_steps`, driven
 by the forcing in those same months.
 """
 
@@ -42,8 +42,8 @@ def _month(value):
 
 def rollout_spec(steps, name="rollout_steps"):
     """
-    A rollout length as (n_free, n_trained): n -> (0, n); [n_free, n_trained]
-    -> (n_free, n_trained). See WindowConfig.rollout_steps.
+    A rollout length as (`n_free`, `n_trained`): n -> (0, n); [`n_free`, `n_trained`]
+    -> (`n_free`, `n_trained`). See `WindowConfig.rollout_steps`.
     """
     if isinstance(steps, (list, tuple)):
         if len(steps) != 2:
@@ -452,7 +452,7 @@ class ExperimentConfig:
 
     # --------------------------------------------------------------- utilities
     def active_closures(self):
-        """{budget: ClosureConfig} for every "<budget>_closure" term with a non-zero weight."""
+        """{budget: `ClosureConfig`} for every "<budget>_closure" term with a non-zero weight."""
         lo = self.loss
         return {
             budget: closure
@@ -486,7 +486,7 @@ class ExperimentConfig:
 
     @classmethod
     def load(cls, path):
-        """The config written by save() (e.g. a training stage's run_dir/config.json), validated."""
+        """The config written by `save()` (e.g. a training stage's `run_dir/config.json`), validated."""
         raw = json.loads(Path(path).read_text())
         for section, fields in RETIRED_FIELDS.items():
             for field_name in fields:

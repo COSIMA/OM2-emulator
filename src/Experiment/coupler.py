@@ -33,9 +33,9 @@ responds to the emulator's surface exactly as ACCESS-OM2's bulk formulae and res
 MOM's daily SST and currents): this port reproduces MOM's recorded open-ocean sensible, latent, longwave and
 evaporation fluxes with R^2 = 1.0000.
 
-The surface B sees: SST, the surface currents u_surf, v_surf and SSS (all four predicted by the emulator), the
-month's sea-ice concentration (prescribed: CICE monthly aice_m of the same run) and the mass of MOM's top cell
-(monthly rho_dzt of the same run).
+The surface B sees: SST, the surface currents `u_surf`, `v_surf` and SSS (all four predicted by the emulator), the
+month's sea-ice concentration (prescribed: CICE monthly `aice_m` of the same run) and the mass of MOM's top cell
+(monthly `rho_dzt` of the same run).
 
 Lagged surface: to predict month t+1 the emulator needs the fluxes of month t+1, which depend on the surface of
 month t+1, which it has not predicted yet. So B(the emulator's surface) uses its surface ANOMALY (z-score) of
@@ -153,7 +153,7 @@ def _start_worker(ocean_cells):
 
 
 def _read_year(job):
-    """One year's wanted months: {"YYYY-MM": ((5, MAX_RECORDS, cells) float16, number of records)}."""
+    """One year's wanted months: {"YYYY-MM": ((5, `MAX_RECORDS`, cells) float16, number of records)}."""
     import cftime
     import netCDF4
     year, wanted = job
@@ -182,10 +182,10 @@ def read_coupler_inputs(months, time_indices, mask, device, weather_device, proc
     Everything the coupler reads from outside the emulator, for the forcing months `months`.
 
     months       : ["YYYY-MM", ...] the forcing months to read (no repeats)
-    time_indices : their positions on the emulator's time axis
+    `time_indices` : their positions on the emulator's time axis
     mask         : (H, W) 1 = ocean
     device       : where to keep the small inputs (the GPU)
-    weather_device : where to keep the weather, ~170 MB a month: the GPU if it fits there (an 80-141 GB A100 or
+    `weather_device` : where to keep the weather, ~170 MB a month: the GPU if it fits there (an 80-141 GB A100 or
                    H200), otherwise "cpu" (a 32 GB V100), and the coupler copies each batch's months to the GPU
     returns {
         "time_index": (M,) long, the months' positions on the emulator's time axis
@@ -249,7 +249,7 @@ def read_coupler_inputs(months, time_indices, mask, device, weather_device, proc
 # =========================================================================================================
 
 def saturation_vapour_pressure(t):
-    """GFDL compute_es_k (Goff-Gratch; water above 0 C, ice below -20 C, linear blend between), Pa; t in K.
+    """GFDL `compute_es_k` (Goff-Gratch; water above 0 C, ice below -20 C, linear blend between), Pa; t in K.
     (The model looks it up in a 0.1 K table of this function.)"""
     t_ice, t_boil = TFFRESH, TFFRESH + 100.0
     log_ice = (-9.09718 * (t_ice / t - 1.0) - 3.56654 * torch.log10(t_ice / t)
@@ -264,16 +264,15 @@ def saturation_vapour_pressure(t):
 
 def salinity_restoring(sss, target, top_cell_mass, cell_area):
     """
-    MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (ocean_sbc_nml: salt_restore_as_salt_flux,
-    salt_restore_tscale = 21.28 days, zero_net_salt_restore, salt_restore_under_ice, no cap on the difference),
-    as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / S_REF, the data's convention):
+    MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (`ocean_sbc_nml`: `salt_restore_as_salt_flux`,
+    `salt_restore_tscale` = 21.28 days, `zero_net_salt_restore`, `salt_restore_under_ice`, no cap on the difference),
+    as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / `S_REF`, the data's convention):
         MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 tau), minus its ocean (area-weighted) mean
         R(SSS)          = rho_dzt(top) (SSS - S_target) / (tau S_REF),  minus its ocean mean
-    S_target is MOM's salt_sfc_restore.nc (WOA13 monthly SSS) for the month.
-    Offline check (1958, ACCESS-OM2's monthly sfc_salt_flux_restore against rho_dzt (S_target - sss)): R^2 = 0.999,
-    tau = 21.1-21.4 days.
+    `S_target` is MOM's `salt_sfc_restore.nc` (WOA13 monthly SSS) for the month. Offline check (1958, ACCESS-OM2's
+    monthly `sfc_salt_flux_restore` against `rho_dzt` (`S_target` - sss)): R^2 = 0.999, tau = 21.1-21.4 days.
 
-    sss, target (B, cells) psu; top_cell_mass (B, cells) kg/m2; cell_area (cells,) m2. Returns (B, cells).
+    sss, target (B, cells) psu; `top_cell_mass` (B, cells) kg/m2; `cell_area` (cells,) m2. Returns (B, cells).
     """
     restoring = top_cell_mass * (sss - target) / (SALT_RESTORE_TSCALE * S_REF)
     weight = (cell_area / cell_area.sum()).to(restoring.dtype)
@@ -282,9 +281,9 @@ def salinity_restoring(sss, target, top_cell_mass, cell_area):
 
 def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
     """
-    CICE's gfdl_ocean_fluxes -> surface_flux_1d (ncar_ocean_fluxes, corrected branch), for open water.
+    CICE's `gfdl_ocean_fluxes` -> `surface_flux_1d` (`ncar_ocean_fluxes`, corrected branch), for open water.
 
-    tas (K), huss (kg/kg), uas, vas (m/s, east/north), psl (Pa), sst (K, as MOM writes it), u_ocean, v_ocean (m/s):
+    tas (K), huss (kg/kg), uas, vas (m/s, east/north), psl (Pa), sst (K, as MOM writes it), `u_ocean`, `v_ocean` (m/s):
     tensors of broadcastable shapes, (B, records, cells) here. Returns (B, 4, records, cells), all positive INTO the
     ocean:
         heat        W/m2      -(sensible + latent + sigma SST^4)
@@ -354,8 +353,8 @@ def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
 
 
 def _records_sum(chunk, valid, sst, u_ocean, v_ocean):
-    """open_ocean_fluxes over a chunk of 3-hourly records, summed over the records inside the month: (B, 4, cells).
-    chunk (B, 5, records, cells) float16 as stored by read_coupler_inputs; valid (B, records) 1 inside the month."""
+    """`open_ocean_fluxes` over a chunk of 3-hourly records, summed over the records inside the month: (B, 4, cells).
+    chunk (B, 5, records, cells) float16 as stored by `read_coupler_inputs`; valid (B, records) 1 inside the month."""
     tas, huss, uas, vas, psl = (chunk[:, k].float() / factor + offset for k, (_, offset, factor) in enumerate(ATMOSPHERE))
     fluxes = open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean)   # (B, 4, records, cells)
     return (fluxes * valid[:, None, :, None]).sum(dim=2)
@@ -369,15 +368,15 @@ _records_sum_compiled = torch.compile(_records_sum)
 
 def monthly_open_ocean_fluxes(atmosphere, slots, n_records, open_water, surface, records_per_chunk=8):
     """
-    The month-mean of open_ocean_fluxes over every 3-hourly record, times the open-water fraction.
+    The month-mean of `open_ocean_fluxes` over every 3-hourly record, times the open-water fraction.
 
-    atmosphere : (M, 5, MAX_RECORDS, cells) float16, the weather of every month read, as stored by
+    atmosphere : (M, 5, `MAX_RECORDS`, cells) float16, the weather of every month read, as stored by
                  read_coupler_inputs (on the GPU, or in host memory)
     slots      : (B,) which of those months each sample is in (samples may share a month)
-    n_records  : (B,) records in each sample's month
-    open_water : (B, cells)
-    surface    : (B, 3, cells) SST (K), u_surf, v_surf (m/s), held over the month
-    returns      (B, 4, cells) heat, freshwater, tau_x, tau_y into the ocean
+    `n_records`  : (B,) records in each sample's month
+    `open_water` : (B, cells)
+    surface    : (B, 3, cells) SST (K), `u_surf`, `v_surf` (m/s), held over the month
+    returns      (B, 4, cells) heat, freshwater, `tau_x`, `tau_y` into the ocean
 
     In chunks of records, each fetched from `atmosphere` (to the GPU) only when it is needed. With gradients nothing
     of a chunk is kept for the backward pass: it is fetched and computed again there. (Keeping it would hold every
@@ -412,7 +411,7 @@ def monthly_open_ocean_fluxes(atmosphere, slots, n_records, open_water, surface,
 
 class PhysicalCoupler(nn.Module):
     """
-    coupler(latest_state, months) -> (forcing_z, flux_totals)
+    `coupler(latest_state, months)` -> (`forcing_z`, `flux_totals`)
 
         latest_state : (B, P, H, W) the emulator's latest state (z-scores), month t
         months       : (B,) time index of the month to compute the fluxes for, t+1 (one of the months read
@@ -427,17 +426,17 @@ class PhysicalCoupler(nn.Module):
     def __init__(self, inputs, true_state_z, true_fluxes, surface_channels, state_mean, state_std,
                  forcing_mean, forcing_scale, mask, area, restoring_target):
         """
-        inputs           : from read_coupler_inputs (the weather on the GPU or in host memory, the rest on the GPU)
-        true_state_z     : (T, P, H, W) ACCESS-OM2's states (z-scores), the whole time axis
-        true_fluxes      : (T, 4, H, W) ACCESS-OM2's fluxes in physical units, in the emulator's forcing order:
+        inputs           : from `read_coupler_inputs` (the weather on the GPU or in host memory, the rest on the GPU)
+        `true_state_z`     : (T, P, H, W) ACCESS-OM2's states (z-scores), the whole time axis
+        `true_fluxes`      : (T, 4, H, W) ACCESS-OM2's fluxes in physical units, in the emulator's forcing order:
                            heat (W/m2), freshwater (kg/m2/s), tau_x, tau_y (N/m2)
-        surface_channels : positions of sst, u_surf, v_surf, sss among the state variables
-        state_mean,
-        state_std        : (T, P, H, W) climatological mean and std of the state (to undo the z-scores)
-        forcing_mean     : (T, 4, H, W) climatological mean of ACCESS-OM2's fluxes, physical units
-        forcing_scale    : (4,) the one scale of each flux (forcing z = (flux - mean) / scale)
+        `surface_channels` : positions of sst, `u_surf`, `v_surf`, sss among the state variables
+        `state_mean`,
+        `state_std`        : (T, P, H, W) climatological mean and std of the state (to undo the z-scores)
+        `forcing_mean`     : (T, 4, H, W) climatological mean of ACCESS-OM2's fluxes, physical units
+        `forcing_scale`    : (4,) the one scale of each flux (forcing z = (flux - mean) / scale)
         mask, area       : (H, W) ocean mask, cell area (m^2)
-        restoring_target : (T, H, W) MOM's SSS restoring target (WOA13) of every month, psu
+        `restoring_target` : (T, H, W) MOM's SSS restoring target (WOA13) of every month, psu
         """
         super().__init__()
         self.surface_channels = list(surface_channels)
@@ -530,15 +529,15 @@ class PhysicalCoupler(nn.Module):
 def coupled_rollout(model, coupler, prior, target_indices, initial_index, constraint, dissipation, initial_flux_totals,
                     members=1):
     """
-    Free-running rollout like autoregressive_rollout, but every month's forcing comes from the coupler,
+    Free-running rollout like `autoregressive_rollout`, but every month's forcing comes from the coupler,
     computed from the emulator's own previous month.
 
-    prior               (n_prior, P, H, W) the true initial states, oldest first
-    target_indices      (N,)  time index of each predicted month (sets the atmosphere and sea ice used)
-    initial_index       int   time index of the last prior state
-    constraint          the GlobalBudgetConstraint, closed with the coupled fluxes
-    dissipation         the GridScaleDissipation, applied to every predicted month before the constraint
-    initial_flux_totals (C,)  ACCESS-OM2's ocean-total fluxes of the starting month (the budget of the
+    prior               (`n_prior`, P, H, W) the true initial states, oldest first
+    `target_indices`      (N,)  time index of each predicted month (sets the atmosphere and sea ice used)
+    `initial_index`       int   time index of the last prior state
+    constraint          the `GlobalBudgetConstraint`, closed with the coupled fluxes
+    dissipation         the `GridScaleDissipation`, applied to every predicted month before the constraint
+    `initial_flux_totals` (C,)  ACCESS-OM2's ocean-total fluxes of the starting month (the budget of the
                               first step averages them with the first coupled month's)
     returns  predictions (members, N, P, H, W) z-scores, and the ocean-total coupled fluxes
              (members, N, C) float64, both on the CPU

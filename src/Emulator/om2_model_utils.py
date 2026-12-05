@@ -17,7 +17,7 @@ class PartialConv2d(nn.Module):
     A convolution that sees only ocean cells: a partial convolution (Liu et al. 2018,
     "Image Inpainting for Irregular Holes Using Partial Convolutions").
 
-    forward(x, mask) -> (out, new_mask)
+    `forward(x, mask)` -> (out, `new_mask`)
         x        : (B, C_in, H, W)
         mask     : (B, 1, H, W), or (1, 1, H, W) shared by the whole batch; 1 = ocean, 0 = land
         out      : (B, C_out, H_out, W_out)
@@ -76,14 +76,14 @@ class PartialConv2d(nn.Module):
 def upsample_on_grid(x, size):
     """
     Bilinear upsampling of x (B, C, h, w) to size = (H, W) on the ACCESS-OM2 tripolar grid, with the
-    same neighbours as PartialConv2d:
+    same neighbours as `PartialConv2d`:
       * longitude (the last dimension) is periodic: one column is wrapped around on each side, so the
         east and west edges interpolate across the seam. W must be a whole multiple of w.
       * north: the tripole fold. One ghost row, the top row reversed in x, is added above the top row,
         so the output rows nearest the fold interpolate towards their fold neighbours instead of
         copying the top row. (South is left as it was: the edge row is repeated.)
     The ghost rows and columns are cut off again afterwards. The interpolation is given the true scale
-    factors, so every output cell samples the same input position as plain F.interpolate(x, size).
+    factors, so every output cell samples the same input position as plain `F.interpolate(x, size)`.
     """
     h, w = x.shape[-2:]
     scale_x = size[1] // w                  # e.g. 2: every input column becomes 2 output columns
@@ -243,9 +243,9 @@ class AutoEncoder(nn.Module):
 class UNet(nn.Module):
     """
     Mask-aware U-Net: two stride-2 encoder levels, a bottleneck, and a decoder with skip connections at
-    every resolution. Every convolution is a PartialConv2d, so land never enters the computation.
+    every resolution. Every convolution is a `PartialConv2d`, so land never enters the computation.
 
-    forward(x, mask) -> (B, output_channel_count, H, W)
+    `forward(x, mask)` -> (B, `output_channel_count`, H, W)
         x    : (B, input_channel_count, H, W) inputs (prior states, forcing, [noise])
         mask : (1, 1, H, W) or (B, 1, H, W) ocean mask, 1 = ocean
 
@@ -254,12 +254,12 @@ class UNet(nn.Module):
         level 1 (1/2 resolution)   : width_multiplier * width_channel_count   (32 for 8 inputs and 4)
         level 2 (1/4 resolution)   : 2 x level 1
         bottleneck (1/4 resolution): 4 x level 1
-    width_channel_count defaults to input_channel_count. Setting it lets extra inputs (the noise
+    `width_channel_count` defaults to `input_channel_count`. Setting it lets extra inputs (the noise
     channels of the CRPS ensemble) leave every layer but the first unchanged, so a trained network's
-    weights still fit. width_multiplier must be >= 2 for the first layer to carry every signed input
-    through its ReLU (each needs a +/- pair of channels). vector_inputs: the input channels that are grid
+    weights still fit. `width_multiplier` must be >= 2 for the first layer to carry every signed input
+    through its ReLU (each needs a +/- pair of channels). `vector_inputs`: the input channels that are grid
     components of vectors (u, v, wind stress); the first layer's fold padding flips their sign
-    (PartialConv2d fold_sign). Without it, the native free runs' currents ran away next to the fold
+    (`PartialConv2d` `fold_sign`). Without it, the native free runs' currents ran away next to the fold
     (u 1.09 m/s at 89.8N where ACCESS-OM2 has ~0.001) and the columns there drifted out of range.
 
     Design notes:

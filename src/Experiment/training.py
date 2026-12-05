@@ -112,12 +112,12 @@ class EmulatorModule(L.LightningModule):
     Each batch is a (B,) tensor of initial months from the dataloaders. The
     normalised fields live on the module's device (non-persistent buffers, so
     they stay out of checkpoints), and each batch's windows are cut there with
-    gather_windows: only the rollout steps in use, with no CPU work and no
-    host-to-device copy. A ready-made window dict (gather_windows' output) is
-    accepted too. The loss is Emulator.total_rollout_loss over the configured
+    `gather_windows`: only the rollout steps in use, with no CPU work and no
+    host-to-device copy. A ready-made window dict (`gather_windows`' output) is
+    accepted too. The loss is `Emulator.total_rollout_loss` over the configured
     loss terms, which feeds every prediction back in as the newest prior state.
-    A [n_free, n_trained] rollout first runs n_free steps without gradients
-    (push_forward) and scores only the n_trained steps after them.
+    A [`n_free`, `n_trained`] rollout first runs `n_free` steps without gradients
+    (`push_forward`) and scores only the `n_trained` steps after them.
     """
 
     def __init__(self, model, losses, data, cfg):
@@ -165,7 +165,7 @@ class EmulatorModule(L.LightningModule):
 
     @property
     def closure_std(self):
-        """{budget: (content_std, flux_std)} on the module's device."""
+        """{budget: (`content_std`, `flux_std`)} on the module's device."""
         return {b: (getattr(self, f"{b}_content_std"), getattr(self, f"{b}_flux_std")) for b in self.budgets}
 
     def windows(self, t0, n_steps):
@@ -174,14 +174,14 @@ class EmulatorModule(L.LightningModule):
 
     def push_forward(self, t0, n_free, n_steps):
         """
-        Run n_free steps from the true states at initial months t0 WITHOUT
-        gradients (see WindowConfig.rollout_steps), then return the windows of
-        the next n_steps months (gather_windows layout) starting from the
-        model's own state: prior = the last n_prior states of the free run
-        (true states while n_free < n_prior).
+        Run `n_free` steps from the true states at initial months t0 WITHOUT
+        gradients (see `WindowConfig.rollout_steps`), then return the windows of
+        the next `n_steps` months (`gather_windows` layout) starting from the
+        model's own state: prior = the last `n_prior` states of the free run
+        (true states while `n_free` < `n_prior`).
 
         Each free step reads its forcing month straight from the fields, and
-        windows are cut only for the n_steps scored months, so a [24, 12]
+        windows are cut only for the `n_steps` scored months, so a [24, 12]
         rollout holds 12 months of targets and forcing per sample, not 36.
         """
         t0 = torch.as_tensor(t0, dtype=torch.long, device=self.prognostic_z.device)
@@ -279,15 +279,15 @@ class EmulatorModule(L.LightningModule):
 
 class RolloutSchedule(Callback):
     """
-    Set the training rollout from {first_epoch: steps} at the start of every
-    epoch; steps is n or [n_free, n_trained] (WindowConfig.rollout_steps).
+    Set the training rollout from {`first_epoch`: steps} at the start of every
+    epoch; steps is n or [`n_free`, `n_trained`] (`WindowConfig.rollout_steps`).
     """
 
     def __init__(self, schedule):
         self.schedule = {int(e): rollout_spec(s) for e, s in sorted(schedule.items(), key=lambda x: int(x[0]))}
 
     def steps_for(self, epoch):
-        """(n_free, n_trained) for this epoch."""
+        """(`n_free`, `n_trained`) for this epoch."""
         return self.schedule[max(e for e in self.schedule if e <= epoch)]
 
     def on_train_epoch_start(self, trainer, pl_module):
@@ -305,14 +305,14 @@ class RolloutSchedule(Callback):
 
 def prepare_resume(run_dir):
     """
-    The checkpoint to resume run_dir's training from, or None if there is none
-    yet. ModelCheckpoint (see build_trainer) overwrites checkpoints/last.ckpt
+    The checkpoint to resume `run_dir`'s training from, or None if there is none
+    yet. ModelCheckpoint (see `build_trainer`) overwrites `checkpoints/last.ckpt`
     after every epoch, with the weights, optimizer, learning-rate schedule and
-    epoch number, so trainer.fit(..., ckpt_path=prepare_resume(run_dir))
+    epoch number, so `trainer.fit(..., ckpt_path=prepare_resume(run_dir))`
     carries on from the last completed epoch (the rollout schedule follows the
-    epoch number). When resuming, metrics.csv is renamed to metrics_part<N>.csv
-    first, because the CSV logger replaces metrics.csv when training starts;
-    read_metrics joins the parts.
+    epoch number). When resuming, `metrics.csv` is renamed to `metrics_part<N>.csv`
+    first, because the CSV logger replaces `metrics.csv` when training starts;
+    `read_metrics` joins the parts.
     """
     checkpoint = Path(run_dir, "checkpoints", "last.ckpt")
     if not checkpoint.exists():
@@ -330,8 +330,8 @@ def prepare_resume(run_dir):
 
 def read_metrics(run_dir):
     """
-    The CSV training log of run_dir as one row per epoch: metrics_part0.csv, metrics_part1.csv, ...
-    (from earlier, interrupted runs; see prepare_resume) then metrics.csv, keeping the latest value of
+    The CSV training log of `run_dir` as one row per epoch: `metrics_part0.csv`, `metrics_part1.csv`, ...
+    (from earlier, interrupted runs; see `prepare_resume`) then `metrics.csv`, keeping the latest value of
     every column for each epoch.
     """
     run_dir = Path(run_dir)
@@ -349,10 +349,10 @@ def read_metrics(run_dir):
 def member_group(world_size, rank, batch, members):
     """
     How the GPUs share a batch of `batch` samples x `members` rollouts each, data parallel. With at least as many
-    samples as GPUs every GPU takes whole samples. With more GPUs than samples, G = world_size // batch
+    samples as GPUs every GPU takes whole samples. With more GPUs than samples, G = `world_size` // batch
     consecutive GPUs (on one node) share each sample, each rolling out members / G of its members.
 
-    Returns (G, members_here, replicas, replica):
+    Returns (G, `members_here`, replicas, replica):
       G             GPUs sharing each sample (1: whole samples on every GPU)
       members_here  rollouts of each sample on this GPU
       replicas      sample streams (world_size // G): the sampler splits the batch into this many shares
@@ -366,8 +366,8 @@ def member_group(world_size, rank, batch, members):
 
 def gather_members(x, members_here, group):
     """
-    x (B * members_here, ...): this GPU's members of its B samples, sample by sample (as repeat_interleave lays
-    them out). Returns (B * members_here * G, ...): every member of those samples from the G GPUs of `group`,
+    x (B * `members_here`, ...): this GPU's members of its B samples, sample by sample (as `repeat_interleave` lays
+    them out). Returns (B * `members_here` * G, ...): every member of those samples from the G GPUs of `group`,
     sample by sample, this group's first GPU's members first. group None (G = 1): x itself.
 
     Gradients pass back through the gather: each GPU's members get the gradient of the loss summed over the G GPUs
@@ -387,9 +387,9 @@ def gather_members(x, members_here, group):
 class EpochTimer(Callback):
     """
     Wall-clock seconds of every training epoch (validation included), kept in
-    run_dir/epoch_seconds.json as {epoch: seconds} and updated after each
+    `run_dir/epoch_seconds.json` as {epoch: seconds} and updated after each
     epoch, so the training time of a stage adds up across interrupted and
-    resumed jobs (training_minutes).
+    resumed jobs (`training_minutes`).
     """
 
     def __init__(self, run_dir):
@@ -409,7 +409,7 @@ class EpochTimer(Callback):
 
 
 def training_minutes(run_dir):
-    """Total training wall time of run_dir in minutes (EpochTimer), or NaN if unrecorded."""
+    """Total training wall time of `run_dir` in minutes (`EpochTimer`), or NaN if unrecorded."""
     path = Path(run_dir) / "epoch_seconds.json"
     return sum(json.loads(path.read_text()).values()) / 60 if path.exists() else float("nan")
 
@@ -419,7 +419,7 @@ def build_module(cfg, model, losses, data):
 
 
 def build_trainer(cfg):
-    """A Lightning Trainer configured from cfg.train (plus the rollout schedule)."""
+    """A Lightning Trainer configured from `cfg.train` (plus the rollout schedule)."""
     tr = cfg.train
     use_gpu = cuda_is_usable()
     if torch.cuda.is_available() and not use_gpu:

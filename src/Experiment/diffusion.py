@@ -8,18 +8,18 @@ that mean. The deterministic part is the shared trunk, so the generative
 branch trains only the denoiser.
 
 The denoiser follows EDM (Karras, Aittala, Aila & Laine 2022, NeurIPS): the
-preconditioned D(x; sigma) = c_skip x + c_out F(c_in x, c_noise), noise levels
-sigma ~ lognormal(p_mean, p_std) in training, and Heun's second-order sampler
+preconditioned D(x; sigma) = `c_skip` x + `c_out` F(c_in x, c_noise), noise levels
+sigma ~ `lognormal(p_mean, p_std)` in training, and Heun's second-order sampler
 on the rho-spaced noise schedule. The noise level reaches the UNet as an extra
-constant input channel, log(sigma) / 4.
+constant input channel, `log(sigma)` / 4.
 
     diffusion = build_diffusion(cfg, data, trunk_model)
     module    = build_diffusion_module(cfg, diffusion, data)
     trainer   = build_trainer(cfg)          # cfg.window.rollout_schedule unused
     trainer.fit(module, data.train_dl, data.valid_dl)
 
-ResidualDiffusion(prior, forcing, mask) returns one sampled next state, with
-the call signature of ForwardEmulator, so the rollouts and the skill test use
+`ResidualDiffusion(prior, forcing, mask)` returns one sampled next state, with
+the call signature of `ForwardEmulator`, so the rollouts and the skill test use
 it unchanged (the budget constraint is applied after it, as for every model).
 """
 
@@ -89,7 +89,7 @@ class ResidualDiffusion(nn.Module):
 
     # --------------------------------------------------------------- sampling
     def noise_levels(self, device, steps=None):
-        """The sampler's decreasing noise levels sigma_0 > ... > sigma_{N-1}, then 0 (N = steps or sampler_steps)."""
+        """The sampler's decreasing noise levels `sigma_0` > ... > sigma_{N-1}, then 0 (N = steps or `sampler_steps`)."""
         s = self.settings
         n = steps or s.sampler_steps
         i = torch.arange(n, device=device, dtype=torch.float64)
@@ -100,8 +100,8 @@ class ResidualDiffusion(nn.Module):
 
     @torch.no_grad()
     def sample_residual(self, condition, mask, shape, steps=None):
-        """Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default
-        sampler_steps)."""
+        """Heun (EDM Algorithm 1) from pure noise at `sigma_max` to a residual sample, in `steps` (default
+        `sampler_steps`)."""
         sigmas = self.noise_levels(condition.device, steps)
         x = torch.randn(shape, device=condition.device) * sigmas[0]
         ones = torch.ones(shape[0], 1, 1, 1, device=condition.device)
@@ -123,8 +123,8 @@ class ResidualDiffusion(nn.Module):
 
 def build_diffusion(cfg, data, mean_model, sigma_data_batches=4):
     """
-    The ResidualDiffusion for cfg: mean_model (the trained deterministic trunk,
-    frozen) plus a fresh denoiser UNet. sigma_data is the RMS residual of the
+    The `ResidualDiffusion` for cfg: `mean_model` (the trained deterministic trunk,
+    frozen) plus a fresh denoiser UNet. `sigma_data` is the RMS residual of the
     mean model over a few training batches (one-step, true inputs).
     """
     torch.manual_seed(cfg.train.seed)
@@ -143,7 +143,7 @@ def build_diffusion(cfg, data, mean_model, sigma_data_batches=4):
 
 @torch.no_grad()
 def residual_rms(mean_model, data, n_batches):
-    """Area-weighted RMS of (truth - mean_model) over the ocean for one-step training windows."""
+    """Area-weighted RMS of (truth - `mean_model`) over the ocean for one-step training windows."""
     f = data.fields
     device = next(mean_model.parameters()).device
     weight = (f["area"] * f["mask"]).float().to(device)
@@ -165,19 +165,19 @@ def residual_rms(mean_model, data, n_batches):
 
 class DiffusionModule(L.LightningModule):
     """
-    Trains the denoiser of a ResidualDiffusion on one-step residuals. The mean
+    Trains the denoiser of a `ResidualDiffusion` on one-step residuals. The mean
     model stays frozen.
 
-    Rollout (pushforward) training: with rollout_steps [n_free, 1] (or a
-    schedule of them; see WindowConfig) the full model first runs n_free months
+    Rollout (pushforward) training: with `rollout_steps` [`n_free`, 1] (or a
+    schedule of them; see `WindowConfig`) the full model first runs `n_free` months
     freely from the true state, without gradients: mean + sampled residual, with
-    the evaluation sampler (diffusion.sampler_steps) and the budget constraint.
+    the evaluation sampler (`diffusion.sampler_steps`) and the budget constraint.
     The denoiser then learns the next month's residual from that drifted state,
     i.e. to correct the drift its own samples cause. Trained on true inputs only,
     a residual model adds independent noise every month and the variance of free
     runs grows without bound.
 
-    Logs train_loss / val_loss; validation is one step from true states with a
+    Logs `train_loss` / `val_loss`; validation is one step from true states with a
     fixed random seed, so epochs are comparable.
     """
 
@@ -200,8 +200,8 @@ class DiffusionModule(L.LightningModule):
 
     def push_forward(self, t0, n_free):
         """
-        Run the full model n_free months from the true states at t0, without
-        gradients, and return the one-step window that follows (gather_windows
+        Run the full model `n_free` months from the true states at t0, without
+        gradients, and return the one-step window that follows (`gather_windows`
         layout) with the model's own states as the prior.
         """
         t0 = torch.as_tensor(t0, dtype=torch.long, device=self.prognostic_z.device)

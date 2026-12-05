@@ -36,7 +36,7 @@ def check_known_closure(cfg, data, dataloader=None, max_batches=None, warn_thres
 
     This is the lowest value each closure term can reach with a perfect model.
     Returns {budget: {"mean", "max", "by_lead"}}; warns for any budget whose
-    mean exceeds warn_threshold (see issue #43: with monthly means the anomaly
+    mean exceeds `warn_threshold` (see issue #43: with monthly means the anomaly
     heat budget scores ~0.5).
     """
     f = data.fields
@@ -103,12 +103,12 @@ def autoregressive_rollout(model, prior, forcing_sequence, mask, target_indices,
     Free-running rollout from one initial state, for `members` members at once (each a separate
     sample for a stochastic model; 1 for a deterministic one).
 
-    prior            (n_prior, P, H, W) the true initial states, oldest first
-    forcing_sequence (N, C, H, W)       forcing of each predicted month
+    prior            (`n_prior`, P, H, W) the true initial states, oldest first
+    `forcing_sequence` (N, C, H, W)       forcing of each predicted month
     mask             (H, W)             ocean mask
-    target_indices   (N,)               time index of each predicted month
-    initial_index    int                time index of the last prior state
-    constraint       the GlobalBudgetConstraint applied after every step, or None for none
+    `target_indices`   (N,)               time index of each predicted month
+    `initial_index`    int                time index of the last prior state
+    constraint       the `GlobalBudgetConstraint` applied after every step, or None for none
     returns          (members, N, P, H, W) predictions (z-scores), on the CPU
     """
     device = next(model.parameters()).device
@@ -133,7 +133,7 @@ def autoregressive_rollout(model, prior, forcing_sequence, mask, target_indices,
 
 
 def default_members(cfg):
-    """Rollout members for cfg's paradigm: 1 if deterministic, else ensemble.eval_members."""
+    """Rollout members for cfg's paradigm: 1 if deterministic, else `ensemble.eval_members`."""
     return 1 if cfg.paradigm == "deterministic" else cfg.ensemble.eval_members
 
 
@@ -168,15 +168,15 @@ def _as_dataset(arrays, time_coord, data, time_dim="time"):
 
 def run_skill_test(cfg, model, data, members=None):
     """
-    Seed from the truth at time.test[0], then free-run with the real forcing
-    through time.test[1] + 1 month, with the global budget constraint. Returns
+    Seed from the truth at `time.test`[0], then free-run with the real forcing
+    through `time.test`[1] + 1 month, with the global budget constraint. Returns
     a Dataset of predictions, truth and the persistence baseline
     (<var>_persist, <var>_persist_anom: the seed month's physical anomaly held
     fixed).
 
-    members (default: default_members(cfg)) rollouts are run. <var>_pred and
+    members (default: `default_members(cfg)`) rollouts are run. <var>_pred and
     <var>_pred_anom are the first member: one realisation, whose variability
-    and spectra can be compared with the truth's. <var>_pred_mean(_anom) is the
+    and spectra can be compared with the truth's. `<var>_pred_mean(_anom)` is the
     ensemble mean, for skill scores; with more than one member,
     <var>_ens_anom (member, time, latitude, longitude) holds every member.
     """
@@ -226,8 +226,8 @@ def run_skill_test(cfg, model, data, members=None):
 
 def run_control(cfg, model, data):
     """
-    Seed from the truth at time.control[0], then free-run with the forcing of
-    the control months repeated time.control_repeats times. As in the original
+    Seed from the truth at `time.control`[0], then free-run with the forcing of
+    the control months repeated `time.control_repeats` times. As in the original
     control run, the forcing for initial month t is the forcing at t+1.
     Returns a Dataset of predictions on a "step" axis (no truth to compare):
     one member, with the global budget constraint.
@@ -265,10 +265,10 @@ def persistence_rmse(cfg, data, initial_indices=None, n_steps=None):
     as the per-epoch validation RMSE (normalised, area-weighted over the
     ocean, averaged over windows and lead times, square-rooted).
 
-    Persistence here holds the initial month's z-score fixed: z(t) = z(t0).
-    That is what the residual ForwardEmulator predicts when it outputs zero
+    Persistence here holds the initial month's z-score fixed: `z(t)` = `z(t0)`.
+    That is what the residual `ForwardEmulator` predicts when it outputs zero
     change, so it is the null model for the training metric. (Holding the
-    PHYSICAL anomaly fixed instead, z(t0) * std(t0) / std(t), is the usual
+    PHYSICAL anomaly fixed instead, `z(t0)` * `std(t0)` / `std(t)`, is the usual
     forecast baseline and is what the skill test reports in physical units;
     in z-score units it blows up wherever a cell's std is much smaller in the
     target month than in the initial month.) Defaults: the validation windows
@@ -292,10 +292,10 @@ def persistence_rmse(cfg, data, initial_indices=None, n_steps=None):
 def climatology_rmse(cfg, data, initial_indices=None, n_steps=None):
     """
     Per-variable RMSE of the climatology forecast (zero anomaly, z = 0) over
-    rollout windows, in the units of persistence_rmse: the RMS of the target
-    z-scores. Where nothing is predictable it beats persistence by ~sqrt(2),
+    rollout windows, in the units of `persistence_rmse`: the RMS of the target
+    z-scores. Where nothing is predictable it beats persistence by ~`sqrt(2)`,
     so it is the stricter baseline at long leads. Same defaults as
-    persistence_rmse. Returns {variable: rmse}.
+    `persistence_rmse`. Returns {variable: rmse}.
     """
     f = data.fields
     indices = data.valid_indices if initial_indices is None else torch.as_tensor(initial_indices)
@@ -322,7 +322,7 @@ def leading_growth_mode(model, data, month, n_iter=40, eps=1e-2, seed=0):
     state at `month` (forcing fixed at the following month), by power
     iteration with finite-difference Jacobian-vector products.
 
-    With n_prior > 1 the iteration runs on the stacked prior states (the
+    With `n_prior` > 1 the iteration runs on the stacked prior states (the
     shift-and-append form of the rollout), so `growth` is the per-step
     amplification factor of autoregressive rollouts linearised about that
     state: > 1 means small perturbations grow by that factor every step.
@@ -396,7 +396,7 @@ def skill_diagnostics(skill, variable):
                                    (blurring), above = noise or drift growing
 
     Persistence keeps the seed month's anomaly. Where nothing is predictable,
-    zero anomaly beats persistence by about sqrt(2), so beating persistence
+    zero anomaly beats persistence by about `sqrt(2)`, so beating persistence
     alone is not skill.
     """
     pred, truth, persist = (skill[f"{variable}_{s}_anom"] for s in ("pred", "truth", "persist"))
@@ -418,7 +418,7 @@ def skill_diagnostics(skill, variable):
 def skill_summary(skill, variables, acc_threshold=0.5):
     """
     One row per variable: the first lead month (1 = first prediction) at which
-    the ACC drops below acc_threshold (emulator, persistence) and the emulator's
+    the ACC drops below `acc_threshold` (emulator, persistence) and the emulator's
     RMSE exceeds persistence's / climatology's (None = never), plus the
     emulator / truth amplitude ratio over the last 12 months.
     """
@@ -444,7 +444,7 @@ def zonal_spectrum(anomaly, row_length_km):
     """
     Time-mean along-row power spectral density of an anomaly (time, latitude, longitude) array, land
     NaN or 0, against physical wavenumber, on the same bands as the spectral loss
-    (zonal_wavenumber_bands), over every grid row (row_length_km: (latitude,), grid_row_length_km).
+    (`zonal_wavenumber_bands`), over every grid row (`row_length_km`: (latitude,), `grid_row_length_km`).
     Returns (k in cycles/km, PSD in units^2 km). PSD is the area-weighted mean along-row variance per
     unit k, so it reads the same at 1 deg and 1/10 deg.
     """
@@ -472,11 +472,11 @@ def implied_meridional_transport(content, flux, area, month_seconds, flux_sign=1
         T(j) = sum over rows <= j, all longitudes, of area * (flux - d(content)/dt)
 
     content (time, latitude, longitude) in X m^-2, flux in X m^-2 s^-1 (e.g. J
-    and W, or kg and kg s^-1); positive flux = into the ocean after flux_sign.
-    month_seconds: the length of each month (time,). Between the centres of
-    months a and b the content changes by C_b - C_a and the flux integral is
-    F_a L_a / 2 + F_b L_b / 2 (as in the budget constraint); both are divided by
-    the interval (L_a + L_b) / 2 to give rates, labelled with the later month.
+    and W, or kg and kg s^-1); positive flux = into the ocean after `flux_sign`.
+    `month_seconds`: the length of each month (time,). Between the centres of
+    months a and b the content changes by `C_b` - `C_a` and the flux integral is
+    `F_a` `L_a` / 2 + `F_b` `L_b` / 2 (as in the budget constraint); both are divided by
+    the interval (`L_a` + `L_b`) / 2 to give rates, labelled with the later month.
     Ocean = where content is defined.
 
     Returns a Dataset (time, latitude) in X s^-1: "transport", and its two
@@ -499,7 +499,7 @@ def implied_meridional_transport(content, flux, area, month_seconds, flux_sign=1
 def meridional_transports(cfg, data, skill):
     """
     Implied meridional transports through the skill test, for every budget in
-    cfg.loss.closures whose content is predicted and whose flux is forcing
+    `cfg.loss.closures` whose content is predicted and whose flux is forcing
     (heat -> MHT, freshwater -> MFWT).
 
     The surface flux is the prescribed forcing, identical for the truth and the
@@ -508,7 +508,7 @@ def meridional_transports(cfg, data, skill):
     no diagnosed transports to compare against.
 
     Returns {budget: Dataset} with <truth|pred>_<transport|storage> and
-    "surface" on (time, latitude), and attrs content_units.
+    "surface" on (time, latitude), and attrs `content_units`.
     """
     budgets = {b: c for b, c in cfg.loss.closures.items()
                if c.content_variable in cfg.data.prognostic and c.flux_variable in cfg.data.forcing}

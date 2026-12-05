@@ -38,13 +38,13 @@ CACHE_FORMAT_VERSION = 5  # 3: month_seconds and global integrals for the budget
 def compute_normalisation(ds, variables, fit_period, mask_variable):
     """
     The monthly climatology of every variable: the mean and std of each grid
-    cell for each calendar month, fitted over fit_period (first and last month,
+    cell for each calendar month, fitted over `fit_period` (first and last month,
     inclusive). Both are returned on ds's whole time axis: every month gets its
     calendar month's values. Also returns the ocean mask: 1 where
-    mask_variable has data in the first month, 0 on land.
+    `mask_variable` has data in the first month, 0 on land.
 
     ds has dimensions (time, latitude, longitude). The numbers are the same as
-    the "Spatial_climatology" strategy of Data.build_normalisation (the
+    the "Spatial_climatology" strategy of `Data.build_normalisation` (the
     PyEarthTools version used by the older notebooks); the test suite checks
     this.
     """
@@ -76,8 +76,8 @@ def forcing_scale(std, ocean_area):
     far outside anything the network saw in training. With one scale per flux, the same error is
     small everywhere.
 
-    std        : Dataset of (time, latitude, longitude) per-cell std, from compute_normalisation
-    ocean_area : (latitude, longitude) DataArray, cell area on ocean and 0 on land
+    std        : Dataset of (time, latitude, longitude) per-cell std, from `compute_normalisation`
+    `ocean_area` : (latitude, longitude) DataArray, cell area on ocean and 0 on land
     returns    : {variable: float}
     """
     weight = ocean_area / ocean_area.sum()
@@ -264,8 +264,8 @@ def gather_windows(prognostic, forcing, t0, n_prior, n_steps):
       initial_forcing   (B, C, H, W)           month t0 (closure's two-month flux average)
       target_time_index (B, n_steps)           time indices t0+1 ... t0+n_steps
 
-    Only n_steps target/forcing months are cut, so short rollouts (e.g. early
-    in a rollout_schedule) move proportionally less data.
+    Only `n_steps` target/forcing months are cut, so short rollouts (e.g. early
+    in a `rollout_schedule`) move proportionally less data.
     """
     device = prognostic.device
     t0 = torch.as_tensor(t0, dtype=torch.long).to(device)
@@ -286,7 +286,7 @@ class ExperimentData:
     Everything downstream code needs from the data, plus the dataloaders.
 
     The dataloaders yield batches of initial months (B,) only; turn them into
-    windows with `windows` (on the CPU) or let EmulatorModule cut them on
+    windows with `windows` (on the CPU) or let `EmulatorModule` cut them on
     the GPU.
     """
 
@@ -312,7 +312,7 @@ class ExperimentData:
         return self.fields["months"]
 
     def windows(self, t0, n_steps=None, n_prior=None):
-        """Rollout windows (see gather_windows) for initial months t0, from the CPU fields."""
+        """Rollout windows (see `gather_windows`) for initial months t0, from the CPU fields."""
         f = self.fields
         return gather_windows(
             f["prognostic"], f["forcing"], t0,
