@@ -48,13 +48,19 @@ html_theme_options = {
 # The docstrings in src/ are plain text laid out for an editor, not reStructuredText. Paragraphs at the docstring's
 # own indentation are shown as prose (reflowed, `name` as inline code); lines indented further (aligned tables of
 # arguments, formulas) are shown as written, in a preformatted block. Every other character reStructuredText would
-# read as markup is escaped, so nothing in a docstring is interpreted.
+# read as markup is escaped, so nothing in a docstring is interpreted. In prose, powers are shown as superscripts:
+# m^-2 -> m⁻², R^2 -> R², and units written kg/m2, m/s2 -> kg/m², m/s².
 _INLINE_CODE = re.compile(r"`([^`\s](?:[^`]*[^`\s])?)`")
 _OPEN_BEFORE = set(" \t-:/'\"<([{")       # may precede inline code without an escaped space
 _CLOSE_AFTER = set(" \t-.,:;!?\\/'\")]}>`")  # may follow it
+_SUPERSCRIPT = str.maketrans("0123456789+-.", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻·")
+_POWER = re.compile(r"(?<=[A-Za-z0-9)])\^([-+]?\d+(?:\.\d+)?)(?!\w)(?!\.\d)")
+_UNIT_POWER = re.compile(r"(?<=/)(m|km|s)([23])\b")
 
 
 def _escape(text):
+    text = _POWER.sub(lambda m: m.group(1).translate(_SUPERSCRIPT), text)
+    text = _UNIT_POWER.sub(lambda m: m.group(1) + m.group(2).translate(_SUPERSCRIPT), text)
     return re.sub(r"([^A-Za-z0-9\s])", r"\\\1", text)
 
 
