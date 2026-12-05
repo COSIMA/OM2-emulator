@@ -315,7 +315,8 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">surface_freshwater_flux</span><span class="p">(</span><span class="n">pme_net</span><span class="p">,</span> <span class="n">runoff</span><span class="p">,</span> <span class="n">sfc_salt_flux_ice</span><span class="p">,</span> <span class="n">s_ref</span><span class="o">=</span><span class="mf">35.0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Surface freshwater flux (kg m^-2 s^-1, &gt; 0 into the ocean) consistent with</span>
-<span class="sd">    the freshwater content `sum_z(rho_dzt * (S_ref - S) / S_ref)`, S in g/kg.</span>
+<span class="sd">    the freshwater content `sum_z(rho_dzt * (S_ref - S) / S_ref)`, S in psu (taken</span>
+<span class="sd">    as g of salt per kg of seawater) and `S_ref` = `s_ref` = 35 psu by default.</span>
 
 <span class="sd">    Freshwater content = mass - (salt in g) / `S_ref`, so its tendency is the</span>
 <span class="sd">    mass flux (`pme_net` + runoff; `pme_net` already holds the restoring and the</span>

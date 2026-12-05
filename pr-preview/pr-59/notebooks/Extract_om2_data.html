@@ -288,7 +288,7 @@
           <section class="tex2jax_ignore mathjax_ignore" id="extract-access-om2-emulator-data">
 <h1>Extract ACCESS-OM2 Emulator Data<a class="headerlink" href="#extract-access-om2-emulator-data" title="Link to this heading">¶</a></h1>
 <p>This notebook builds the combined ACCESS-OM2 dataset used by the emulator workflow.
-It extracts tracer-cell area, total surface heat flux, surface wind stress (tau_x, tau_y), sea surface height (eta_t), surface horizontal speed, the surface freshwater flux (pme_net + runoff - sfc_salt_flux_ice / S_REF), and vertically integrated ocean heat content and freshwater content from the <code class="docutils literal notranslate"><span class="pre">1deg_jra55_iaf_omip2_cycle6</span></code> run.</p>
+It extracts tracer-cell area, total surface heat flux, surface wind stress (tau_x, tau_y), sea surface height (eta_t), surface horizontal speed, the surface freshwater flux (pme_net + runoff - 1000 sfc_salt_flux_ice / S_REF), and vertically integrated ocean heat content and freshwater content from the <code class="docutils literal notranslate"><span class="pre">1deg_jra55_iaf_omip2_cycle6</span></code> run.</p>
 <p><code class="docutils literal notranslate"><span class="pre">tau_x</span></code>/<code class="docutils literal notranslate"><span class="pre">tau_y</span></code> are diagnosed on the model’s u-cell (velocity) grid (<code class="docutils literal notranslate"><span class="pre">xu_ocean</span></code>/<code class="docutils literal notranslate"><span class="pre">yu_ocean</span></code>), one half-gridcell offset from the t-cell (tracer) grid used by everything else in this dataset. Each t-cell takes the mean of its four surrounding u-corners that are ocean (periodic in longitude), so every variable shares one common grid and is defined at every ocean cell.</p>
 <p>Ocean heat content is <code class="docutils literal notranslate"><span class="pre">cp</span> <span class="pre">*</span> <span class="pre">sum_z((temp</span> <span class="pre">-</span> <span class="pre">273.15)</span> <span class="pre">*</span> <span class="pre">rho_dzt)</span></code>, in J/m^2 relative to 0 degC. Two details of the raw ACCESS-OM2 output matter here:</p>
 <ul class="simple">
@@ -443,7 +443,7 @@ It extracts tracer-cell area, total surface heat flux, surface wind stress (tau_
     <span class="c1"># --- Surface freshwater flux and freshwater content (kg m^-2) -------------</span>
     <span class="c1"># ocean_freshwater_flux = pme_net + runoff - 1000 * sfc_salt_flux_ice / S_REF (kg m^-2 s^-1,</span>
     <span class="c1"># &gt;0 into ocean): the tendency of the freshwater content below (see</span>
-    <span class="c1"># om2_grid.surface_freshwater_flux; the salt flux is in kg of salt, salinity in g/kg).</span>
+    <span class="c1"># om2_grid.surface_freshwater_flux; the salt flux is in kg of salt, salinity in psu, taken as g/kg).</span>
     <span class="c1"># pme_net already holds the salinity restoring and the sea-ice melt mass;</span>
     <span class="c1"># sfc_salt_flux_coupler duplicates sfc_salt_flux_ice and is not added.</span>
     <span class="c1"># ocean_freshwater_content_2d = sum_z(rho_dzt * (S_REF - salt) / S_REF): freshwater</span>

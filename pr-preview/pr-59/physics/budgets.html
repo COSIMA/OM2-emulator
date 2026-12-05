@@ -310,11 +310,12 @@ constraint fixes <strong>how much</strong> there is.</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-X(d{+}1) = X(d) + 86400\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
+X(d{+}1) = X(d) + \Delta t\,\tfrac12\big[F(d) + F(d{+}1)\big] + T - \langle T\rangle,
 \qquad T = T_\text{clim} + L
 \]</div>
 </div>
 <ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\Delta t = 86\,400\)</span> s: one day, the step.</p></li>
 <li><p><span class="math notranslate nohighlight">\(F\)</span>: the coupled heat (W m⁻²) or freshwater (kg m⁻² s⁻¹, restoring included) flux, averaged over the two days
 because the columns are daily means.</p></li>
 <li><p><span class="math notranslate nohighlight">\(T_\text{clim}\)</span>: the climatological transport, the seasonal column change minus the seasonal coupled flux. It
@@ -336,9 +337,20 @@ the scalar diagnostic <code class="docutils literal notranslate"><span class="pr
 </section>
 <section id="why-the-freshwater-flux-includes-the-ice-s-salt-flux">
 <h2>Why the freshwater flux includes the ice’s salt flux<a class="headerlink" href="#why-the-freshwater-flux-includes-the-ice-s-salt-flux" title="Link to this heading">¶</a></h2>
-<p>The data’s freshwater flux is <code class="docutils literal notranslate"><span class="pre">pme_river</span></code> minus the ice’s salt flux expressed as freshwater (<span class="math notranslate nohighlight">\(-1000 F_\text{salt}/35\)</span>).
-ACCESS-OM2 saves no daily ice salt flux; CICE’s is exactly <span class="math notranslate nohighlight">\(-\rho_i S_\text{ice} 10^{-3}\,\partial_t V_\text{thermo}\)</span>
-with <span class="math notranslate nohighlight">\(S_\text{ice} = 5\)</span> psu, which reproduces the monthly diagnostic with R² 0.99999.</p>
+<p>The data’s freshwater flux is <code class="docutils literal notranslate"><span class="pre">pme_river</span></code> minus the ice’s salt flux expressed as freshwater
+(<span class="math notranslate nohighlight">\(-1000 F_\text{salt}/S_\text{ref}\)</span>, with <span class="math notranslate nohighlight">\(F_\text{salt}\)</span> in kg of salt m⁻² s⁻¹, 1000 g/kg and <span class="math notranslate nohighlight">\(S_\text{ref} = 35\)</span>
+psu).
+ACCESS-OM2 saves no daily ice salt flux. CICE’s is exactly</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+F_\text{salt} = -\rho_i\,\big(10^{-3} S_\text{ice}\big)\,\frac{\partial V_\text{thermo}}{\partial t},
+\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(\rho_i = 917\)</span> kg m⁻³ the ice density, <span class="math notranslate nohighlight">\(S_\text{ice} = 5\)</span> psu the fixed ice salinity (<span class="math notranslate nohighlight">\(10^{-3} S_\text{ice}\)</span>
+turns it from g into kg of salt per kg of ice) and <span class="math notranslate nohighlight">\(\partial V_\text{thermo}/\partial t\)</span> the thermodynamic growth of
+the ice volume per unit area (m s⁻¹; CICE’s <code class="docutils literal notranslate"><span class="pre">dvidtt</span></code>, saved in cm/day). Ice that grows takes its salt from the
+ocean, hence the minus sign. This reproduces the monthly diagnostic with R² 0.99999.</p>
 </section>
 </section>
 
