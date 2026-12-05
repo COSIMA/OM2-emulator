@@ -267,10 +267,10 @@ def salinity_restoring(sss, target, top_cell_mass, cell_area):
     MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (`ocean_sbc_nml`: `salt_restore_as_salt_flux`,
     `salt_restore_tscale` = 21.28 days, `zero_net_salt_restore`, `salt_restore_under_ice`, no cap on the difference),
     as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / `S_REF`, the data's convention):
-        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 tau), minus its ocean (area-weighted) mean
-        R(SSS)          = rho_dzt(top) (SSS - S_target) / (tau S_REF),  minus its ocean mean
+        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 t_restore), minus its ocean (area-weighted) mean
+        R(SSS)          = rho_dzt(top) (SSS - S_target) / (t_restore S_REF),  minus its ocean mean
     `S_target` is MOM's `salt_sfc_restore.nc` (WOA13 monthly SSS) for the month. Offline check (1958, ACCESS-OM2's
-    monthly `sfc_salt_flux_restore` against `rho_dzt` (`S_target` - sss)): R^2 = 0.999, tau = 21.1-21.4 days.
+    monthly `sfc_salt_flux_restore` against `rho_dzt` (`S_target` - sss)): R^2 = 0.999, t_restore = 21.1-21.4 days.
 
     sss, target (B, cells) psu; `top_cell_mass` (B, cells) kg/m2; `cell_area` (cells,) m2. Returns (B, cells).
     """
