@@ -22,10 +22,11 @@ constraint fixes **how much** there is.
 The daily emulator carries the two column contents in flux form instead (`daily.FluxFormStep`):
 
 $$
-X(d{+}1) = X(d) + 86400\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
+X(d{+}1) = X(d) + \Delta t\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
 \qquad T = T_\text{clim} + L
 $$
 
+- $\Delta t = 86\,400$ s: one day, the step.
 - $F$: the coupled heat (W m⁻²) or freshwater (kg m⁻² s⁻¹, restoring included) flux, averaged over the two days
   because the columns are daily means.
 - $T_\text{clim}$: the climatological transport, the seasonal column change minus the seasonal coupled flux. It

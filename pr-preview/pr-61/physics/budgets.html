@@ -310,11 +310,12 @@ constraint fixes <strong>how much</strong> there is.</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-X(d{+}1) = X(d) + 86400\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
+X(d{+}1) = X(d) + \Delta t\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
 \qquad T = T_\text{clim} + L
 \]</div>
 </div>
 <ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\Delta t = 86\,400\)</span> s: one day, the step.</p></li>
 <li><p><span class="math notranslate nohighlight">\(F\)</span>: the coupled heat (W m⁻²) or freshwater (kg m⁻² s⁻¹, restoring included) flux, averaged over the two days
 because the columns are daily means.</p></li>
 <li><p><span class="math notranslate nohighlight">\(T_\text{clim}\)</span>: the climatological transport, the seasonal column change minus the seasonal coupled flux. It
