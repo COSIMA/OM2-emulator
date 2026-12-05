@@ -319,15 +319,15 @@ them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the 
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-\Delta\mathbf u = \mathbf u_o - \mathbf u_a,
+\Delta\mathbf u_{o\to a} = \mathbf u_o - \mathbf u_a,
 \qquad
-W = \sqrt{|\Delta\mathbf u|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
+W = \sqrt{|\Delta\mathbf u_{o\to a}|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
 \]</div>
 </div>
-<p><span class="math notranslate nohighlight">\(W\)</span>, not <span class="math notranslate nohighlight">\(|\Delta\mathbf u|\)</span>, is the speed in every formula below. The gust <span class="math notranslate nohighlight">\(U_\text{gust}\)</span> (<code class="docutils literal notranslate"><span class="pre">GUST</span></code>) stands for the
-wind variability within a record that the mean wind misses: it keeps <span class="math notranslate nohighlight">\(W \geq 1\)</span> m s⁻¹, so the turbulent fluxes do
-not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the direction of
-the stress.</p>
+<p><span class="math notranslate nohighlight">\(W\)</span>, not <span class="math notranslate nohighlight">\(|\Delta\mathbf u_{o\to a}|\)</span>, is the speed in every formula below. The gust <span class="math notranslate nohighlight">\(U_\text{gust}\)</span> (<code class="docutils literal notranslate"><span class="pre">GUST</span></code>) stands
+for the wind variability within a record that the mean wind misses: it keeps <span class="math notranslate nohighlight">\(W \geq 1\)</span> m s⁻¹, so the turbulent
+fluxes do not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the
+direction of the stress.</p>
 <p><strong>Fluxes.</strong> Upward, from the ocean:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -341,7 +341,7 @@ E = \rho_a\, C_E\, W\, \big(q_s(\text{SST}) - q_a\big),
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-\boldsymbol\tau = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u,
+\boldsymbol\tau_{a\to o} = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u_{o\to a},
 \]</div>
 </div>
 <p>with <span class="math notranslate nohighlight">\(\rho_a\)</span> the air density, <span class="math notranslate nohighlight">\(c_p = 1005\)</span> J kg⁻¹ K⁻¹, <span class="math notranslate nohighlight">\(\theta_a\)</span> the air’s potential temperature and <span class="math notranslate nohighlight">\(q_s\)</span> the
@@ -353,7 +353,7 @@ their Large–Yeager neutral values at 10 m, functions of <span class="math notr
 longwave <span class="math notranslate nohighlight">\(\sigma\,\text{SST}^4\)</span> (<span class="math notranslate nohighlight">\(\sigma = 5.67\times10^{-8}\)</span> W m⁻² K⁻⁴);</p></li>
 <li><p>freshwater: <span class="math notranslate nohighlight">\(-E\,L_v / L_\text{MOM}\)</span>, as MOM receives it (<span class="math notranslate nohighlight">\(L_\text{MOM} = 2.500\times10^{6}\)</span> J kg⁻¹: MOM turns
 CICE’s latent heat into evaporation with its own value);</p></li>
-<li><p>wind stress: <span class="math notranslate nohighlight">\(\boldsymbol\tau\)</span>;</p></li>
+<li><p>wind stress: <span class="math notranslate nohighlight">\(\boldsymbol\tau_{a\to o}\)</span>;</p></li>
 </ul>
 <p>each times the open-water fraction <span class="math notranslate nohighlight">\(1 - a_\text{ice}\)</span>.</p>
 <p>They are evaluated on <strong>every 3-hourly record</strong> and averaged (monthly-mean weather gets the latent heat wrong by
@@ -381,7 +381,8 @@ the ice</strong>: CICE’s drag law (<code class="docutils literal notranslate">
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-\boldsymbol\tau_\text{ice→ocean} = -a_\text{ice}\,\rho_w\,c_{io}\,|\mathbf u_o - \mathbf u_i|\,(\mathbf u_o - \mathbf u_i)
+\boldsymbol\tau_{i\to o} = -a_\text{ice}\,\rho_w\,c_{io}\,|\Delta\mathbf u_{o\to i}|\,\Delta\mathbf u_{o\to i},
+\qquad \Delta\mathbf u_{o\to i} = \mathbf u_o - \mathbf u_i
 \]</div>
 </div>
 <p>on ACCESS-OM2’s <strong>own</strong> daily ocean and ice velocities and concentration. Its monthly means match CICE’s monthly
