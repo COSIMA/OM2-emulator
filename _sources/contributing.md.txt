@@ -28,6 +28,14 @@ docs/               this site
   restoring R² = 0.999, the ice–ocean stress R² 0.97–0.997, the ice salt flux R² 0.99999) and the check is recorded in
   the docstring.
 
+## Docstrings
+
+The [API page](appendix/library.md) is built from the docstrings in `src/`. Every public module, class, function and
+method has one, in plain text: paragraphs are shown as prose, lines indented further (aligned tables, formulas) as
+written, and code in single backticks (`name`, `u(i, j)`) as inline code. Lines are at most 120 characters. The full conventions, with
+an example, are in [`AGENTS.md`](https://github.com/COSIMA/OM2-emulator/blob/main/AGENTS.md); the docs workflow
+checks the formatting with `python docs/check_docstrings.py src`.
+
 ## Building these docs
 
 ```bash
