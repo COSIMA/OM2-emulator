@@ -106,18 +106,18 @@ MAX_RECORDS = 31 * 8            # 3-hourly records in the longest month
 # ---------------------------------------------------------------------------------------------------------
 # Constants, as in cice5 drivers/auscom/ice_constants.F90 and GFDL surface_flux_mod
 # ---------------------------------------------------------------------------------------------------------
-RDGAS, RVGAS, CP_AIR, GRAV, VONKAR = 287.04, 461.50, 1005.0, 9.80616, 0.4
+RDGAS, RVGAS, CP_AIR, GRAV, VONKAR = 287.04, 461.50, 1005.0, 9.80616, 0.4   # J/kg/K, J/kg/K, J/kg/K, m/s2, -
 LVAP = 2.501e6                  # latent heat of vaporisation in CICE (J/kg)
 HLV_MOM = 2.500e6               # MOM's: MOM's evaporation (kg/m2/s) = CICE's latent heat / HLV_MOM
 SIGMA = 567.0e-10               # Stefan-Boltzmann (W/m2/K4)
-TFFRESH = 273.15
+TFFRESH = 273.15                # K, freezing point of fresh water
 D622 = RDGAS / RVGAS
 D378 = 1.0 - D622
 D608 = D378 / D622
 KAPPA = RDGAS / CP_AIR
 GUST = 1.0                      # m/s, added to the relative wind speed
 Z_REF = 10.0                    # m, height of the atmospheric values
-SALT_RESTORE_TSCALE = 21.28 * 86400.0   # s, MOM's salt_restore_tscale in ACCESS-OM2 (days)
+SALT_RESTORE_TSCALE = 21.28 * 86400.0   # s: MOM's salt_restore_tscale in ACCESS-OM2, 21.28 days x 86400 s/day
 S_REF = 35.0                    # psu, the data's reference salinity: freshwater flux = -1000 x salt flux / S_REF
 
 
@@ -267,10 +267,10 @@ def salinity_restoring(sss, target, top_cell_mass, cell_area):
     MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (`ocean_sbc_nml`: `salt_restore_as_salt_flux`,
     `salt_restore_tscale` = 21.28 days, `zero_net_salt_restore`, `salt_restore_under_ice`, no cap on the difference),
     as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / `S_REF`, the data's convention):
-        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 tau), minus its ocean (area-weighted) mean
-        R(SSS)          = rho_dzt(top) (SSS - S_target) / (tau S_REF),  minus its ocean mean
+        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 t_restore), minus its ocean (area-weighted) mean
+        R(SSS)          = rho_dzt(top) (SSS - S_target) / (t_restore S_REF),  minus its ocean mean
     `S_target` is MOM's `salt_sfc_restore.nc` (WOA13 monthly SSS) for the month. Offline check (1958, ACCESS-OM2's
-    monthly `sfc_salt_flux_restore` against `rho_dzt` (`S_target` - sss)): R^2 = 0.999, tau = 21.1-21.4 days.
+    monthly `sfc_salt_flux_restore` against `rho_dzt` (`S_target` - sss)): R^2 = 0.999, t_restore = 21.1-21.4 days.
 
     sss, target (B, cells) psu; `top_cell_mass` (B, cells) kg/m2; `cell_area` (cells,) m2. Returns (B, cells).
     """
@@ -306,7 +306,7 @@ def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
     tv = t * (1 + 0.608 * q)
     u = torch.clamp(w_atm, min=0.5)
     u10 = u
-    cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3
+    cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3   # Large & Yeager: the fits give 1e3 x the coefficients
     cd_n10_rt = torch.sqrt(cd_n10)
     ce_n10 = 34.6 * cd_n10_rt / 1e3
     stable = (t >= ts).to(t.dtype)                       # 0.5 + sign(0.5, t - ts): sign(0) = +
@@ -330,7 +330,7 @@ def open_ocean_fluxes(tas, huss, uas, vas, psl, sst, u_ocean, v_ocean):
                             torch.log((1 + 2 * x + x2) * (1 + x2) / 8) - 2 * (torch.atan(x) - np.arctan(1.0)))
         psi_h = torch.where(is_stable, -5 * zeta, 2 * torch.log((1 + x2) / 2))
         u10 = u / (1 + cd_n10_rt * (np.log(Z_REF / 10) - psi_m) / VONKAR)
-        cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3
+        cd_n10 = (2.7 / u10 + 0.142 + 0.0764 * u10) / 1e3   # Large & Yeager: the fits give 1e3 x the coefficients
         cd_n10_rt = torch.sqrt(cd_n10)
         ce_n10 = 34.6 * cd_n10_rt / 1e3
         stable = (zeta >= 0).to(t.dtype)

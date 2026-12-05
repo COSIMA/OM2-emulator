@@ -10,11 +10,12 @@ native emulator mimics the model step for step:
                    CICE feed MOM: the JRA55-do record of the step (libaccessom2 HOLDS each 3-hourly record over both
                    1.5-h steps it covers: step k of a day takes the day's record k // 2, see jra_record), the sea ice
                    of the step, MOM's salinity restoring
-    the columns    in flux form, X(s) = X(s-1) + 5400 F(s) + transport: F(s) is the heat or salt flux MOM applied
-                   in step s, so the ocean totals follow the fluxes exactly, step by step, as they do in ACCESS-OM2
-                   (checked on the rerun's test output: the global heat content changes by 5400 x the step's
-                   net_sfc_heating + frazil to 9e-5 rms). The second column is SALT content, the quantity MOM
-                   conserves (freshwater content would need each column's mass, which MOM does not save exactly).
+    the columns    in flux form, X(s) = X(s-1) + dt F(s) + transport, dt = 5400 s (STEP_SECONDS): F(s) is the heat
+                   or salt flux MOM applied in step s, so the ocean totals follow the fluxes exactly, step by step,
+                   as they do in ACCESS-OM2 (checked on the rerun's test output: the global heat content changes by
+                   dt x the step's net_sfc_heating + frazil to 9e-5 rms). The second column is SALT content, the
+                   quantity MOM conserves (freshwater content would need each column's mass, which MOM does not save
+                   exactly).
 
 The rerun's files (the Ocean emulator session's final table, tested on Jan 1959): outputNNN/ocean/
 `ocean_step_snap__YYYY_MM.nc` (snapshots) and `ocean_step_flux__YYYY_MM.nc` (the step's fluxes, with `time_bounds`,
@@ -306,6 +307,7 @@ def physical_steps(rerun, steps, ocean_cells, pool=None):
     raw = rerun.read_many(keys, steps, pool)
     read = lambda key: raw[key].reshape(len(steps), -1)[:, ocean_cells].astype(np.float64)
     sst = read("sst")
+    # SST to degC if the files hold K; salt fluxes from kg to g of salt (psu kg/m2/s, the salt content's unit)
     state = np.stack([CP0 * read("temp_int_rhodz"), read("salt_int_rhodz"),
                       sst - 273.15 if np.nanmean(sst) > 100.0 else sst, read("sss"), read("usurf"), read("vsurf")], axis=1)
     out = {"state": state}
@@ -421,6 +423,7 @@ def ingest_year(year, grid, out_dir=NATIVE_CACHE, device="cuda", chunk=16 * 8):
         g = torch.as_tensor(steps) + first_step
         records = step_records(grid.weather, grid.month_starts, g).to(device)
         surface = before[:, SURFACE_FOR_COUPLER].to(device).float()
+        # the bulk formulae take SST in K (+ 273.15)
         bulk = native_open_ocean_fluxes(records, 1.0 - x["aice"].to(device).float(),
                                         torch.stack([surface[:, 0] + 273.15, surface[:, 1], surface[:, 2]], 1))
         ours = restoring_salt_flux(surface[:, 3], torch.from_numpy(grid.restoring_target(g.numpy())).to(device),
@@ -637,6 +640,7 @@ class NativeCoupler(nn.Module):
     def forward(self, latest_z, inputs):
         steps = inputs["steps"]
         surface = self.physical(self.at_ocean(latest_z).double(), steps - 1)[:, SURFACE_FOR_COUPLER].float()
+        # the bulk formulae take SST in K (+ 273.15)
         bulk = native_open_ocean_fluxes(inputs["records"], 1.0 - inputs["aice"].float(),
                                         torch.stack([surface[:, 0] + 273.15, surface[:, 1], surface[:, 2]], 1))
         restoring = restoring_salt_flux(surface[:, 3], inputs["restoring_target"].float(), inputs["top_cell_mass"].float(),
@@ -671,11 +675,11 @@ class NativeStep(nn.Module):
 
     The surface: the latest state plus the network's change, the network's output in units of a typical step's
     change of each variable (`Normalisation.tendency_std`). The columns, in flux form in physical units:
-        X(s) = X(s-1) + 5400 F(s) + T - <T>,   T = T_clim + L x std
+        X(s) = X(s-1) + dt F(s) + T - <T>,   T = T_clim + L x std,   dt = 5400 s (STEP_SECONDS)
     F(s) the coupled heat or salt flux of the step, T the transport: its climatology `T_clim` (the change of the
-    columns' fitted mean minus 5400 x the fitted mean flux: what balances the mean flux) plus the network's change
+    columns' fitted mean minus dt x the fitted mean flux: what balances the mean flux) plus the network's change
     L, with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.
-    At river mouths (`river_mouths`) T also carries away the flux's departure from its fitted mean, -5400 (F -
+    At river mouths (`river_mouths`) T also carries away the flux's departure from its fitted mean, -dt (F -
     `F_mean`), as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from
     year to year (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's
     output scale per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over
@@ -867,13 +871,13 @@ class StepPrefetcher:
 STATE_LIMIT = 500.0  # |z| beyond which a rollout counts as blown up. ACCESS-OM2's own states reach |z| ~ 50-80 (SST at
                      # the sea-ice edge, where the std is small; the columns as they drift), so this catches only blow-ups
 
-# The free runs' grid-scale dissipation (NativeDissipation): one Laplacian step of this strength on the surface z-scores
-# after every step. From a sweep of 8 strengths (1981, the pilot's 1,200-update network, 8 members each, with the
-# river-mouth transport): below 1.6e-4 the run left range in September; from 1.6e-4 to 1.3e-3 the error at month 12
-# fell from 0.82 to 0.49 degC (SST) and 0.73 to 0.31 psu (SSS), little more beyond; at 1.3e-3 a day of it changes
-# ACCESS-OM2's own daily SST by 6% and SSS by 9% of their true day-to-day change, energy above 2,000 km stays within
-# 3% of ACCESS-OM2's, and the ensemble spread is ~2.7x smaller than at 1.6e-4. The columns are left alone: diffusing
-# their z-scores would change their ocean totals. Training does not use it.
+# The free runs' grid-scale dissipation (NativeDissipation): one Laplacian step of this strength on the surface
+# z-scores after every 1.5-h step (16 a day). From a sweep of 8 strengths (1981, the pilot's 1,200-update network, 8
+# members each, with the river-mouth transport): below 1.6e-4 the run left range in September; from 1.6e-4 to 1.3e-3
+# the error at month 12 fell from 0.82 to 0.49 degC (SST) and 0.73 to 0.31 psu (SSS), little more beyond; at 1.3e-3 a
+# day of it changes ACCESS-OM2's own daily SST by 6% and SSS by 9% of their true day-to-day change, energy above 2,000
+# km stays within 3% of ACCESS-OM2's, and the ensemble spread is ~2.7x smaller than at 1.6e-4. The columns are left
+# alone: diffusing their z-scores would change their ocean totals. Training does not use it.
 DISSIPATION = 1.3e-3
 VECTORS = [4, 5]                                          # u, v: they change sign across the tripole fold
 # The network's inputs that are grid components of vectors (its first layer flips them across the fold): u and v of
