@@ -31,6 +31,7 @@ autodoc_mock_imports = ["torch", "numpy", "pandas", "xarray", "netCDF4", "lightn
 from sphinx.ext.autodoc.mock import _MockObject
 _MockObject.__or__ = _MockObject.__ror__ = lambda self, other: self
 autodoc_member_order = "bysource"
+autodoc_preserve_defaults = True  # signatures show defaults as written (NATIVE_CACHE), not their values (scratch paths)
 autodoc_typehints = "none"      # resolving hints through the mocked torch classes loops forever
 autodoc_default_options = {"members": True, "undoc-members": False, "show-inheritance": True}
 
