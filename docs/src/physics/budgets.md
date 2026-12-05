@@ -22,7 +22,7 @@ constraint fixes **how much** there is.
 The daily emulator carries the two column contents in flux form instead (`daily.FluxFormStep`):
 
 $$
-X(d{+}1) = X(d) + \Delta t\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle,
+X(d{+}1) = X(d) + \Delta t\,\tfrac12\big[F(d) + F(d{+}1)\big] + T - \langle T\rangle,
 \qquad T = T_\text{clim} + L
 $$
 
