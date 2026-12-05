@@ -1,9 +1,16 @@
 # Sphinx configuration for the ACCESS-OEm documentation.
+import dataclasses
 import re
 import sys
 from pathlib import Path
 
+from pybtex.plugin import register_plugin as register_pybtex_plugin
+from pybtex.style.formatting.plain import Style as PlainStyle
+from pybtex.style.labels import BaseLabelStyle
 from sphinx.util import logging
+from sphinxcontrib.bibtex.plugin import register_plugin
+from sphinxcontrib.bibtex.style.referencing import BracketStyle
+from sphinxcontrib.bibtex.style.referencing.author_year import AuthorYearReferenceStyle
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC))
@@ -31,11 +38,51 @@ extensions = [
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
     "sphinx_copybutton",
+    "sphinxcontrib.bibtex",       # {cite:t}`key` / {cite:p}`key` -> references.bib, listed on appendix/references
 ]
 myst_enable_extensions = ["dollarmath", "amsmath", "colon_fence", "deflist"]
 myst_heading_anchors = 3          # links to sections (page.md#a-heading) resolve
 source_suffix = {".md": "myst-nb", ".ipynb": "myst-nb", ".rst": "restructuredtext"}
 nb_execution_mode = "off"         # shown as committed, never run
+bibtex_bibfiles = ["references.bib"]
+bibtex_default_style = "author_year"   # the References page: sorted by author, labelled (Kiss et al., 2020)
+
+
+class _AuthorYearLabels(BaseLabelStyle):
+    """Labels on the References page in the same form as the citations: "Ferro, 2014", "Kiss et al., 2020"."""
+
+    def format_labels(self, sorted_entries):
+        for entry in sorted_entries:
+            last = [" ".join(person.last_names) for person in entry.persons.get("author", [])]
+            who = last[0] if len(last) == 1 else " and ".join(last) if len(last) == 2 else f"{last[0]} et al."
+            yield f"{who}, {entry.fields['year']}"
+
+
+class _AuthorYearStyle(PlainStyle):
+    default_label_style = "author_year"
+
+
+register_pybtex_plugin("pybtex.style.labels", "author_year", _AuthorYearLabels)
+register_pybtex_plugin("pybtex.style.formatting", "author_year", _AuthorYearStyle)
+
+
+# Citations as in the ocean and climate literature: {cite:p} -> (Kiss et al., 2020), {cite:t} -> Kiss et al. (2020).
+# sphinxcontrib-bibtex's author_year style uses square brackets; this is the same style with round ones.
+def _round_brackets():
+    return BracketStyle(left="(", right=")")
+
+
+@dataclasses.dataclass
+class _RoundAuthorYear(AuthorYearReferenceStyle):
+    bracket_parenthetical: BracketStyle = dataclasses.field(default_factory=_round_brackets)
+    bracket_textual: BracketStyle = dataclasses.field(default_factory=_round_brackets)
+    bracket_author: BracketStyle = dataclasses.field(default_factory=_round_brackets)
+    bracket_label: BracketStyle = dataclasses.field(default_factory=_round_brackets)
+    bracket_year: BracketStyle = dataclasses.field(default_factory=_round_brackets)
+
+
+register_plugin("sphinxcontrib.bibtex.style.referencing", "author_year_round", _RoundAuthorYear)
+bibtex_reference_style = "author_year_round"
 
 # Pages kept in the repo but out of the docs until what they describe works.
 # running_with_payu.md: the emulator does not run through payu yet (issue #70).
