@@ -273,10 +273,10 @@
 <span class="sd">monthly column heat and freshwater content spread over the days, normalised once into one cache file.</span>
 
 <span class="sd">Why daily: the monthly step lags the surface the bulk formulae see by a month, which costs -0.9 W/m2 and</span>
-<span class="sd">-7 kg/m2/yr (see coupler.py, "Cost of the monthly step"). With a one-day step the lag is a day.</span>
+<span class="sd">-7 kg/m2/yr (see `coupler.py`, "Cost of the monthly step"). With a one-day step the lag is a day.</span>
 
 <span class="sd">Source: 1deg_jra55_iaf_omip2_cycle6 (the run the monthly data comes from), 1970-2018, daily history, extracted on</span>
-<span class="sd">Gadi into DAILY_DIR (make_cycle6_daily.py and the other make_*.py next to the data), one file per year:</span>
+<span class="sd">Gadi into `DAILY_DIR` (`make_cycle6_daily.py` and the other `make_*.py` next to the data), one file per year:</span>
 <span class="sd">    ocean_daily_YYYY.nc    sst (K), sss, usurf, vsurf (u-cells), sfc_hflux_coupler, sfc_hflux_pme,</span>
 <span class="sd">                           sfc_hflux_from_runoff, frazil_3d_int_z (W/m2), pme_river (kg/m2/s)</span>
 <span class="sd">    ice_daily_YYYY.nc      aice</span>
@@ -311,11 +311,11 @@
 <span class="sd">                           starting state of a rollout and as the climatology; training scores the daily emulator's</span>
 <span class="sd">                           columns only through their monthly means, against the monthly data itself.</span>
 
-<span class="sd">Normalisation: a smooth seasonal cycle per cell, fitted over the fit years: the mean is a sum of N_HARMONICS</span>
+<span class="sd">Normalisation: a smooth seasonal cycle per cell, fitted over the fit years: the mean is a sum of `N_HARMONICS`</span>
 <span class="sd">annual harmonics, and so is the variance of the anomalies from it (a daily climatology from 31 years is too noisy</span>
 <span class="sd">day by day). The column contents keep one std for the whole year (the rms of that fit), and the surface std is</span>
-<span class="sd">floored at SURFACE_STD_FLOOR x its annual rms: both fall to nearly 0 under the sea ice for part of the year. Both</span>
-<span class="sd">are tabulated on 366 days of the year (day_of_year: 29 Feb has its own entry, and in other years every day after</span>
+<span class="sd">floored at `SURFACE_STD_FLOOR` x its annual rms: both fall to nearly 0 under the sea ice for part of the year. Both</span>
+<span class="sd">are tabulated on 366 days of the year (`day_of_year`: 29 Feb has its own entry, and in other years every day after</span>
 <span class="sd">28 Feb skips it, so 1 March is always entry 60).</span>
 
 <span class="sd">Everything is kept at the ocean cells only (69,809 of the 300 x 360 grid), which saves a third of the memory.</span>
@@ -353,8 +353,8 @@
 <div class="viewcode-block" id="ice_salt_flux">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.ice_salt_flux">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ice_salt_flux</span><span class="p">(</span><span class="n">dvidtt</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""CICE's salt flux into the ocean (kg/m2/s, MOM's sfc_salt_flux_ice) from its daily thermodynamic ice volume</span>
-<span class="sd">    tendency dvidtt (cm/day): -RHOI S_ICE 1e-3 dvidtt. Ice growing at S_ICE takes its salt from the ocean."""</span>
+<span class="w">    </span><span class="sd">"""CICE's salt flux into the ocean (kg/m2/s, MOM's `sfc_salt_flux_ice`) from its daily thermodynamic ice volume</span>
+<span class="sd">    tendency dvidtt (cm/day): -RHOI `S_ICE` 1e-3 dvidtt. Ice growing at `S_ICE` takes its salt from the ocean."""</span>
     <span class="k">return</span> <span class="o">-</span><span class="n">RHOI</span> <span class="o">*</span> <span class="n">S_ICE</span> <span class="o">*</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">dvidtt</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">DAY_SECONDS</span><span class="p">)</span></div>
 
 
@@ -364,8 +364,8 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">u_to_t</span><span class="p">(</span><span class="n">field</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A u-cell field (..., H, W), NaN on land, averaged onto the t-cells: the mean of the defined corners among the</span>
-<span class="sd">    four u-corners (i, j), (i-1, j), (i, j-1), (i-1, j-1), longitude periodic, the southern row from its two northern</span>
-<span class="sd">    corners. numpy version of om2_grid.regrid_u_to_t (which the monthly data used).</span>
+<span class="sd">    four u-corners `(i, j)`, `(i-1, j)`, `(i, j-1)`, `(i-1, j-1)`, longitude periodic, the southern row from its</span>
+<span class="sd">    two northern corners. numpy version of `om2_grid.regrid_u_to_t` (which the monthly data used).</span>
 <span class="sd">    """</span>
     <span class="n">ne</span> <span class="o">=</span> <span class="n">field</span>
     <span class="n">nw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
@@ -382,9 +382,9 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.t_to_u">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">t_to_u</span><span class="p">(</span><span class="n">field</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A t-cell field (..., H, W) on the u-cells (each the north-east corner of its t-cell): the mean of the four t-cells</span>
-<span class="sd">    around it, (i, j), (i+1, j), (i, j+1), (i+1, j+1), longitude periodic, the top row from its two t-cells. CICE's</span>
-<span class="sd">    to_ugrid, for the ice concentration on its U-points (aiu).</span>
+<span class="sd">    A t-cell field (..., H, W) on the u-cells (each the north-east corner of its t-cell): the mean of the four</span>
+<span class="sd">    t-cells around it, `(i, j)`, `(i+1, j)`, `(i, j+1)`, `(i+1, j+1)`, longitude periodic, the top row from its two</span>
+<span class="sd">    t-cells. CICE's `to_ugrid`, for the ice concentration on its U-points (aiu).</span>
 <span class="sd">    """</span>
     <span class="n">east</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">north</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:,</span> <span class="p">:],</span> <span class="n">np</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="mi">1</span><span class="p">,</span> <span class="p">:],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">2</span><span class="p">)</span>
@@ -428,7 +428,7 @@
 <div class="viewcode-block" id="harmonics">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.harmonics">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">harmonics</span><span class="p">(</span><span class="n">phase</span><span class="p">,</span> <span class="n">n_harmonics</span><span class="o">=</span><span class="n">N_HARMONICS</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Design matrix (len(phase), 1 + 2 n): 1, cos(2 pi k phase), sin(2 pi k phase) for k = 1..n."""</span>
+<span class="w">    </span><span class="sd">"""Design matrix (`len(phase)`, 1 + 2 n): 1, `cos(2 pi k phase)`, `sin(2 pi k phase)` for k = 1..n."""</span>
     <span class="n">columns</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">phase</span><span class="p">)]</span>
     <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_harmonics</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
         <span class="n">columns</span> <span class="o">+=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="n">phase</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="n">phase</span><span class="p">)]</span>
@@ -443,8 +443,8 @@
 <span class="sd">    Smooth seasonal mean and std of every cell, on the 366 days of the year.</span>
 
 <span class="sd">    x       : (T, N) values over the fit period</span>
-<span class="sd">    entries : (T,) their day_of_year entries</span>
-<span class="sd">    returns   mean, std: (366, N) float32. The mean is the least-squares fit of n_harmonics annual harmonics; the</span>
+<span class="sd">    entries : (T,) their `day_of_year` entries</span>
+<span class="sd">    returns   mean, std: (366, N) float32. The mean is the least-squares fit of `n_harmonics` annual harmonics; the</span>
 <span class="sd">              std is the root of the same fit to the squared anomalies (floored at 1 % of its own mean, so it is</span>
 <span class="sd">              never 0 or negative).</span>
 <span class="sd">    """</span>
@@ -467,7 +467,7 @@
 <span class="sd">    Monthly means (M, N) laid on days (T, N): linear in time between the middles of the months, held flat before</span>
 <span class="sd">    the first middle and after the last.</span>
 
-<span class="sd">    month_starts : (M,) first day of each month; dates : (T,) the days.</span>
+<span class="sd">    `month_starts` : (M,) first day of each month; dates : (T,) the days.</span>
 <span class="sd">    """</span>
     <span class="n">starts</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">(</span><span class="n">month_starts</span><span class="p">)</span>
     <span class="n">middle</span> <span class="o">=</span> <span class="p">(</span><span class="n">starts</span> <span class="o">+</span> <span class="p">(</span><span class="n">starts</span> <span class="o">+</span> <span class="n">pd</span><span class="o">.</span><span class="n">offsets</span><span class="o">.</span><span class="n">MonthBegin</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">starts</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[s]"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
@@ -551,9 +551,9 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.build_daily_fields">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_daily_fields</span><span class="p">(</span><span class="n">monthly_path</span><span class="p">,</span> <span class="n">out_path</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">1970</span><span class="p">,</span> <span class="mi">2019</span><span class="p">),</span> <span class="n">fit_years</span><span class="o">=</span><span class="p">(</span><span class="mi">1970</span><span class="p">,</span> <span class="mi">2000</span><span class="p">),</span> <span class="n">processes</span><span class="o">=</span><span class="mi">12</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Read every year, normalise, and save the daily cache (torch.save; load it with torch.load(..., mmap=True)).</span>
+<span class="sd">    Read every year, normalise, and save the daily cache (`torch.save`; load it with `torch.load(..., mmap=True)`).</span>
 
-<span class="sd">    monthly_path : the monthly data file (1deg_ocean_heat_emulator_data_v5.nc): the column contents, the ocean mask</span>
+<span class="sd">    `monthly_path` : the monthly data file (1deg_ocean_heat_emulator_data_v5.nc): the column contents, the ocean mask</span>
 <span class="sd">                   (where its heat flux is defined) and the cell area, so both emulators share one grid</span>
 <span class="sd">    Saved (T days, N ocean cells, 366 days of the year):</span>
 <span class="sd">        state_z       (T, 6, N) float32  z-scores of STATE (columns: of the values interpolated from monthly means)</span>
@@ -690,15 +690,15 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.daily_open_ocean_fluxes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">daily_open_ocean_fluxes</span><span class="p">(</span><span class="n">weather</span><span class="p">,</span> <span class="n">months</span><span class="p">,</span> <span class="n">first_records</span><span class="p">,</span> <span class="n">open_water</span><span class="p">,</span> <span class="n">surface</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The day-mean of coupler.open_ocean_fluxes over the day's 8 records, times the open-water fraction.</span>
+<span class="sd">    The day-mean of `coupler.open_ocean_fluxes` over the day's 8 records, times the open-water fraction.</span>
 
-<span class="sd">    weather       : (M, 5, MAX_RECORDS, cells) float16, as stored by coupler.read_coupler_inputs</span>
-<span class="sd">    months        : (B,) each sample's month (position in weather); first_records : (B,) 8 x its day of the month</span>
-<span class="sd">    open_water    : (B, cells);  surface : (B, 3, cells) SST (K), u, v (m/s)</span>
-<span class="sd">    returns         (B, 4, cells) heat, freshwater, tau_x, tau_y into the ocean</span>
-<span class="sd">    Unlike coupler.monthly_open_ocean_fluxes, no recompute of its own: training recomputes each whole day in the</span>
-<span class="sd">    backward pass (daily_training_rollout), so only one day's bulk formulae are kept at a time. (A recompute nested</span>
-<span class="sd">    in that one failed PyTorch's check that both passes save the same tensors once torch.compile recompiled.)</span>
+<span class="sd">    weather       : (M, 5, `MAX_RECORDS`, cells) float16, as stored by `coupler.read_coupler_inputs`</span>
+<span class="sd">    months        : (B,) each sample's month (position in weather); `first_records` : (B,) 8 x its day of the month</span>
+<span class="sd">    `open_water`    : (B, cells);  surface : (B, 3, cells) SST (K), u, v (m/s)</span>
+<span class="sd">    returns         (B, 4, cells) heat, freshwater, `tau_x`, `tau_y` into the ocean</span>
+<span class="sd">    Unlike `coupler.monthly_open_ocean_fluxes`, no recompute of its own: training recomputes each whole day in the</span>
+<span class="sd">    backward pass (`daily_training_rollout`), so only one day's bulk formulae are kept at a time. (A recompute nested</span>
+<span class="sd">    in that one failed PyTorch's check that both passes save the same tensors once `torch.compile` recompiled.)</span>
 <span class="sd">    """</span>
     <span class="n">records</span> <span class="o">=</span> <span class="n">_day_records</span><span class="p">(</span><span class="n">weather</span><span class="p">,</span> <span class="n">months</span><span class="p">,</span> <span class="n">first_records</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">surface</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">non_blocking</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">valid</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">records</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">RECORDS_PER_DAY</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">surface</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
@@ -714,7 +714,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.DailyCoupler">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DailyCoupler</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    coupler(latest_state, days) -&gt; (forcing_z, fluxes)</span>
+<span class="sd">    `coupler(latest_state, days)` -&gt; (`forcing_z`, fluxes)</span>
 
 <span class="sd">        latest_state : (B, P, H, W) the emulator's state (z-scores) of day d</span>
 <span class="sd">        days         : (B,) day index of d + 1, the day to compute the fluxes for</span>
@@ -722,7 +722,7 @@
 <span class="sd">        fluxes       : (B, 4, cells) the same in physical units (W/m2, kg/m2/s, N/m2), at the ocean cells: the</span>
 <span class="sd">                       column contents of the flux-form step take the heat and freshwater flux from here</span>
 
-<span class="sd">    Its inputs (build_daily_coupler_inputs): the daily fields cache and the per-day coupler cache, both memory-mapped</span>
+<span class="sd">    Its inputs (`build_daily_coupler_inputs`): the daily fields cache and the per-day coupler cache, both memory-mapped</span>
 <span class="sd">    on the host (every process on a node shares one copy), and the monthly weather.</span>
 <span class="sd">    """</span>
 
@@ -810,13 +810,12 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">build_daily_coupler_inputs</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">weather</span><span class="p">,</span> <span class="n">woa</span><span class="p">,</span> <span class="n">monthly_top_cell_mass</span><span class="p">,</span> <span class="n">out_path</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="n">surface_channels</span><span class="p">,</span>
                                <span class="n">fit_years</span><span class="o">=</span><span class="p">(</span><span class="mi">1970</span><span class="p">,</span> <span class="mi">2000</span><span class="p">),</span> <span class="n">days_per_batch</span><span class="o">=</span><span class="mi">64</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The daily coupler's per-day inputs, computed once on the GPU and saved (load with torch.load(..., mmap=True)).</span>
+<span class="sd">    The daily coupler's per-day inputs, computed once on the GPU and saved (load with `torch.load(..., mmap=True)`).</span>
 
-<span class="sd">    fields               : the daily fields cache (build_daily_fields)</span>
-<span class="sd">    weather              : (M, 5, MAX_RECORDS, cells) the monthly weather cache (coupler_weather_all_v1.pt), same months</span>
-<span class="sd">    woa                  : (12, cells) MOM's monthly salinity restoring target at the ocean cells (salt_sfc_restore.nc)</span>
-<span class="sd">    monthly_top_cell_mass: (M, cells) MOM's monthly-mean top-cell rho_dzt (the monthly coupler cache)</span>
-<span class="sd">    Saved:</span>
+<span class="sd">    fields               : the daily fields cache (`build_daily_fields`) weather              : (M, 5,</span>
+<span class="sd">    `MAX_RECORDS`, cells) the monthly weather cache (`coupler_weather_all_v1.pt`), same months woa</span>
+<span class="sd">    : (12, cells) MOM's monthly salinity restoring target at the ocean cells (`salt_sfc_restore.nc`)</span>
+<span class="sd">    `monthly_top_cell_mass`: (M, cells) MOM's monthly-mean top-cell `rho_dzt` (the monthly coupler cache) Saved:</span>
 <span class="sd">        rest              (T, 2, cells) ACCESS-OM2's heat and freshwater flux minus B on ACCESS-OM2's own surface of</span>
 <span class="sd">                          the same day (not lagged: no truth in the flux, as in the monthly coupler)</span>
 <span class="sd">        top_cell_mass,</span>
@@ -887,28 +886,28 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.FluxFormStep">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FluxFormStep</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    step(prior, forcing_z, mask, days, flux_previous, flux_next) -&gt; (B, P, H, W) the state of `days` (z-scores)</span>
+<span class="sd">    `step(prior, forcing_z, mask, days, flux_previous, flux_next)` -&gt; (B, P, H, W) the state of `days` (z-scores)</span>
 
 <span class="sd">    The surface channels as the monthly emulator: latest state + the network's change. The column heat and</span>
 <span class="sd">    freshwater contents in flux form, in physical units:</span>
 <span class="sd">        X(d+1) = X(d) + day x (F(d) + F(d+1)) / 2 + T - &lt;T&gt;,   T = T_clim + L</span>
 <span class="sd">    F is the coupled heat (W/m2) or freshwater (kg/m2/s, restoring included) flux. T is the change by lateral and</span>
-<span class="sd">    vertical transport: its climatology T_clim (the seasonal column change minus the seasonal flux, the transport</span>
+<span class="sd">    vertical transport: its climatology `T_clim` (the seasonal column change minus the seasonal flux, the transport</span>
 <span class="sd">    that balances the mean flux) plus the network's output L for the column, in units of that column's seasonal std.</span>
 <span class="sd">    &lt;T&gt; is its ocean (area-weighted) mean, taken out so transport moves heat and freshwater around but never makes or</span>
 <span class="sd">    destroys any. The ocean total of each column then changes by exactly the ocean total of its flux, every day</span>
-<span class="sd">    (ACCESS-OM2's own daily heat budget closes this way to 3 % rms: see build_daily_fields). The fluxes are averaged</span>
+<span class="sd">    (ACCESS-OM2's own daily heat budget closes this way to 3 % rms: see `build_daily_fields`). The fluxes are averaged</span>
 <span class="sd">    over the two days because the columns are daily means.</span>
 
-<span class="sd">    Without T_clim a network that outputs nothing (the persistence start) would leave each column to integrate its</span>
+<span class="sd">    Without `T_clim` a network that outputs nothing (the persistence start) would leave each column to integrate its</span>
 <span class="sd">    local mean flux (100 W/m2 for a year is 3e9 J/m2, thousands of the column's stds): with it, the column anomaly</span>
 <span class="sd">    changes only by the flux anomaly.</span>
 
-<span class="sd">    prior          (B, n_prior P, H, W) z-scores, oldest first; forcing_z (B, C, H, W) the coupled forcing of `days`</span>
+<span class="sd">    prior          (B, `n_prior` P, H, W) z-scores, oldest first; `forcing_z` (B, C, H, W) the coupled forcing of `days`</span>
 <span class="sd">    days           (B,) day index of the predicted day</span>
-<span class="sd">    flux_previous,</span>
-<span class="sd">    flux_next      (B, 2, cells) the coupled heat and freshwater flux of the latest day and of `days`</span>
-<span class="sd">    flux_mean      (366, 2, cells) the seasonal mean of the coupled heat and freshwater flux (DailyCoupler's</span>
+<span class="sd">    `flux_previous`,</span>
+<span class="sd">    `flux_next`      (B, 2, cells) the coupled heat and freshwater flux of the latest day and of `days`</span>
+<span class="sd">    `flux_mean`      (366, 2, cells) the seasonal mean of the coupled heat and freshwater flux (`DailyCoupler`'s</span>
 <span class="sd">                   forcing_mean[:, :2])</span>
 <span class="sd">    """</span>
 
@@ -997,8 +996,8 @@
 <span class="sd">    first), then the latest two days.</span>
 
 <span class="sd">    state    (B, 2 P, H, W) z-scores of days d-1 and d</span>
-<span class="sd">    history  (B, MEMORY_DAYS, P, cells) z-scores of days d-61 .. d-2 at the ocean cells, oldest first</span>
-<span class="sd">    to_grid  DailyCoupler.to_grid</span>
+<span class="sd">    history  (B, `MEMORY_DAYS`, P, cells) z-scores of days d-61 .. d-2 at the ocean cells, oldest first</span>
+<span class="sd">    `to_grid`  `DailyCoupler.to_grid`</span>
 <span class="sd">    """</span>
     <span class="n">blocks</span> <span class="o">=</span> <span class="n">history</span><span class="o">.</span><span class="n">unflatten</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">MEMORY_BLOCK_DAYS</span><span class="p">))</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                      <span class="c1"># (B, 2, P, cells)</span>
     <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">to_grid</span><span class="p">(</span><span class="n">blocks</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span> <span class="n">to_grid</span><span class="p">(</span><span class="n">blocks</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]),</span> <span class="n">state</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></div>
@@ -1020,13 +1019,13 @@
 <span class="sd">    Free-running daily rollout, every day's forcing from the coupler on the emulator's own previous day. Nothing per</span>
 <span class="sd">    day is kept on the GPU or returned except small totals: a 49-year run has ~18,000 days.</span>
 
-<span class="sd">    step       FluxFormStep;  coupler DailyCoupler</span>
-<span class="sd">    dissipation GridScaleDissipation, one step per day on the SURFACE channels only: the columns stay exactly in</span>
+<span class="sd">    step       `FluxFormStep`;  coupler `DailyCoupler`</span>
+<span class="sd">    dissipation `GridScaleDissipation`, one step per day on the SURFACE channels only: the columns stay exactly in</span>
 <span class="sd">               flux form (a diffusion step on their z-scores would change their ocean totals)</span>
-<span class="sd">    prior      (1 or members, 2 P, H, W) the states (z-scores) of days first_day - 2 and first_day - 1, and</span>
-<span class="sd">    history    (1 or members, MEMORY_DAYS, P, cells) those of the MEMORY_DAYS days before them: ACCESS-OM2's, or the</span>
+<span class="sd">    prior      (1 or members, 2 P, H, W) the states (z-scores) of days `first_day` - 2 and `first_day` - 1, and</span>
+<span class="sd">    history    (1 or members, `MEMORY_DAYS`, P, cells) those of the `MEMORY_DAYS` days before them: ACCESS-OM2's, or the</span>
 <span class="sd">               end of an earlier rollout (last_state, last_history)</span>
-<span class="sd">    flux_previous (members, 4, cells) the coupled fluxes of day first_day - 1 (an earlier rollout's last_fluxes);</span>
+<span class="sd">    `flux_previous` (members, 4, cells) the coupled fluxes of day `first_day` - 1 (an earlier rollout's `last_fluxes`);</span>
 <span class="sd">               None: computed from the prior's older day</span>
 <span class="sd">    returns {</span>
 <span class="sd">        "monthly": (members, months, P, cells) float32 on the CPU, the physical monthly mean of every predicted</span>
@@ -1083,14 +1082,14 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.daily.daily_training_rollout">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">daily_training_rollout</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">coupler</span><span class="p">,</span> <span class="n">prior</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">first_days</span><span class="p">,</span> <span class="n">free_days</span><span class="p">,</span> <span class="n">scored_days</span><span class="p">,</span> <span class="n">input_noise</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    One training rollout of the flux-form step through the daily coupler: free_days without gradients (the</span>
-<span class="sd">    pushforward), then scored_days with them. Every row of the batch has its own first day (the members of one</span>
+<span class="sd">    One training rollout of the flux-form step through the daily coupler: `free_days` without gradients (the</span>
+<span class="sd">    pushforward), then `scored_days` with them. Every row of the batch has its own first day (the members of one</span>
 <span class="sd">    sample's ensemble share theirs); all run the same number of days.</span>
 
 <span class="sd">    prior       (B, 2 P, H, W) ACCESS-OM2's states (z-scores) of the two days before each row's first day, oldest first</span>
-<span class="sd">    history     (B, MEMORY_DAYS, P, cells) ACCESS-OM2's states of the MEMORY_DAYS days before those, oldest first</span>
-<span class="sd">    first_days  (B,) day index of each row's first predicted day</span>
-<span class="sd">    input_noise std of the Gaussian noise (z-scores, ocean only) added every day to the state the network and the</span>
+<span class="sd">    history     (B, `MEMORY_DAYS`, P, cells) ACCESS-OM2's states of the `MEMORY_DAYS` days before those, oldest first</span>
+<span class="sd">    `first_days`  (B,) day index of each row's first predicted day</span>
+<span class="sd">    `input_noise` std of the Gaussian noise (z-scores, ocean only) added every day to the state the network and the</span>
 <span class="sd">                step see (as the monthly training); the coupler takes the state without it</span>
 <span class="sd">    returns</span>
 <span class="sd">        predictions (B, scored_days, P, H, W) z-scores of every scored day (the surface channels are scored daily)</span>
@@ -1099,7 +1098,7 @@
 <span class="sd">        months      (B, S) long, each slot's month index</span>
 <span class="sd">        whole       (B, S) bool, True where the scored days cover the slot's whole month: only those are scored</span>
 <span class="sd">                    (against ACCESS-OM2's monthly means, the only column data there is)</span>
-<span class="sd">    Each scored step is computed again in the backward pass instead of kept (torch.utils.checkpoint, which replays the</span>
+<span class="sd">    Each scored step is computed again in the backward pass instead of kept (`torch.utils.checkpoint`, which replays the</span>
 <span class="sd">    random numbers too): a month of daily steps would otherwise hold ~30 UNets' activations.</span>
 <span class="sd">    """</span>
     <span class="n">P</span> <span class="o">=</span> <span class="n">step</span><span class="o">.</span><span class="n">n_prognostic</span>

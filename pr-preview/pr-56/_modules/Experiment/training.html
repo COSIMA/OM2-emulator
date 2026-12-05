@@ -402,12 +402,12 @@
 <span class="sd">    Each batch is a (B,) tensor of initial months from the dataloaders. The</span>
 <span class="sd">    normalised fields live on the module's device (non-persistent buffers, so</span>
 <span class="sd">    they stay out of checkpoints), and each batch's windows are cut there with</span>
-<span class="sd">    gather_windows: only the rollout steps in use, with no CPU work and no</span>
-<span class="sd">    host-to-device copy. A ready-made window dict (gather_windows' output) is</span>
-<span class="sd">    accepted too. The loss is Emulator.total_rollout_loss over the configured</span>
+<span class="sd">    `gather_windows`: only the rollout steps in use, with no CPU work and no</span>
+<span class="sd">    host-to-device copy. A ready-made window dict (`gather_windows`' output) is</span>
+<span class="sd">    accepted too. The loss is `Emulator.total_rollout_loss` over the configured</span>
 <span class="sd">    loss terms, which feeds every prediction back in as the newest prior state.</span>
-<span class="sd">    A [n_free, n_trained] rollout first runs n_free steps without gradients</span>
-<span class="sd">    (push_forward) and scores only the n_trained steps after them.</span>
+<span class="sd">    A [`n_free`, `n_trained`] rollout first runs `n_free` steps without gradients</span>
+<span class="sd">    (`push_forward`) and scores only the `n_trained` steps after them.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">losses</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">cfg</span><span class="p">):</span>
@@ -455,7 +455,7 @@
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">closure_std</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""{budget: (content_std, flux_std)} on the module's device."""</span>
+<span class="w">        </span><span class="sd">"""{budget: (`content_std`, `flux_std`)} on the module's device."""</span>
         <span class="k">return</span> <span class="p">{</span><span class="n">b</span><span class="p">:</span> <span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">_content_std"</span><span class="p">),</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">b</span><span class="si">}</span><span class="s2">_flux_std"</span><span class="p">))</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">budgets</span><span class="p">}</span>
 
 <div class="viewcode-block" id="EmulatorModule.windows">
@@ -469,14 +469,14 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.EmulatorModule.push_forward">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">push_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">n_free</span><span class="p">,</span> <span class="n">n_steps</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Run n_free steps from the true states at initial months t0 WITHOUT</span>
-<span class="sd">        gradients (see WindowConfig.rollout_steps), then return the windows of</span>
-<span class="sd">        the next n_steps months (gather_windows layout) starting from the</span>
-<span class="sd">        model's own state: prior = the last n_prior states of the free run</span>
-<span class="sd">        (true states while n_free &lt; n_prior).</span>
+<span class="sd">        Run `n_free` steps from the true states at initial months t0 WITHOUT</span>
+<span class="sd">        gradients (see `WindowConfig.rollout_steps`), then return the windows of</span>
+<span class="sd">        the next `n_steps` months (`gather_windows` layout) starting from the</span>
+<span class="sd">        model's own state: prior = the last `n_prior` states of the free run</span>
+<span class="sd">        (true states while `n_free` &lt; `n_prior`).</span>
 
 <span class="sd">        Each free step reads its forcing month straight from the fields, and</span>
-<span class="sd">        windows are cut only for the n_steps scored months, so a [24, 12]</span>
+<span class="sd">        windows are cut only for the `n_steps` scored months, so a [24, 12]</span>
 <span class="sd">        rollout holds 12 months of targets and forcing per sample, not 36.</span>
 <span class="sd">        """</span>
         <span class="n">t0</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">t0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">prognostic_z</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
@@ -593,8 +593,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.RolloutSchedule">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">RolloutSchedule</span><span class="p">(</span><span class="n">Callback</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Set the training rollout from {first_epoch: steps} at the start of every</span>
-<span class="sd">    epoch; steps is n or [n_free, n_trained] (WindowConfig.rollout_steps).</span>
+<span class="sd">    Set the training rollout from {`first_epoch`: steps} at the start of every</span>
+<span class="sd">    epoch; steps is n or [`n_free`, `n_trained`] (`WindowConfig.rollout_steps`).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">schedule</span><span class="p">):</span>
@@ -603,7 +603,7 @@
 <div class="viewcode-block" id="RolloutSchedule.steps_for">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.RolloutSchedule.steps_for">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">steps_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""(n_free, n_trained) for this epoch."""</span>
+<span class="w">        </span><span class="sd">"""(`n_free`, `n_trained`) for this epoch."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">schedule</span><span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="n">e</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">schedule</span> <span class="k">if</span> <span class="n">e</span> <span class="o">&lt;=</span> <span class="n">epoch</span><span class="p">)]</span></div>
 
 
@@ -628,14 +628,14 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.prepare_resume">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">prepare_resume</span><span class="p">(</span><span class="n">run_dir</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The checkpoint to resume run_dir's training from, or None if there is none</span>
-<span class="sd">    yet. ModelCheckpoint (see build_trainer) overwrites checkpoints/last.ckpt</span>
+<span class="sd">    The checkpoint to resume `run_dir`'s training from, or None if there is none</span>
+<span class="sd">    yet. ModelCheckpoint (see `build_trainer`) overwrites `checkpoints/last.ckpt`</span>
 <span class="sd">    after every epoch, with the weights, optimizer, learning-rate schedule and</span>
-<span class="sd">    epoch number, so trainer.fit(..., ckpt_path=prepare_resume(run_dir))</span>
+<span class="sd">    epoch number, so `trainer.fit(..., ckpt_path=prepare_resume(run_dir))`</span>
 <span class="sd">    carries on from the last completed epoch (the rollout schedule follows the</span>
-<span class="sd">    epoch number). When resuming, metrics.csv is renamed to metrics_part&lt;N&gt;.csv</span>
-<span class="sd">    first, because the CSV logger replaces metrics.csv when training starts;</span>
-<span class="sd">    read_metrics joins the parts.</span>
+<span class="sd">    epoch number). When resuming, `metrics.csv` is renamed to `metrics_part&lt;N&gt;.csv`</span>
+<span class="sd">    first, because the CSV logger replaces `metrics.csv` when training starts;</span>
+<span class="sd">    `read_metrics` joins the parts.</span>
 <span class="sd">    """</span>
     <span class="n">checkpoint</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">run_dir</span><span class="p">,</span> <span class="s2">"checkpoints"</span><span class="p">,</span> <span class="s2">"last.ckpt"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">checkpoint</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
@@ -656,8 +656,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.read_metrics">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_metrics</span><span class="p">(</span><span class="n">run_dir</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    The CSV training log of run_dir as one row per epoch: metrics_part0.csv, metrics_part1.csv, ...</span>
-<span class="sd">    (from earlier, interrupted runs; see prepare_resume) then metrics.csv, keeping the latest value of</span>
+<span class="sd">    The CSV training log of `run_dir` as one row per epoch: `metrics_part0.csv`, `metrics_part1.csv`, ...</span>
+<span class="sd">    (from earlier, interrupted runs; see `prepare_resume`) then `metrics.csv`, keeping the latest value of</span>
 <span class="sd">    every column for each epoch.</span>
 <span class="sd">    """</span>
     <span class="n">run_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span>
@@ -678,10 +678,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">member_group</span><span class="p">(</span><span class="n">world_size</span><span class="p">,</span> <span class="n">rank</span><span class="p">,</span> <span class="n">batch</span><span class="p">,</span> <span class="n">members</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    How the GPUs share a batch of `batch` samples x `members` rollouts each, data parallel. With at least as many</span>
-<span class="sd">    samples as GPUs every GPU takes whole samples. With more GPUs than samples, G = world_size // batch</span>
+<span class="sd">    samples as GPUs every GPU takes whole samples. With more GPUs than samples, G = `world_size` // batch</span>
 <span class="sd">    consecutive GPUs (on one node) share each sample, each rolling out members / G of its members.</span>
 
-<span class="sd">    Returns (G, members_here, replicas, replica):</span>
+<span class="sd">    Returns (G, `members_here`, replicas, replica):</span>
 <span class="sd">      G             GPUs sharing each sample (1: whole samples on every GPU)</span>
 <span class="sd">      members_here  rollouts of each sample on this GPU</span>
 <span class="sd">      replicas      sample streams (world_size // G): the sampler splits the batch into this many shares</span>
@@ -698,8 +698,8 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.gather_members">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">gather_members</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">members_here</span><span class="p">,</span> <span class="n">group</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    x (B * members_here, ...): this GPU's members of its B samples, sample by sample (as repeat_interleave lays</span>
-<span class="sd">    them out). Returns (B * members_here * G, ...): every member of those samples from the G GPUs of `group`,</span>
+<span class="sd">    x (B * `members_here`, ...): this GPU's members of its B samples, sample by sample (as `repeat_interleave` lays</span>
+<span class="sd">    them out). Returns (B * `members_here` * G, ...): every member of those samples from the G GPUs of `group`,</span>
 <span class="sd">    sample by sample, this group's first GPU's members first. group None (G = 1): x itself.</span>
 
 <span class="sd">    Gradients pass back through the gather: each GPU's members get the gradient of the loss summed over the G GPUs</span>
@@ -722,9 +722,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">EpochTimer</span><span class="p">(</span><span class="n">Callback</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Wall-clock seconds of every training epoch (validation included), kept in</span>
-<span class="sd">    run_dir/epoch_seconds.json as {epoch: seconds} and updated after each</span>
+<span class="sd">    `run_dir/epoch_seconds.json` as {epoch: seconds} and updated after each</span>
 <span class="sd">    epoch, so the training time of a stage adds up across interrupted and</span>
-<span class="sd">    resumed jobs (training_minutes).</span>
+<span class="sd">    resumed jobs (`training_minutes`).</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run_dir</span><span class="p">):</span>
@@ -753,7 +753,7 @@
 <div class="viewcode-block" id="training_minutes">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.training_minutes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">training_minutes</span><span class="p">(</span><span class="n">run_dir</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Total training wall time of run_dir in minutes (EpochTimer), or NaN if unrecorded."""</span>
+<span class="w">    </span><span class="sd">"""Total training wall time of `run_dir` in minutes (`EpochTimer`), or NaN if unrecorded."""</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">run_dir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"epoch_seconds.json"</span>
     <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="mi">60</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">)</span></div>
 
@@ -769,7 +769,7 @@
 <div class="viewcode-block" id="build_trainer">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.training.build_trainer">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_trainer</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""A Lightning Trainer configured from cfg.train (plus the rollout schedule)."""</span>
+<span class="w">    </span><span class="sd">"""A Lightning Trainer configured from `cfg.train` (plus the rollout schedule)."""</span>
     <span class="n">tr</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">train</span>
     <span class="n">use_gpu</span> <span class="o">=</span> <span class="n">cuda_is_usable</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">is_available</span><span class="p">()</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">use_gpu</span><span class="p">:</span>

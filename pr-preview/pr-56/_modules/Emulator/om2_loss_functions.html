@@ -330,8 +330,8 @@
 <span class="sd">    ocean area.</span>
 
 <span class="sd">    Each training setup chooses `method` once when it builds its list of</span>
-<span class="sd">    losses (the loss cell of the UNet notebooks, LOSS_TERMS in</span>
-<span class="sd">    src/Experiment/losses.py); rollout-context entries it does not use are</span>
+<span class="sd">    losses (the loss cell of the UNet notebooks, `LOSS_TERMS` in</span>
+<span class="sd">    `src/Experiment/losses.py`); rollout-context entries it does not use are</span>
 <span class="sd">    absorbed by `**_`. The loss weight is applied by the caller.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">"mse"</span><span class="p">:</span>
@@ -367,9 +367,9 @@
 <span class="sd">    A row runs all the way round (longitude is periodic), so its length is the</span>
 <span class="sd">    sum of the great-circle distances between neighbouring cell centres,</span>
 <span class="sd">    including the last cell to the first. On a latitude-longitude row this is</span>
-<span class="sd">    2 pi R cos(latitude). On the ACCESS-OM2 tripole grid north of ~65N it is</span>
+<span class="sd">    2 pi R `cos(latitude)`. On the ACCESS-OM2 tripole grid north of ~65N it is</span>
 <span class="sd">    not: a row there is a closed curve round the two grid poles, thousands of</span>
-<span class="sd">    km long even at the top row (where 2 pi R cos(89.8 deg) would give 160 km).</span>
+<span class="sd">    km long even at the top row (where 2 pi R `cos(89.8 deg)` would give 160 km).</span>
 <span class="sd">    geolat and geolon must be defined over land too (the grid file, not a</span>
 <span class="sd">    land-masked copy).</span>
 <span class="sd">    """</span>
@@ -392,9 +392,9 @@
 <span class="sd">    k (cycles/km), so a band is the same length scale in every row and at every</span>
 <span class="sd">    resolution (1 deg or 1/10 deg). Every row is used, the tripole rows of the</span>
 <span class="sd">    Arctic included: a grid row is periodic everywhere, and its true length</span>
-<span class="sd">    (grid_row_length_km) gives its harmonics a physical wavenumber.</span>
+<span class="sd">    (`grid_row_length_km`) gives its harmonics a physical wavenumber.</span>
 
-<span class="sd">    Returns (band, power_weight, k_band):</span>
+<span class="sd">    Returns (band, `power_weight`, `k_band`):</span>
 <span class="sd">      band          (rows * harmonics,) band number of each (row, harmonic),</span>
 <span class="sd">                    flattened row by row;</span>
 <span class="sd">      power_weight  (rows, harmonics): multiplies |rfft|^2 so that it sums to</span>
@@ -431,13 +431,13 @@
 <a class="viewcode-back" href="../../appendix/library.html#Emulator.om2_loss_functions.spectral_loss">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">spectral_loss</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">row_length_km</span><span class="p">,</span> <span class="n">n_lon</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Return the spectral loss for a grid with these row lengths and n_lon cells</span>
+<span class="sd">    Return the spectral loss for a grid with these row lengths and `n_lon` cells</span>
 <span class="sd">    per row: the mean squared difference in log10 ENERGY per physical</span>
 <span class="sd">    wavenumber band, per sample and variable.</span>
 
 <span class="sd">    Every grid row of the ocean-masked field (land = 0) is Fourier transformed</span>
 <span class="sd">    along the row, which is periodic. The power of each harmonic is summed into</span>
-<span class="sd">    log-spaced bands of physical wavenumber (zonal_wavenumber_bands), weighting</span>
+<span class="sd">    log-spaced bands of physical wavenumber (`zonal_wavenumber_bands`), weighting</span>
 <span class="sd">    rows by their length (their area share), so the band energies add up to the</span>
 <span class="sd">    area-weighted along-row variance. The loss compares log energies band by</span>
 <span class="sd">    band.</span>
@@ -458,7 +458,7 @@
 <span class="sd">    the amplitude of every individual 2-D Fourier mode: noisy, and its FFT ran</span>
 <span class="sd">    across the non-periodic north/south edges.)</span>
 
-<span class="sd">    `row_length_km`: (H,) the length of every grid row (grid_row_length_km),</span>
+<span class="sd">    `row_length_km`: (H,) the length of every grid row (`grid_row_length_km`),</span>
 <span class="sd">    which sets its physical wavenumbers. `n_lon`: cells per row.</span>
 
 <span class="sd">    The returned loss is called with the whole rollout context</span>
@@ -529,7 +529,7 @@
 <span class="sd">    Each std is (T, H, W), indexed with the sample's time indices.</span>
 
 <span class="sd">    `min_scale` is a floor (in content units x m^2, e.g. J or kg) on the</span>
-<span class="sd">    normalisation scale of the residual; see the end of loss_fn.</span>
+<span class="sd">    normalisation scale of the residual; see the end of `loss_fn`.</span>
 
 <span class="sd">    The closure is evaluated on ANOMALIES relative to the monthly spatial</span>
 <span class="sd">    climatology, in PHYSICAL units. For a window from the initial month t0 to</span>
@@ -539,7 +539,7 @@
 <span class="sd">            ~= dt * sum_xy area * ( 1/2 F'[t0] + F'[t0+1] + ... + F'[t0+n-1] + 1/2 F'[t0+n] )</span>
 
 <span class="sd">    where ' denotes the anomaly from the climatological mean for that calendar</span>
-<span class="sd">    month, C is the content and F the surface flux (times surface_flux_sign).</span>
+<span class="sd">    month, C is the content and F the surface flux (times `surface_flux_sign`).</span>
 
 <span class="sd">    Why the flux is averaged over two months (the 1/2 weights):</span>
 <span class="sd">        C and F are both MONTHLY MEANS. The difference between two consecutive</span>
@@ -584,7 +584,7 @@
 <span class="sd">    Note the contrast with `field_loss` / `spectral_loss`: those are fitting</span>
 <span class="sd">    objectives, not conservation laws, so they deliberately stay in z-score</span>
 <span class="sd">    space, where every month and every unit of ocean area is weighted roughly</span>
-<span class="sd">    equally (field_loss is area-weighted).</span>
+<span class="sd">    equally (`field_loss` is area-weighted).</span>
 <span class="sd">    """</span>
     <span class="n">name</span> <span class="o">=</span> <span class="s2">"global_closure_loss"</span> <span class="k">if</span> <span class="n">budget</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">budget</span><span class="si">}</span><span class="s2"> closure loss"</span>
 
@@ -736,8 +736,8 @@
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Global heat-budget closure: OHC (J/m^2) against the surface heat flux</span>
-<span class="sd">    (W/m^2, positive into the ocean for surface_flux_sign=+1). min_scale in J.</span>
-<span class="sd">    Reads closure_std[budget] from the rollout context; see budget_closure_loss.</span>
+<span class="sd">    (W/m^2, positive into the ocean for `surface_flux_sign`=+1). `min_scale` in J.</span>
+<span class="sd">    Reads `closure_std`[budget] from the rollout context; see `budget_closure_loss`.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">budget_closure_loss</span><span class="p">(</span>
         <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
@@ -763,8 +763,8 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Global freshwater-budget closure: freshwater content (kg/m^2, relative to</span>
 <span class="sd">    a reference salinity) against the surface freshwater flux (kg/m^2/s,</span>
-<span class="sd">    positive into the ocean for surface_flux_sign=+1). min_scale in kg.</span>
-<span class="sd">    Reads closure_std[budget] from the rollout context; see budget_closure_loss.</span>
+<span class="sd">    positive into the ocean for `surface_flux_sign`=+1). `min_scale` in kg.</span>
+<span class="sd">    Reads `closure_std`[budget] from the rollout context; see `budget_closure_loss`.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">budget_closure_loss</span><span class="p">(</span>
         <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
@@ -789,7 +789,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The original heat-only closure, kept for the older notebooks: uses the</span>
 <span class="sd">    rollout context's `ohc_std` and `forcing_std` (the heat-flux std).</span>
-<span class="sd">    New code should use heat_closure_loss / freshwater_closure_loss.</span>
+<span class="sd">    New code should use `heat_closure_loss` / `freshwater_closure_loss`.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">budget_closure_loss</span><span class="p">(</span>
         <span class="n">weight</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span>
@@ -831,41 +831,41 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Run an autoregressive rollout and average any supplied loss callables.</span>
 
-<span class="sd">    `initial_prior_states` is (B, n_prior * n_prognostic, H, W): the prior</span>
+<span class="sd">    `initial_prior_states` is (B, `n_prior` * `n_prognostic`, H, W): the prior</span>
 <span class="sd">    states stacked oldest first, each contributing `n_prognostic` channels.</span>
 <span class="sd">    After every step the oldest state is dropped and the prediction appended.</span>
 
-<span class="sd">    `target_sequence` is either (B, n_steps, H, W) for one prognostic variable</span>
-<span class="sd">    or (B, n_steps, n_prognostic, H, W).</span>
+<span class="sd">    `target_sequence` is either (B, `n_steps`, H, W) for one prognostic variable</span>
+<span class="sd">    or (B, `n_steps`, `n_prognostic`, H, W).</span>
 
-<span class="sd">    `forcing_sequence` is either (B, n_steps, H, W) for a single forcing</span>
-<span class="sd">    variable, or (B, n_steps, C, H, W) for channel-stacked forcing. Each step</span>
+<span class="sd">    `forcing_sequence` is either (B, `n_steps`, H, W) for a single forcing</span>
+<span class="sd">    variable, or (B, `n_steps`, C, H, W) for channel-stacked forcing. Each step</span>
 <span class="sd">    passes the model a (B, C, H, W) forcing tensor either way.</span>
 
 <span class="sd">    `initial_forcing` is the forcing in the initial month (the month of the</span>
-<span class="sd">    last prior state, time index target_time_indices[:, 0] - 1), shaped like a</span>
+<span class="sd">    last prior state, time index `target_time_indices`[:, 0] - 1), shaped like a</span>
 <span class="sd">    single step of `forcing_sequence`: (B, H, W) or (B, C, H, W). The model</span>
-<span class="sd">    never sees it; it is only used by global_closure_loss for the two-month</span>
+<span class="sd">    never sees it; it is only used by `global_closure_loss` for the two-month</span>
 <span class="sd">    flux average in the first rollout step.</span>
 
-<span class="sd">    `closure_std` is {budget: (content_std, flux_std)} for the closure losses</span>
-<span class="sd">    built with a budget name (heat_closure_loss, freshwater_closure_loss, ...).</span>
-<span class="sd">    `ohc_std` / `forcing_std` serve the original global_closure_loss.</span>
+<span class="sd">    `closure_std` is {budget: (`content_std`, `flux_std`)} for the closure losses</span>
+<span class="sd">    built with a budget name (`heat_closure_loss`, `freshwater_closure_loss`, ...).</span>
+<span class="sd">    `ohc_std` / `forcing_std` serve the original `global_closure_loss`.</span>
 
 <span class="sd">    `checkpoint_steps=True` recomputes each step's model activations during</span>
 <span class="sd">    the backward pass instead of keeping them (gradient checkpointing): peak</span>
-<span class="sd">    memory is about one step's activations instead of n_steps', for roughly</span>
+<span class="sd">    memory is about one step's activations instead of `n_steps`', for roughly</span>
 <span class="sd">    one extra forward pass of compute. The loss and gradients are unchanged.</span>
 <span class="sd">    `steps_in_memory` keeps the activations of the last that many steps</span>
 <span class="sd">    (no recompute for them) and checkpoints only the earlier ones: memory for</span>
-<span class="sd">    about steps_in_memory + 1 steps, with proportionally less recompute.</span>
+<span class="sd">    about `steps_in_memory` + 1 steps, with proportionally less recompute.</span>
 
 <span class="sd">    `month_seconds` (T,) gives the closure losses the true month lengths.</span>
 <span class="sd">    `constraint(pred, previous, previous_index, target_index)`, if given, is</span>
 <span class="sd">    applied to every prediction before the losses and before it is fed back</span>
-<span class="sd">    (e.g. Experiment.constraints.GlobalBudgetConstraint); it needs</span>
-<span class="sd">    target_time_indices. `n_members` is passed to the losses: with an</span>
-<span class="sd">    ensemble the batch holds n_members consecutive members per sample.</span>
+<span class="sd">    (e.g. `Experiment.constraints.GlobalBudgetConstraint`); it needs</span>
+<span class="sd">    `target_time_indices`. `n_members` is passed to the losses: with an</span>
+<span class="sd">    ensemble the batch holds `n_members` consecutive members per sample.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">losses</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"total_rollout_loss requires at least one loss function"</span><span class="p">)</span>
