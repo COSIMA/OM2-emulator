@@ -25,9 +25,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # The docs describe the emulator on the setonix branch: its API pages are built from that branch's src.
-      - name: Source from setonix
-        run: git checkout origin/setonix -- src
+      # The docs describe the emulator on the setonix branch: its API pages and example notebooks come from there.
+      - name: Source and notebooks from setonix
+        run: git checkout origin/setonix -- src notebooks
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

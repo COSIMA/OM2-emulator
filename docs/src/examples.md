@@ -4,6 +4,16 @@ Each notebook is a worked example: it explains every step in prose, shows every 
 its tests. Cells headed `IDENTICAL CODE EXISTS IN src/...` are verbatim copies of the tested package code, placed
 where they are first used; the test suite checks the package, the notebooks show it.
 
+The notebooks are rendered below as they are committed: prose and code, without outputs (running them needs a GPU,
+the data and hours of training; see [running on HPC](running_on_hpc.md)).
+
+```{toctree}
+:maxdepth: 1
+:glob:
+
+notebooks/*
+```
+
 ## Monthly emulator, deterministic
 
 `notebooks/Ocean_Emulator_UNet.ipynb`. Next month = this month + UNet(last two months, next month's coupled
