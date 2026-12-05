@@ -1,11 +1,12 @@
 name: docs
 
-# Build the documentation (docs/) on every push and pull request.
+# Build the documentation (docs/) on every pull request and every push to main.
 # Published to the gh-pages branch (GitHub Pages serves that branch):
 #   - main            -> https://cosima.github.io/OM2-emulator/
 #   - pull request N  -> https://cosima.github.io/OM2-emulator/pr-preview/pr-N/ (removed when the PR closes)
 on:
   push:
+    branches: [main]     # other branches are built by their pull request
   pull_request:
     types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
@@ -27,6 +28,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Check docstrings
+        run: python docs/check_docstrings.py src
       - name: Build
         run: |
           pip install -r docs/requirements.txt
