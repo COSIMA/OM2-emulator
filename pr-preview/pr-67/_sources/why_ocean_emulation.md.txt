@@ -5,9 +5,9 @@ often need long or many repeated runs. ACCESS-OM2 at 1° requires many supercomp
 a single model year costs roughly 1000 times more: 10× in each horizontal direction and 10× more timesteps. Most of that
 cost buys us detail that a given question does not need, and much of it is spent re-running the same model many times.
 
-An emulator, a learned surrogate model trained on the model's own output and able to faithfully reproduce its mean
-state, variability, trends and extremes, can answer a large class of questions for only a tiny fraction of the
-computational cost.
+An emulator, a learned surrogate model trained on the model's own output and able to faithfully reproduce its
+statistics, such as the mean state, variability and trends, can answer a large class of questions for only a tiny
+fraction of the computational cost.
 
 ## Reasons to reach for an ocean emulator
 
