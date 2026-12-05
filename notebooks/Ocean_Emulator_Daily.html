@@ -517,7 +517,7 @@ fitted over 1970–2000; a raw daily climatology from 31 years is too noisy), ta
 <span class="k">def</span><span class="w"> </span><span class="nf">ice_salt_flux</span><span class="p">(</span><span class="n">dvidtt</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""CICE's salt flux into the ocean (kg/m2/s, MOM's sfc_salt_flux_ice) from its daily thermodynamic ice volume</span>
 <span class="sd">    tendency dvidtt (cm/day): -RHOI S_ICE 1e-3 dvidtt. Ice growing at S_ICE takes its salt from the ocean."""</span>
-    <span class="k">return</span> <span class="o">-</span><span class="n">RHOI</span> <span class="o">*</span> <span class="n">S_ICE</span> <span class="o">*</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">dvidtt</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">DAY_SECONDS</span><span class="p">)</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">RHOI</span> <span class="o">*</span> <span class="n">S_ICE</span> <span class="o">*</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">dvidtt</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">100.0</span> <span class="o">*</span> <span class="n">DAY_SECONDS</span><span class="p">)</span>   <span class="c1"># psu -&gt; kg/kg; cm/day -&gt; m/s</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">u_to_t</span><span class="p">(</span><span class="n">field</span><span class="p">):</span>
@@ -621,7 +621,7 @@ fitted over 1970–2000; a raw daily climatology from 31 years is too noisy), ta
 <span class="k">def</span><span class="w"> </span><span class="nf">read_daily_year</span><span class="p">(</span><span class="n">year</span><span class="p">,</span> <span class="n">ocean_cells</span><span class="p">,</span> <span class="n">folder</span><span class="o">=</span><span class="n">DAILY_DIR</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    One year of daily fields at the ocean cells, each (days, N) float32:</span>
-<span class="sd">        sst (degC), sss, u_surf, v_surf, total_surface_heat_flx (W/m2), ocean_freshwater_flux (kg/m2/s),</span>
+<span class="sd">        sst (K), sss (psu), u_surf, v_surf (m/s), total_surface_heat_flx (W/m2), ocean_freshwater_flux (kg/m2/s),</span>
 <span class="sd">        aice (0..1), ice_tau_x, ice_tau_y (N/m2 into the ocean, averaged onto the t-cells)</span>
 <span class="sd">    plus "dates" (days,) datetime64.</span>
 <span class="sd">    """</span>
@@ -750,7 +750,7 @@ fitted over 1970–2000; a raw daily climatology from 31 years is too noisy), ta
         <span class="n">flux_mean</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mean</span><span class="p">)</span>
         <span class="n">flux_scale</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(((</span><span class="n">std</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">weight</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">())))</span>
 
-    <span class="n">units</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ocean_heat_content_2d"</span><span class="p">:</span> <span class="s2">"J/m2"</span><span class="p">,</span> <span class="s2">"ocean_freshwater_content_2d"</span><span class="p">:</span> <span class="s2">"kg m-2"</span><span class="p">,</span> <span class="s2">"sst"</span><span class="p">:</span> <span class="s2">"degC"</span><span class="p">,</span> <span class="s2">"sss"</span><span class="p">:</span> <span class="s2">"psu"</span><span class="p">,</span>
+    <span class="n">units</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ocean_heat_content_2d"</span><span class="p">:</span> <span class="s2">"J/m2"</span><span class="p">,</span> <span class="s2">"ocean_freshwater_content_2d"</span><span class="p">:</span> <span class="s2">"kg m-2"</span><span class="p">,</span> <span class="s2">"sst"</span><span class="p">:</span> <span class="s2">"K"</span><span class="p">,</span> <span class="s2">"sss"</span><span class="p">:</span> <span class="s2">"psu"</span><span class="p">,</span>
              <span class="s2">"u_surf"</span><span class="p">:</span> <span class="s2">"m/s"</span><span class="p">,</span> <span class="s2">"v_surf"</span><span class="p">:</span> <span class="s2">"m/s"</span><span class="p">}</span>
     <span class="n">saved</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"state_z"</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">state_z</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span>
@@ -822,7 +822,7 @@ emulator’s surface of day d:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[F = F_\text{OM2}(d{+}1) - B\big(\text{OM2's surface of } d{+}1\big) + B\big(\text{the emulator's surface}\big)
-\;\;(+\,R(\text{SSS}) \text{ for freshwater})\]</div>
+\;\;\big[+\,R(\text{SSS}) \text{ for freshwater}\big]\]</div>
 </div>
 <ul class="simple">
 <li><p><span class="math notranslate nohighlight">\(B\)</span>: ACCESS-OM2’s open-ocean bulk formulae (CICE’s <code class="docutils literal notranslate"><span class="pre">ncar_ocean_fluxes</span></code>), averaged over the day’s 8 three-hourly
@@ -859,18 +859,18 @@ match ACCESS-OM2’s monthly stress with R² 0.995 (x) and 0.986 (y).</p>
 <span class="c1"># ---------------------------------------------------------------------------------------------------------</span>
 <span class="c1"># Constants, as in cice5 drivers/auscom/ice_constants.F90 and GFDL surface_flux_mod</span>
 <span class="c1"># ---------------------------------------------------------------------------------------------------------</span>
-<span class="n">RDGAS</span><span class="p">,</span> <span class="n">RVGAS</span><span class="p">,</span> <span class="n">CP_AIR</span><span class="p">,</span> <span class="n">GRAV</span><span class="p">,</span> <span class="n">VONKAR</span> <span class="o">=</span> <span class="mf">287.04</span><span class="p">,</span> <span class="mf">461.50</span><span class="p">,</span> <span class="mf">1005.0</span><span class="p">,</span> <span class="mf">9.80616</span><span class="p">,</span> <span class="mf">0.4</span>
+<span class="n">RDGAS</span><span class="p">,</span> <span class="n">RVGAS</span><span class="p">,</span> <span class="n">CP_AIR</span><span class="p">,</span> <span class="n">GRAV</span><span class="p">,</span> <span class="n">VONKAR</span> <span class="o">=</span> <span class="mf">287.04</span><span class="p">,</span> <span class="mf">461.50</span><span class="p">,</span> <span class="mf">1005.0</span><span class="p">,</span> <span class="mf">9.80616</span><span class="p">,</span> <span class="mf">0.4</span>   <span class="c1"># J/kg/K, J/kg/K, J/kg/K, m/s2, -</span>
 <span class="n">LVAP</span> <span class="o">=</span> <span class="mf">2.501e6</span>                  <span class="c1"># latent heat of vaporisation in CICE (J/kg)</span>
 <span class="n">HLV_MOM</span> <span class="o">=</span> <span class="mf">2.500e6</span>               <span class="c1"># MOM's: MOM's evaporation (kg/m2/s) = CICE's latent heat / HLV_MOM</span>
 <span class="n">SIGMA</span> <span class="o">=</span> <span class="mf">567.0e-10</span>               <span class="c1"># Stefan-Boltzmann (W/m2/K4)</span>
-<span class="n">TFFRESH</span> <span class="o">=</span> <span class="mf">273.15</span>
+<span class="n">TFFRESH</span> <span class="o">=</span> <span class="mf">273.15</span>                <span class="c1"># K, freezing point of fresh water</span>
 <span class="n">D622</span> <span class="o">=</span> <span class="n">RDGAS</span> <span class="o">/</span> <span class="n">RVGAS</span>
 <span class="n">D378</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">D622</span>
 <span class="n">D608</span> <span class="o">=</span> <span class="n">D378</span> <span class="o">/</span> <span class="n">D622</span>
 <span class="n">KAPPA</span> <span class="o">=</span> <span class="n">RDGAS</span> <span class="o">/</span> <span class="n">CP_AIR</span>
 <span class="n">GUST</span> <span class="o">=</span> <span class="mf">1.0</span>                      <span class="c1"># m/s, added to the relative wind speed</span>
 <span class="n">Z_REF</span> <span class="o">=</span> <span class="mf">10.0</span>                    <span class="c1"># m, height of the atmospheric values</span>
-<span class="n">SALT_RESTORE_TSCALE</span> <span class="o">=</span> <span class="mf">21.28</span> <span class="o">*</span> <span class="mf">86400.0</span>   <span class="c1"># s, MOM's salt_restore_tscale in ACCESS-OM2 (days)</span>
+<span class="n">SALT_RESTORE_TSCALE</span> <span class="o">=</span> <span class="mf">21.28</span> <span class="o">*</span> <span class="mf">86400.0</span>   <span class="c1"># s: MOM's salt_restore_tscale in ACCESS-OM2, 21.28 days x 86400 s/day</span>
 <span class="n">S_REF</span> <span class="o">=</span> <span class="mf">35.0</span>                    <span class="c1"># psu, the data's reference salinity: freshwater flux = -1000 x salt flux / S_REF</span>
 
 
@@ -893,11 +893,11 @@ match ACCESS-OM2’s monthly stress with R² 0.995 (x) and 0.986 (y).</p>
 <span class="sd">    MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (ocean_sbc_nml: salt_restore_as_salt_flux,</span>
 <span class="sd">    salt_restore_tscale = 21.28 days, zero_net_salt_restore, salt_restore_under_ice, no cap on the difference),</span>
 <span class="sd">    as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / S_REF, the data's convention):</span>
-<span class="sd">        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 tau), minus its ocean (area-weighted) mean</span>
-<span class="sd">        R(SSS)          = rho_dzt(top) (SSS - S_target) / (tau S_REF),  minus its ocean mean</span>
+<span class="sd">        MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 t_restore), minus its ocean (area-weighted) mean</span>
+<span class="sd">        R(SSS)          = rho_dzt(top) (SSS - S_target) / (t_restore S_REF),  minus its ocean mean</span>
 <span class="sd">    S_target is MOM's salt_sfc_restore.nc (WOA13 monthly SSS) for the month.</span>
 <span class="sd">    Offline check (1958, ACCESS-OM2's monthly sfc_salt_flux_restore against rho_dzt (S_target - sss)): R^2 = 0.999,</span>
-<span class="sd">    tau = 21.1-21.4 days.</span>
+<span class="sd">    t_restore = 21.1-21.4 days.</span>
 
 <span class="sd">    sss, target (B, cells) psu; top_cell_mass (B, cells) kg/m2; cell_area (cells,) m2. Returns (B, cells).</span>
 <span class="sd">    """</span>
@@ -932,7 +932,7 @@ match ACCESS-OM2’s monthly stress with R² 0.995 (x) and 0.986 (y).</p>
     <span class="n">tv</span> <span class="o">=</span> <span class="n">t</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">0.608</span> <span class="o">*</span> <span class="n">q</span><span class="p">)</span>
     <span class="n">u</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="n">w_atm</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
     <span class="n">u10</span> <span class="o">=</span> <span class="n">u</span>
-    <span class="n">cd_n10</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.7</span> <span class="o">/</span> <span class="n">u10</span> <span class="o">+</span> <span class="mf">0.142</span> <span class="o">+</span> <span class="mf">0.0764</span> <span class="o">*</span> <span class="n">u10</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e3</span>
+    <span class="n">cd_n10</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.7</span> <span class="o">/</span> <span class="n">u10</span> <span class="o">+</span> <span class="mf">0.142</span> <span class="o">+</span> <span class="mf">0.0764</span> <span class="o">*</span> <span class="n">u10</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e3</span>   <span class="c1"># Large &amp; Yeager: the fits give 1e3 x the coefficients</span>
     <span class="n">cd_n10_rt</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">cd_n10</span><span class="p">)</span>
     <span class="n">ce_n10</span> <span class="o">=</span> <span class="mf">34.6</span> <span class="o">*</span> <span class="n">cd_n10_rt</span> <span class="o">/</span> <span class="mf">1e3</span>
     <span class="n">stable</span> <span class="o">=</span> <span class="p">(</span><span class="n">t</span> <span class="o">&gt;=</span> <span class="n">ts</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>                       <span class="c1"># 0.5 + sign(0.5, t - ts): sign(0) = +</span>
@@ -956,7 +956,7 @@ match ACCESS-OM2’s monthly stress with R² 0.995 (x) and 0.986 (y).</p>
                             <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="mi">1</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">x2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">x2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">8</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">atan</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)))</span>
         <span class="n">psi_h</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">is_stable</span><span class="p">,</span> <span class="o">-</span><span class="mi">5</span> <span class="o">*</span> <span class="n">zeta</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="mi">1</span> <span class="o">+</span> <span class="n">x2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
         <span class="n">u10</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">cd_n10_rt</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">Z_REF</span> <span class="o">/</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-</span> <span class="n">psi_m</span><span class="p">)</span> <span class="o">/</span> <span class="n">VONKAR</span><span class="p">)</span>
-        <span class="n">cd_n10</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.7</span> <span class="o">/</span> <span class="n">u10</span> <span class="o">+</span> <span class="mf">0.142</span> <span class="o">+</span> <span class="mf">0.0764</span> <span class="o">*</span> <span class="n">u10</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e3</span>
+        <span class="n">cd_n10</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.7</span> <span class="o">/</span> <span class="n">u10</span> <span class="o">+</span> <span class="mf">0.142</span> <span class="o">+</span> <span class="mf">0.0764</span> <span class="o">*</span> <span class="n">u10</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e3</span>   <span class="c1"># Large &amp; Yeager: the fits give 1e3 x the coefficients</span>
         <span class="n">cd_n10_rt</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">cd_n10</span><span class="p">)</span>
         <span class="n">ce_n10</span> <span class="o">=</span> <span class="mf">34.6</span> <span class="o">*</span> <span class="n">cd_n10_rt</span> <span class="o">/</span> <span class="mf">1e3</span>
         <span class="n">stable</span> <span class="o">=</span> <span class="p">(</span><span class="n">zeta</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
@@ -1232,7 +1232,7 @@ The UNet’s widths are those of the monthly network (16 physical inputs), so it
 <strong>transport</strong> <span class="math notranslate nohighlight">\(T = T_\text{clim} + L\)</span>, with its ocean mean removed:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[X(d{+}1) = X(d) + 86400\,\tfrac12\big(F(d) + F(d{+}1)\big) + T - \langle T\rangle\]</div>
+\[X(d{+}1) = X(d) + \Delta t\,\tfrac12\big[F(d) + F(d{+}1)\big] + T - \langle T\rangle, \qquad \Delta t = 86\,400\ \text{s (one day)}\]</div>
 </div>
 <ul class="simple">
 <li><p><span class="math notranslate nohighlight">\(T_\text{clim}\)</span>: the climatological transport, the seasonal column change minus the seasonal coupled flux. It
