@@ -33,7 +33,8 @@ def regrid_u_to_t(data_array, target_ds):
 def surface_freshwater_flux(pme_net, runoff, sfc_salt_flux_ice, s_ref=35.0):
     """
     Surface freshwater flux (kg m^-2 s^-1, > 0 into the ocean) consistent with
-    the freshwater content `sum_z(rho_dzt * (S_ref - S) / S_ref)`, S in g/kg.
+    the freshwater content `sum_z(rho_dzt * (S_ref - S) / S_ref)`, S in psu (taken
+    as g of salt per kg of seawater) and `S_ref` = `s_ref` = 35 psu by default.
 
     Freshwater content = mass - (salt in g) / `S_ref`, so its tendency is the
     mass flux (`pme_net` + runoff; `pme_net` already holds the restoring and the
