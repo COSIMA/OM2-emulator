@@ -51,8 +51,11 @@ LaTeX math (`$...$`, `$$...$$`) in `docs/` and in notebook Markdown cells:
 - **Differentials take an upright d**: `\mathrm{d}x`, `\mathrm{d}z`, `\mathrm{d}t`, in integrals
   (`\int \theta\,\mathrm{d}z`) and derivatives (`\frac{\mathrm{d}X}{\mathrm{d}t}`); `\partial` for partial
   derivatives.
+- **No parentheses directly inside parentheses**: the outer pair becomes square brackets,
+  `\big[q_s(\text{SST}) - q_a\big]`.
+- **One symbol, one meaning** on a page: stresses are `\boldsymbol\tau`, so a time scale is not `\tau`.
 - **Every quantity with a dimension has its unit**, in upright text: `S_\text{ref} = 35\ \text{psu}`,
-  `\tau = 21.28\ \text{days}`.
+  `t_\text{restore} = 21.28\ \text{days}`.
 
 ## Notebooks
 

@@ -25,15 +25,76 @@ own surface change over the step being predicted, which the network learned to r
 ## The bulk formulae $B$
 
 CICE's `gfdl_ocean_fluxes` → `surface_flux_1d` (`ncar_ocean_fluxes`, the Large–Yeager formulae), ported line by line
-(`coupler.open_ocean_fluxes`):
+(`coupler.open_ocean_fluxes`).
 
-- inputs: air temperature, specific humidity, wind, sea-level pressure (JRA55-do, remapped to the ocean grid with
-  ACCESS-OM2's own weights), the SST and the surface current;
-- the relative wind $\mathbf u_\text{ocean} - \mathbf u_\text{air}$ with a 1 m s⁻¹ gust;
-- two iterations of the stability-dependent transfer coefficients;
-- outputs, positive into the ocean: heat $-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)$, freshwater $-E$,
-  wind stress $-\rho_a c_d |\Delta\mathbf u|\,\Delta\mathbf u$;
-- times the open-water fraction $1 - a_\text{ice}$.
+**Inputs.** From JRA55-do, remapped to the ocean grid with ACCESS-OM2's own weights: the near-surface air
+temperature $T_a$ and specific humidity $q_a$, the wind $\mathbf u_a$ and the sea-level pressure; the formulae take
+them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the surface current $\mathbf u_o$.
+
+**Wind speed.** The air moves relative to the ocean surface with
+
+$$
+\Delta\mathbf u_{o\to a} = \mathbf u_o - \mathbf u_a,
+\qquad
+W = \sqrt{|\Delta\mathbf u_{o\to a}|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
+$$
+
+$W$, not $|\Delta\mathbf u_{o\to a}|$, is the speed in every formula below. The gust $U_\text{gust}$ (`GUST`) stands
+for the wind variability within a record that the mean wind misses: it keeps $W \geq 1$ m s⁻¹, so the turbulent
+fluxes do not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the
+direction of the stress.
+
+**Fluxes.** Upward, from the ocean:
+
+$$
+Q_\text{sens} = \rho_a\, c_p\, C_H\, W\, (\text{SST} - \theta_a),
+\qquad
+E = \rho_a\, C_E\, W\, \big[q_s(\text{SST}) - q_a\big],
+$$
+
+and the stress on the ocean
+
+$$
+\boldsymbol\tau_{a\to o} = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u_{o\to a},
+$$
+
+with $\rho_a$ the air density, $c_p = 1005$ J kg⁻¹ K⁻¹, $\theta_a$ the air's potential temperature and $q_s$ the
+saturation specific humidity at the SST. The transfer coefficients $C_D$, $C_H$, $C_E$ (dimensionless) start from
+their Large–Yeager neutral values at 10 m, functions of $W$, and are corrected for stability in two iterations.
+
+**Saturation humidity.** $q_s(\text{SST})$ comes from the saturation vapour pressure $e_s$ at the SST
+(`coupler.saturation_vapour_pressure`, GFDL's `compute_es_k`): the Goff–Gratch formula over water for
+$T \geq T_0 = 273.15$ K,
+
+$$
+\log_{10} e_w = -7.90298\left(\frac{T_b}{T} - 1\right) + 5.02808\,\log_{10}\frac{T_b}{T}
+- 1.3816\times10^{-7}\left[10^{\,11.344\,(1 - T/T_b)} - 1\right]
++ 8.1328\times10^{-3}\left[10^{\,-3.49149\,(T_b/T - 1)} - 1\right] + \log_{10} 101\,324.6,
+$$
+
+with $T$ the SST in K, $T_b = 373.15$ K and $e_w$ in Pa; its counterpart over ice ($e_i$) below $T_0 - 20$ K; and
+in between the linear blend $e_s = \big[(T_0 - T)\,e_i + (T - T_0 + 20\ \text{K})\,e_w\big] / 20\ \text{K}$. The
+ocean is never much colder than $-2$ °C, so this is the water formula, with at most a 10% share of ice near
+freezing. (MOM looks $e_s$ up in a 0.1 K table of this function; the port evaluates it.) Then
+
+$$
+q_s = \frac{\varepsilon\, e_s}{p - (1 - \varepsilon)\, e_s},
+\qquad \varepsilon = \frac{R_d}{R_v} = \frac{287.04\ \text{J kg}^{-1}\,\text{K}^{-1}}{461.50\ \text{J kg}^{-1}\,\text{K}^{-1}} \approx 0.622,
+$$
+
+with $p$ the sea-level pressure. There is no factor 0.98 for the lower vapour pressure over salt water: Large and
+Yeager include it, ACCESS-OM2's CICE path (`use_mixing_ratio = F`) does not, and the port follows ACCESS-OM2.
+
+**Outputs**, positive into the ocean:
+
+- heat: $-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)$, with $L_v = 2.501\times10^{6}$ J kg⁻¹ and the upward
+  longwave $\sigma\,\text{SST}^4$ ($\sigma = 5.67\times10^{-8}$ W m⁻² K⁻⁴);
+- freshwater: $-E\,L_v / L_\text{MOM}$, as MOM receives it ($L_\text{MOM} = 2.500\times10^{6}$ J kg⁻¹: MOM turns
+  CICE's latent heat into evaporation with its own value);
+- wind stress: $\boldsymbol\tau_{a\to o}$.
+
+Each is multiplied by the open-water fraction $1 - a_\text{ice}$ of the cell: the formulae hold over open water only.
+What passes through the ice does not depend on the ocean surface and stays in ACCESS-OM2's own flux $F_\text{OM2}$.
 
 They are evaluated on **every 3-hourly record** and averaged (monthly-mean weather gets the latent heat wrong by
 ~25 W m⁻², the formulae are that nonlinear). Offline check against MOM's daily output (2010): sensible, latent and
@@ -45,8 +106,8 @@ MOM restores the SSS towards WOA13 (`salt_sfc_restore.nc`) as a salt flux over 2
 its global mean removed (`zero_net_salt_restore`). As the freshwater flux it equals:
 
 $$
-R = \frac{\rho\,\Delta z_\text{top}\,(\text{SSS} - S_\text{target})}{\tau\,S_\text{ref}} - \langle\,\cdot\,\rangle,
-\qquad \tau = 21.28\ \text{days},\ S_\text{ref} = 35
+R = \frac{\rho\,\Delta z_\text{top}\,(\text{SSS} - S_\text{target})}{t_\text{restore}\,S_\text{ref}} - \langle\,\cdot\,\rangle,
+\qquad t_\text{restore} = 21.28\ \text{days},\ S_\text{ref} = 35\ \text{psu}
 $$
 
 with the target interpolated linearly in time between mid-months, as MOM does. Offline check (1958): R² = 0.999.
@@ -58,7 +119,8 @@ daily stress is $B$. Under the ice it is the stress ACCESS-OM2's ice put on ACCE
 the ice**: CICE's drag law (`dragio = 0.00536`, no turning angle)
 
 $$
-\boldsymbol\tau_\text{ice→ocean} = -a_\text{ice}\,\rho_w\,c_{io}\,|\mathbf u_o - \mathbf u_i|\,(\mathbf u_o - \mathbf u_i)
+\boldsymbol\tau_{i\to o} = -a_\text{ice}\,\rho_w\,c_{io}\,|\Delta\mathbf u_{o\to i}|\,\Delta\mathbf u_{o\to i},
+\qquad \Delta\mathbf u_{o\to i} = \mathbf u_o - \mathbf u_i
 $$
 
 on ACCESS-OM2's **own** daily ocean and ice velocities and concentration. Its monthly means match CICE's monthly
