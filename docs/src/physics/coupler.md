@@ -34,15 +34,15 @@ them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the 
 **Wind speed.** The air moves relative to the ocean surface with
 
 $$
-\Delta\mathbf u = \mathbf u_o - \mathbf u_a,
+\Delta\mathbf u_{o\to a} = \mathbf u_o - \mathbf u_a,
 \qquad
-W = \sqrt{|\Delta\mathbf u|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
+W = \sqrt{|\Delta\mathbf u_{o\to a}|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
 $$
 
-$W$, not $|\Delta\mathbf u|$, is the speed in every formula below. The gust $U_\text{gust}$ (`GUST`) stands for the
-wind variability within a record that the mean wind misses: it keeps $W \geq 1$ m s⁻¹, so the turbulent fluxes do
-not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the direction of
-the stress.
+$W$, not $|\Delta\mathbf u_{o\to a}|$, is the speed in every formula below. The gust $U_\text{gust}$ (`GUST`) stands
+for the wind variability within a record that the mean wind misses: it keeps $W \geq 1$ m s⁻¹, so the turbulent
+fluxes do not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the
+direction of the stress.
 
 **Fluxes.** Upward, from the ocean:
 
@@ -55,7 +55,7 @@ $$
 and the stress on the ocean
 
 $$
-\boldsymbol\tau = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u,
+\boldsymbol\tau_{a\to o} = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u_{o\to a},
 $$
 
 with $\rho_a$ the air density, $c_p = 1005$ J kg⁻¹ K⁻¹, $\theta_a$ the air's potential temperature and $q_s$ the
@@ -68,7 +68,7 @@ their Large–Yeager neutral values at 10 m, functions of $W$, and are corrected
   longwave $\sigma\,\text{SST}^4$ ($\sigma = 5.67\times10^{-8}$ W m⁻² K⁻⁴);
 - freshwater: $-E\,L_v / L_\text{MOM}$, as MOM receives it ($L_\text{MOM} = 2.500\times10^{6}$ J kg⁻¹: MOM turns
   CICE's latent heat into evaporation with its own value);
-- wind stress: $\boldsymbol\tau$;
+- wind stress: $\boldsymbol\tau_{a\to o}$;
 
 each times the open-water fraction $1 - a_\text{ice}$.
 
@@ -95,7 +95,8 @@ daily stress is $B$. Under the ice it is the stress ACCESS-OM2's ice put on ACCE
 the ice**: CICE's drag law (`dragio = 0.00536`, no turning angle)
 
 $$
-\boldsymbol\tau_\text{ice→ocean} = -a_\text{ice}\,\rho_w\,c_{io}\,|\mathbf u_o - \mathbf u_i|\,(\mathbf u_o - \mathbf u_i)
+\boldsymbol\tau_{i\to o} = -a_\text{ice}\,\rho_w\,c_{io}\,|\Delta\mathbf u_{o\to i}|\,\Delta\mathbf u_{o\to i},
+\qquad \Delta\mathbf u_{o\to i} = \mathbf u_o - \mathbf u_i
 $$
 
 on ACCESS-OM2's **own** daily ocean and ice velocities and concentration. Its monthly means match CICE's monthly
