@@ -44,6 +44,16 @@ def physical_steps(rerun, steps, ocean_cells, pool=None):
 tabs) and lists public names with no docstring; the docs workflow runs it on every pull request and fails on a
 formatting problem.
 
+## Math in the docs and notebooks
+
+LaTeX math (`$...$`, `$$...$$`) in `docs/` and in notebook Markdown cells:
+
+- **Differentials take an upright d**: `\mathrm{d}x`, `\mathrm{d}z`, `\mathrm{d}t`, in integrals
+  (`\int \theta\,\mathrm{d}z`) and derivatives (`\frac{\mathrm{d}X}{\mathrm{d}t}`); `\partial` for partial
+  derivatives.
+- **Every quantity with a dimension has its unit**, in upright text: `S_\text{ref} = 35\ \text{psu}`,
+  `\tau = 21.28\ \text{days}`.
+
 ## Notebooks
 
 - **Commit notebooks executed, with their outputs.** The docs render each example notebook as committed, without
