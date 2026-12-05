@@ -279,7 +279,7 @@
 <span class="sd">freshwater go.</span>
 
 <span class="sd">The time step is the true month length. Between the centres of months a and b</span>
-<span class="sd">the flux integral is F_a L_a / 2 + F_b L_b / 2 (L = month length): with a fixed</span>
+<span class="sd">the flux integral is `F_a` `L_a` / 2 + `F_b` `L_b` / 2 (L = month length): with a fixed</span>
 <span class="sd">30-day month the 1970-2018 ACCESS-OM2 heat budget mis-closed by about half of</span>
 <span class="sd">the OHC change, against about 5% with true month lengths.</span>
 <span class="sd">"""</span>
@@ -292,15 +292,15 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.constraints.GlobalBudgetConstraint">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">GlobalBudgetConstraint</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    forward(pred, previous, previous_index, target_index, flux_previous=None, flux_target=None)</span>
+<span class="sd">    `forward(pred, previous, previous_index, target_index, flux_previous=None, flux_target=None)`</span>
 <span class="sd">        -&gt; pred, with every enforced budget closed exactly.</span>
 
 <span class="sd">    pred, previous   : (B, P, H, W) z-scores: the predicted next state and the</span>
 <span class="sd">                       state it was predicted from</span>
-<span class="sd">    previous_index,</span>
-<span class="sd">    target_index     : (B,) time indices of those two states (their months)</span>
-<span class="sd">    flux_previous,</span>
-<span class="sd">    flux_target      : (B, C) ocean-integrated surface fluxes of those two months, one row per</span>
+<span class="sd">    `previous_index`,</span>
+<span class="sd">    `target_index`     : (B,) time indices of those two states (their months)</span>
+<span class="sd">    `flux_previous`,</span>
+<span class="sd">    `flux_target`      : (B, C) ocean-integrated surface fluxes of those two months, one row per</span>
 <span class="sd">                       sample, when the fluxes come from the coupler (each sample has</span>
 <span class="sd">                       its own, computed from its own surface). Leave out to use ACCESS-OM2's</span>
 <span class="sd">                       fluxes stored at construction (flux_global).</span>
@@ -310,7 +310,7 @@
 <span class="sd">        R = sum(area * (C_pred - C_previous)) - sign * (G_a L_a + G_b L_b) / 2</span>
 
 <span class="sd">    where G is the ocean-integrated surface flux of a month. The correction</span>
-<span class="sd">    adds k * std_target to C_pred with k = -R / sum(area * std_target): a</span>
+<span class="sd">    adds k * `std_target` to `C_pred` with k = -R / `sum(area * std_target)`: a</span>
 <span class="sd">    uniform shift of the z-score over the ocean, so it is spread where the</span>
 <span class="sd">    content varies and never divides by a small std. It is linear in pred, so</span>
 <span class="sd">    gradients pass through it.</span>
@@ -318,11 +318,11 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">budgets</span><span class="p">,</span> <span class="n">content_std</span><span class="p">,</span> <span class="n">mean_global</span><span class="p">,</span> <span class="n">flux_global</span><span class="p">,</span> <span class="n">month_seconds</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="n">mask</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        budgets      : [(name, content_channel, flux_channel, flux_sign)]</span>
-<span class="sd">        content_std  : {name: (T, H, W) std of the content, physical units}</span>
-<span class="sd">        mean_global  : (T, P) ocean integral of the climatological mean of each prognostic variable</span>
-<span class="sd">        flux_global  : (T, C) ocean integral of each forcing variable (physical)</span>
-<span class="sd">        month_seconds: (T,) month lengths in seconds</span>
+<span class="sd">        budgets      : [(name, `content_channel`, `flux_channel`, `flux_sign`)]</span>
+<span class="sd">        `content_std`  : {name: (T, H, W) std of the content, physical units}</span>
+<span class="sd">        `mean_global`  : (T, P) ocean integral of the climatological mean of each prognostic variable</span>
+<span class="sd">        `flux_global`  : (T, C) ocean integral of each forcing variable (physical)</span>
+<span class="sd">        `month_seconds`: (T,) month lengths in seconds</span>
 <span class="sd">        area, mask   : (H, W) cell area (m^2) and ocean mask</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
@@ -340,7 +340,7 @@
 <div class="viewcode-block" id="GlobalBudgetConstraint.residual">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.constraints.GlobalBudgetConstraint.residual">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">residual</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pred</span><span class="p">,</span> <span class="n">previous</span><span class="p">,</span> <span class="n">previous_index</span><span class="p">,</span> <span class="n">target_index</span><span class="p">,</span> <span class="n">budget</span><span class="p">,</span> <span class="n">flux_previous</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">flux_target</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""(B,) budget residual R (content units x m^2) of one budget, and sum(area * std_target)."""</span>
+<span class="w">        </span><span class="sd">"""(B,) budget residual R (content units x m^2) of one budget, and `sum(area * std_target)`."""</span>
         <span class="n">name</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">sign</span> <span class="o">=</span> <span class="n">budget</span>
         <span class="k">if</span> <span class="n">flux_previous</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>   <span class="c1"># ACCESS-OM2's fluxes of those months</span>
             <span class="n">flux_previous</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">flux_global</span><span class="p">[</span><span class="n">previous_index</span><span class="p">]</span>
@@ -372,7 +372,7 @@
 <div class="viewcode-block" id="enforced_budgets">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.constraints.enforced_budgets">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">enforced_budgets</span><span class="p">(</span><span class="n">cfg</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""{budget: ClosureConfig} enforced exactly: enforce=True, content predicted, flux in the forcing."""</span>
+<span class="w">    </span><span class="sd">"""{budget: `ClosureConfig`} enforced exactly: enforce=True, content predicted, flux in the forcing."""</span>
     <span class="n">d</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">data</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="n">name</span><span class="p">:</span> <span class="n">c</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cfg</span><span class="o">.</span><span class="n">loss</span><span class="o">.</span><span class="n">closures</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
@@ -384,7 +384,7 @@
 <div class="viewcode-block" id="build_constraint">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.constraints.build_constraint">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_constraint</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The GlobalBudgetConstraint for cfg's enforced budgets, or None if there are none."""</span>
+<span class="w">    </span><span class="sd">"""The `GlobalBudgetConstraint` for cfg's enforced budgets, or None if there are none."""</span>
     <span class="n">budgets</span> <span class="o">=</span> <span class="n">enforced_budgets</span><span class="p">(</span><span class="n">cfg</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">budgets</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
@@ -403,7 +403,7 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.constraints.GridScaleDissipation">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">GridScaleDissipation</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    forward(pred) -&gt; pred + strength * L(pred): one explicit Laplacian diffusion step on the predicted state</span>
+<span class="sd">    `forward(pred)` -&gt; pred + strength * L(pred): one explicit Laplacian diffusion step on the predicted state</span>
 <span class="sd">    (z-scores), applied every month of a free-running rollout before the budget constraint.</span>
 
 <span class="sd">    pred : (B, P, H, W) z-scores; mask : (H, W) ocean mask, 1 = ocean</span>

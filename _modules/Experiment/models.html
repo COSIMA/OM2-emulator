@@ -271,10 +271,10 @@
 <span></span><span class="sd">"""</span>
 <span class="sd">Model construction.</span>
 
-<span class="sd">``build_model(cfg, data)`` returns a ``ForwardEmulator``: a one-step</span>
+<span class="sd">`build_model(cfg, data)` returns a `ForwardEmulator`: a one-step</span>
 <span class="sd">autoregressive predictor that maps the prior prognostic states plus the current</span>
 <span class="sd">forcing to the next prognostic state. The architecture of its tendency</span>
-<span class="sd">network is chosen by name in ``cfg.model.arch``.</span>
+<span class="sd">network is chosen by name in `cfg.model.arch`.</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
@@ -309,9 +309,9 @@
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.models.ForwardEmulator">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ForwardEmulator</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    One-step forward emulator: next state = most recent state + tendency_network(inputs).</span>
+<span class="sd">    One-step forward emulator: next state = most recent state + `tendency_network(inputs)`.</span>
 
-<span class="sd">    forward(prior, forcing, mask) -&gt; (B, P, H, W) the next state, in float32 (so the losses stay in full</span>
+<span class="sd">    `forward(prior, forcing, mask)` -&gt; (B, P, H, W) the next state, in float32 (so the losses stay in full</span>
 <span class="sd">    precision when training with 16-bit mixed precision)</span>
 <span class="sd">        prior   : (B, n_prior * P, H, W) prior states stacked oldest first</span>
 <span class="sd">        forcing : (B, C, H, W) forcing of the month being predicted</span>
@@ -321,7 +321,7 @@
 <span class="sd">    recent state, so persisting the current anomaly costs it nothing and it only has to learn the</span>
 <span class="sd">    tendency. Land values are ignored: the losses and the evaluation mask them out.</span>
 
-<span class="sd">    noise_channels &gt; 0 (the CRPS ensemble): the network also gets that many channels of fresh N(0, 1)</span>
+<span class="sd">    `noise_channels` &gt; 0 (the CRPS ensemble): the network also gets that many channels of fresh N(0, 1)</span>
 <span class="sd">    noise at every call, after the forcing, so every call samples a different next state. With 0 no</span>
 <span class="sd">    noise channel is added.</span>
 <span class="sd">    """</span>
@@ -351,7 +351,7 @@
 <div class="viewcode-block" id="build_model">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.models.build_model">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_model</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Build the ForwardEmulator described by cfg.model for the variables in data."""</span>
+<span class="w">    </span><span class="sd">"""Build the `ForwardEmulator` described by `cfg.model` for the variables in data."""</span>
     <span class="c1"># Seed everything first so the initial weights (and later the shuffling of</span>
     <span class="c1"># the training data) are reproducible for a given cfg.train.seed.</span>
     <span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">train</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
