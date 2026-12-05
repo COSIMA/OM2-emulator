@@ -32,7 +32,7 @@ docs/               this site
 
 The [API page](appendix/library.md) is built from the docstrings in `src/`. Every public module, class, function and
 method has one, in plain text: paragraphs are shown as prose, lines indented further (aligned tables, formulas) as
-written, and `name` in single backticks as inline code. Lines are at most 120 characters. The full conventions, with
+written, and code in single backticks (`name`, `u(i, j)`) as inline code. Lines are at most 120 characters. The full conventions, with
 an example, are in [`AGENTS.md`](https://github.com/COSIMA/OM2-emulator/blob/main/AGENTS.md); the docs workflow
 checks the formatting with `python docs/check_docstrings.py src`.
 
