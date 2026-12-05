@@ -62,15 +62,39 @@ with $\rho_a$ the air density, $c_p = 1005$ J kg⁻¹ K⁻¹, $\theta_a$ the air
 saturation specific humidity at the SST. The transfer coefficients $C_D$, $C_H$, $C_E$ (dimensionless) start from
 their Large–Yeager neutral values at 10 m, functions of $W$, and are corrected for stability in two iterations.
 
+**Saturation humidity.** $q_s(\text{SST})$ comes from the saturation vapour pressure $e_s$ at the SST
+(`coupler.saturation_vapour_pressure`, GFDL's `compute_es_k`): the Goff–Gratch formula over water for
+$T \geq T_0 = 273.15$ K,
+
+$$
+\log_{10} e_w = -7.90298\left(\frac{T_b}{T} - 1\right) + 5.02808\,\log_{10}\frac{T_b}{T}
+- 1.3816\times10^{-7}\left[10^{\,11.344\,(1 - T/T_b)} - 1\right]
++ 8.1328\times10^{-3}\left[10^{\,-3.49149\,(T_b/T - 1)} - 1\right] + \log_{10} 101\,324.6,
+$$
+
+with $T$ the SST in K, $T_b = 373.15$ K and $e_w$ in Pa; its counterpart over ice ($e_i$) below $T_0 - 20$ K; and
+in between the linear blend $e_s = \big[(T_0 - T)\,e_i + (T - T_0 + 20\ \text{K})\,e_w\big] / 20\ \text{K}$. The
+ocean is never much colder than $-2$ °C, so this is the water formula, with at most a 10% share of ice near
+freezing. (MOM looks $e_s$ up in a 0.1 K table of this function; the port evaluates it.) Then
+
+$$
+q_s = \frac{\varepsilon\, e_s}{p - (1 - \varepsilon)\, e_s},
+\qquad \varepsilon = \frac{R_d}{R_v} = \frac{287.04\ \text{J kg}^{-1}\,\text{K}^{-1}}{461.50\ \text{J kg}^{-1}\,\text{K}^{-1}} \approx 0.622,
+$$
+
+with $p$ the sea-level pressure. There is no factor 0.98 for the lower vapour pressure over salt water: Large and
+Yeager include it, ACCESS-OM2's CICE path (`use_mixing_ratio = F`) does not, and the port follows ACCESS-OM2.
+
 **Outputs**, positive into the ocean:
 
 - heat: $-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)$, with $L_v = 2.501\times10^{6}$ J kg⁻¹ and the upward
   longwave $\sigma\,\text{SST}^4$ ($\sigma = 5.67\times10^{-8}$ W m⁻² K⁻⁴);
 - freshwater: $-E\,L_v / L_\text{MOM}$, as MOM receives it ($L_\text{MOM} = 2.500\times10^{6}$ J kg⁻¹: MOM turns
   CICE's latent heat into evaporation with its own value);
-- wind stress: $\boldsymbol\tau_{a\to o}$;
+- wind stress: $\boldsymbol\tau_{a\to o}$.
 
-each times the open-water fraction $1 - a_\text{ice}$.
+Each is multiplied by the open-water fraction $1 - a_\text{ice}$ of the cell: the formulae hold over open water only.
+What passes through the ice does not depend on the ocean surface and stays in ACCESS-OM2's own flux $F_\text{OM2}$.
 
 They are evaluated on **every 3-hourly record** and averaged (monthly-mean weather gets the latent heat wrong by
 ~25 W m⁻², the formulae are that nonlinear). Offline check against MOM's daily output (2010): sensible, latent and
