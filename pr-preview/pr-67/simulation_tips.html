@@ -287,21 +287,22 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="simulation-tips">
 <h1>Simulation tips<a class="headerlink" href="#simulation-tips" title="Link to this heading">¶</a></h1>
-<p>Lessons that cost a run to learn.</p>
-<section id="data-and-storage">
-<h2>Data and storage<a class="headerlink" href="#data-and-storage" title="Link to this heading">¶</a></h2>
+<p>Lessons that cost a run to learn. Most hold on any machine; the ones that depend on the machine are at the end, under
+<a class="reference internal" href="#setonix-pawsey">Setonix</a> and <a class="reference internal" href="#gadi-nci">Gadi</a>. See also <a class="reference internal" href="running_on_hpc.html"><span class="std std-doc">running on HPC</span></a>.</p>
+<section id="on-any-machine">
+<h2>On any machine<a class="headerlink" href="#on-any-machine" title="Link to this heading">¶</a></h2>
+<section id="data">
+<h3>Data<a class="headerlink" href="#data" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Keep data on non-purgeable storage.</strong> <code class="docutils literal notranslate"><span class="pre">/scratch</span></code> on Setonix is purged after 21 days untouched; caches there are
-backed up to Acacia and restored by the job script. Anything that cannot be rebuilt cheaply belongs on
-<code class="docutils literal notranslate"><span class="pre">/software</span></code> or in Acacia.</p></li>
-<li><p><strong>Read caches from the node’s NVMe, not from Lustre.</strong> Memory-mapped from <code class="docutils literal notranslate"><span class="pre">/scratch</span></code>, eight processes faulting in
-random days ran at ~100 MB/s and a daily epoch did not finish in 25 minutes; from <code class="docutils literal notranslate"><span class="pre">/tmp</span></code> it takes about a minute.</p></li>
 <li><p><strong>The monthly file’s time axis starts in 1958-01</strong>; the emulators start in 1970 (offset 144 months).</p></li>
 <li><p><strong>SST is in K</strong> in both the monthly and daily data, whatever the <code class="docutils literal notranslate"><span class="pre">units</span></code> attribute says.</p></li>
+<li><p><strong>Keep data on storage that is not purged</strong>, with a backup of anything expensive to rebuild (the caches take hours).</p></li>
+<li><p><strong>Read caches from the node’s own disk, not from the shared parallel file system</strong>, when several processes read
+them at random (see <a class="reference internal" href="#setonix-pawsey">Setonix</a> for the numbers).</p></li>
 </ul>
 </section>
 <section id="normalisation">
-<h2>Normalisation<a class="headerlink" href="#normalisation" title="Link to this heading">¶</a></h2>
+<h3>Normalisation<a class="headerlink" href="#normalisation" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Watch the largest |z| of ACCESS-OM2’s own data.</strong> A std that collapses somewhere (under sea ice) turns ordinary
 anomalies into hundreds of stds, which then dominate the loss. Check the max and the 99.99th percentile of the
@@ -310,7 +311,7 @@ training data’s |z| per variable before training.</p></li>
 </ul>
 </section>
 <section id="training">
-<h2>Training<a class="headerlink" href="#training" title="Link to this heading">¶</a></h2>
+<h3>Training<a class="headerlink" href="#training" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Start daily networks from persistence</strong> and lengthen rollouts gradually: an untrained network diverges within
 a month of daily steps.</p></li>
@@ -330,7 +331,7 @@ default 8 it silently falls back to uncompiled code.</p></li>
 </ul>
 </section>
 <section id="coupling">
-<h2>Coupling<a class="headerlink" href="#coupling" title="Link to this heading">¶</a></h2>
+<h3>Coupling<a class="headerlink" href="#coupling" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>No truth in the forcing.</strong> Anything in the forcing that depends on ACCESS-OM2’s surface of the step being
 predicted is a leak the network will exploit (it did, twice: the lagged flux remainder and the restoring
@@ -341,13 +342,39 @@ would no longer replace MOM in place.</p></li>
 </ul>
 </section>
 <section id="data-parallel-jobs">
-<h2>Data-parallel jobs<a class="headerlink" href="#data-parallel-jobs" title="Link to this heading">¶</a></h2>
+<h3>Data-parallel jobs<a class="headerlink" href="#data-parallel-jobs" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Make every stop collective.</strong> A check that raises on one GPU only (a NaN loss) leaves the other copies waiting
 at the next gradient exchange until the job’s walltime; the job script cannot see it, because only copy 0’s exit
 status counts. The daily notebook sums the non-finite flag over all GPUs before raising.</p></li>
-<li><p><strong>Profile a running job with <code class="docutils literal notranslate"><span class="pre">py-spy</span> <span class="pre">dump</span> <span class="pre">--pid</span> <span class="pre">&lt;kernel</span> <span class="pre">pid&gt;</span></code></strong> (installed in the Setonix venv), through
-<code class="docutils literal notranslate"><span class="pre">srun</span> <span class="pre">--jobid=&lt;job&gt;</span> <span class="pre">--overlap</span></code>: seven copies stuck in the same optimizer step and one missing is a stopped copy.</p></li>
+<li><p><strong>Profile a running job with <code class="docutils literal notranslate"><span class="pre">py-spy</span> <span class="pre">dump</span> <span class="pre">--pid</span> <span class="pre">&lt;kernel</span> <span class="pre">pid&gt;</span></code></strong>: seven copies stuck in the same optimizer step and
+one missing is a stopped copy.</p></li>
+</ul>
+</section>
+</section>
+<section id="setonix-pawsey">
+<h2>Setonix (Pawsey)<a class="headerlink" href="#setonix-pawsey" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">/scratch</span></code> is purged after 21 days untouched.</strong> The caches there are backed up to Acacia and restored by the job
+script; anything that cannot be rebuilt cheaply belongs on <code class="docutils literal notranslate"><span class="pre">/software</span></code> or in Acacia.</p></li>
+<li><p><strong>Copy the caches to the node’s NVMe (<code class="docutils literal notranslate"><span class="pre">/tmp</span></code>).</strong> Memory-mapped from <code class="docutils literal notranslate"><span class="pre">/scratch</span></code> (Lustre), eight processes faulting in
+random days ran at ~100 MB/s and a daily epoch did not finish in 25 minutes; from <code class="docutils literal notranslate"><span class="pre">/tmp</span></code> it takes about a minute.
+<code class="docutils literal notranslate"><span class="pre">jobs/run_notebook.slurm</span></code> does the copy.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">py-spy</span></code> is installed in the project venv</strong>; reach a running job’s node with <code class="docutils literal notranslate"><span class="pre">srun</span> <span class="pre">--jobid=&lt;job&gt;</span> <span class="pre">--overlap</span></code>.</p></li>
+</ul>
+</section>
+<section id="gadi-nci">
+<h2>Gadi (NCI)<a class="headerlink" href="#gadi-nci" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">/scratch</span></code> purges files not read for 100 days</strong>: keep the data on <code class="docutils literal notranslate"><span class="pre">/g/data</span></code> (the copies are under
+<code class="docutils literal notranslate"><span class="pre">/g/data/nm47/txs156/OM2-emulator/data/</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">module</span> <span class="pre">purge</span></code> before loading <code class="docutils literal notranslate"><span class="pre">pet</span></code></strong>: the modules <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code> loads (conda/analysis3, cuda, openmpi) clash with it.</p></li>
+<li><p><strong>The Settings cells point at Setonix</strong>: set the data paths to the Gadi copies (see
+<a class="reference internal" href="running_on_hpc.html"><span class="std std-doc">running on HPC</span></a>).</p></li>
+<li><p><strong>On <code class="docutils literal notranslate"><span class="pre">gpuvolta</span></code> (V100, 32 GB) lower the daily notebook’s batches</strong> (<code class="docutils literal notranslate"><span class="pre">STAGE1_BATCH</span></code>, <code class="docutils literal notranslate"><span class="pre">STAGE2_BATCH</span></code>); this changes the
+training, so expect different results from a Setonix run.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">jobs/run_notebook.pbs</span></code> reads the caches straight from <code class="docutils literal notranslate"><span class="pre">/g/data</span></code>.</strong> It requests 100 GB of job-local disk
+(<code class="docutils literal notranslate"><span class="pre">$PBS_JOBFS</span></code>), but does not copy the caches there as the Setonix job does.</p></li>
 </ul>
 </section>
 </section>
@@ -408,11 +435,16 @@ status counts. The daily notebook sums the non-finite flag over all GPUs before 
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Simulation tips</a><ul>
-<li><a class="reference internal" href="#data-and-storage">Data and storage</a></li>
+<li><a class="reference internal" href="#on-any-machine">On any machine</a><ul>
+<li><a class="reference internal" href="#data">Data</a></li>
 <li><a class="reference internal" href="#normalisation">Normalisation</a></li>
 <li><a class="reference internal" href="#training">Training</a></li>
 <li><a class="reference internal" href="#coupling">Coupling</a></li>
 <li><a class="reference internal" href="#data-parallel-jobs">Data-parallel jobs</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#setonix-pawsey">Setonix (Pawsey)</a></li>
+<li><a class="reference internal" href="#gadi-nci">Gadi (NCI)</a></li>
 </ul>
 </li>
 </ul>
