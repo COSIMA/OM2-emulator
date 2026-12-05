@@ -51,7 +51,7 @@ def _docstring_as_written(app, what, name, obj, options, lines):
         lines[:] = ["::", ""] + ["    " + line for line in lines] + [""]
 
 
-# As Oceananigans' checkdocs: every module of src/ must be on an API page (an automodule directive), and every
+# Every module of src/ must be on an API page (an automodule directive), and every
 # automodule must name a module that exists. A miss is a warning, which -W (docs/Makefile) makes the build fail on.
 def _check_modules(app):
     log = logging.getLogger(__name__)
