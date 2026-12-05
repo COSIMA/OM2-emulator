@@ -49,7 +49,7 @@ direction of the stress.
 $$
 Q_\text{sens} = \rho_a\, c_p\, C_H\, W\, (\text{SST} - \theta_a),
 \qquad
-E = \rho_a\, C_E\, W\, \big(q_s(\text{SST}) - q_a\big),
+E = \rho_a\, C_E\, W\, \big[q_s(\text{SST}) - q_a\big],
 $$
 
 and the stress on the ocean
