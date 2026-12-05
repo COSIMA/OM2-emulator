@@ -294,10 +294,10 @@
 \mathbf x_{t+1} = \mathbf x_t + \text{UNet}\big(\mathbf x_{t-1}, \mathbf x_t, \mathbf f_{t+1}, \boldsymbol\epsilon\big)
 \]</div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">ForwardEmulator</span></code> wraps the UNet so that it predicts the <strong>change</strong>: persisting the current anomaly costs it nothing
-and it only learns the tendency. The monthly network’s inputs are two states × 6 variables + 4 coupled forcings =
-16 channels, plus 4 channels of fresh <span class="math notranslate nohighlight">\(\mathcal N(0,1)\)</span> noise <span class="math notranslate nohighlight">\(\boldsymbol\epsilon\)</span> in the ensemble, so every call
-samples a different next state.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ForwardEmulator</span></code> wraps the UNet <span class="bibtex-citation" id="id1">(<a class="reference internal" href="../appendix/references.html#id9" title="Olaf Ronneberger, Philipp Fischer, and Thomas Brox. U-Net: convolutional networks for biomedical image segmentation. In Medical Image Computing and Computer-Assisted Intervention – MICCAI 2015, volume 9351 of Lecture Notes in Computer Science, 234–241. Springer, 2015. doi:10.1007/978-3-319-24574-4_28.">Ronneberger <em>et al.</em>, 2015</a>)</span> so that it predicts the <strong>change</strong>: persisting the current
+anomaly costs it nothing and it only learns the tendency. The monthly network’s inputs are two states × 6 variables + 4
+coupled forcings = 16 channels, plus 4 channels of fresh <span class="math notranslate nohighlight">\(\mathcal N(0,1)\)</span> noise <span class="math notranslate nohighlight">\(\boldsymbol\epsilon\)</span> in the ensemble,
+so every call samples a different next state.</p>
 <p><strong>Memory of the daily network.</strong> It sees the same two months, compactly: the means of the two 30-day blocks before
 the latest two days, then those two days (<code class="docutils literal notranslate"><span class="pre">daily.network_prior</span></code>; 4 states, 28 input channels with the forcing). Its
 widths follow the monthly network’s 16 physical inputs, so it is the same size. The block means carry no gradient.</p>
@@ -308,7 +308,7 @@ widths follow the monthly network’s 16 physical inputs, so it is the same size
 with fewer weights), and a decoder with skip connections from both encoder levels; ~1.6 million parameters at width
 multiplier 4. Design choices that mattered:</p>
 <ul class="simple">
-<li><p><strong>Partial convolutions</strong> (Liu et al. 2018): each convolution sees only the ocean cells in its window and is
+<li><p><strong>Partial convolutions</strong> <span class="bibtex-citation" id="id2">(<a class="reference internal" href="../appendix/references.html#id8" title="Guilin Liu, Fitsum A. Reda, Kevin J. Shih, Ting-Chun Wang, Andrew Tao, and Bryan Catanzaro. Image inpainting for irregular holes using partial convolutions. In Computer Vision – ECCV 2018, volume 11215 of Lecture Notes in Computer Science, 89–105. Springer, 2018. doi:10.1007/978-3-030-01252-6_6.">Liu <em>et al.</em>, 2018</a>)</span>: each convolution sees only the ocean cells in its window and is
 rescaled by (window size)/(ocean cells in it), so coasts are not damped.</p></li>
 <li><p><strong>Grid-aware padding</strong>: longitude wraps around (with non-periodic padding the seam acted as a coastline and held
 98% of the fastest-growing perturbation), and the northern edge follows the <strong>tripole fold</strong> (row <span class="math notranslate nohighlight">\(j\)</span>, column <span class="math notranslate nohighlight">\(i\)</span>

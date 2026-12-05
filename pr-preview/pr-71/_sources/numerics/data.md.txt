@@ -10,9 +10,9 @@
   contents have no daily data (no ACCESS-OM2 run saves sub-monthly 3-D temperature and salinity); the daily
   emulator interpolates the monthly means between mid-months for its starting states and scores its columns only
   through their monthly means.
-- **Coupler inputs**: JRA55-do v1.4 3-hourly air temperature, humidity, wind and pressure, remapped to the ocean
-  grid with ACCESS-OM2's weights, stored in half precision for every month (~170 MB a month, 102 GB in all);
-  MOM's salinity restoring target (WOA13) and top-cell mass.
+- **Coupler inputs**: JRA55-do v1.4 {cite:p}`Tsujino2018` 3-hourly air temperature, humidity, wind and pressure,
+  remapped to the ocean grid with ACCESS-OM2's weights, stored in half precision for every month (~170 MB a month,
+  102 GB in all); MOM's salinity restoring target (WOA13) and top-cell mass.
 
 ## z-scores
 

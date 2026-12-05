@@ -309,8 +309,8 @@ own surface change over the step being predicted, which the network learned to r
 </section>
 <section id="the-bulk-formulae-b">
 <h2>The bulk formulae <span class="math notranslate nohighlight">\(B\)</span><a class="headerlink" href="#the-bulk-formulae-b" title="Link to this heading">¶</a></h2>
-<p>CICE’s <code class="docutils literal notranslate"><span class="pre">gfdl_ocean_fluxes</span></code> → <code class="docutils literal notranslate"><span class="pre">surface_flux_1d</span></code> (<code class="docutils literal notranslate"><span class="pre">ncar_ocean_fluxes</span></code>, the Large–Yeager formulae), ported line by line
-(<code class="docutils literal notranslate"><span class="pre">coupler.open_ocean_fluxes</span></code>).</p>
+<p>CICE’s <code class="docutils literal notranslate"><span class="pre">gfdl_ocean_fluxes</span></code> → <code class="docutils literal notranslate"><span class="pre">surface_flux_1d</span></code> (<code class="docutils literal notranslate"><span class="pre">ncar_ocean_fluxes</span></code>), the formulae of <span class="bibtex-citation" id="id1">Large and Yeager (<a class="reference internal" href="../appendix/references.html#id7" title="W. G. Large and S. G. Yeager. The global climatology of an interannually varying air–sea flux data set. Climate Dynamics, 33:341–364, 2009. doi:10.1007/s00382-008-0441-3.">2009</a>)</span>, ported
+line by line (<code class="docutils literal notranslate"><span class="pre">coupler.open_ocean_fluxes</span></code>).</p>
 <p><strong>Inputs.</strong> From JRA55-do, remapped to the ocean grid with ACCESS-OM2’s own weights: the near-surface air
 temperature <span class="math notranslate nohighlight">\(T_a\)</span> and specific humidity <span class="math notranslate nohighlight">\(q_a\)</span>, the wind <span class="math notranslate nohighlight">\(\mathbf u_a\)</span> and the sea-level pressure; the formulae take
 them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the surface current <span class="math notranslate nohighlight">\(\mathbf u_o\)</span>.</p>
@@ -347,8 +347,8 @@ E = \rho_a\, C_E\, W\, \big[q_s(\text{SST}) - q_a\big],
 saturation specific humidity at the SST. The transfer coefficients <span class="math notranslate nohighlight">\(C_D\)</span>, <span class="math notranslate nohighlight">\(C_H\)</span>, <span class="math notranslate nohighlight">\(C_E\)</span> (dimensionless) start from
 their Large–Yeager neutral values at 10 m, functions of <span class="math notranslate nohighlight">\(W\)</span>, and are corrected for stability in two iterations.</p>
 <p><strong>Saturation humidity.</strong> <span class="math notranslate nohighlight">\(q_s(\text{SST})\)</span> comes from the saturation vapour pressure <span class="math notranslate nohighlight">\(e_s\)</span> at the SST
-(<code class="docutils literal notranslate"><span class="pre">coupler.saturation_vapour_pressure</span></code>, GFDL’s <code class="docutils literal notranslate"><span class="pre">compute_es_k</span></code>): the Goff–Gratch formula over water for
-<span class="math notranslate nohighlight">\(T \geq T_0 = 273.15\)</span> K,</p>
+(<code class="docutils literal notranslate"><span class="pre">coupler.saturation_vapour_pressure</span></code>, GFDL’s <code class="docutils literal notranslate"><span class="pre">compute_es_k</span></code>): the Goff–Gratch formula <span class="bibtex-citation" id="id2">(<a class="reference internal" href="../appendix/references.html#id4" title="J. A. Goff and S. Gratch. Low-pressure properties of water from −160 to 212 °F. Transactions of the American Society of Heating and Ventilating Engineers, 52:95–122, 1946.">Goff and Gratch, 1946</a>)</span> over
+water for <span class="math notranslate nohighlight">\(T \geq T_0 = 273.15\)</span> K,</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
