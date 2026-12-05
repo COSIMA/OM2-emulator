@@ -1,10 +1,10 @@
 """
 Model construction.
 
-``build_model(cfg, data)`` returns a ``ForwardEmulator``: a one-step
+`build_model(cfg, data)` returns a `ForwardEmulator`: a one-step
 autoregressive predictor that maps the prior prognostic states plus the current
 forcing to the next prognostic state. The architecture of its tendency
-network is chosen by name in ``cfg.model.arch``.
+network is chosen by name in `cfg.model.arch`.
 """
 
 import random

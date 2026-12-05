@@ -30,8 +30,8 @@ in that step. Averaged fields are stamped at the step's centre, snapshots at its
 by those stamps (RerunYear), not by their position, so it does not matter how they are grouped into files.
 
 The data arrives a model year at a time (watch_and_pull), each year is turned into one memory-mappable file of
-physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen (fit_
-normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).
+physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen
+(fit_normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).
 
 Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as daily.py.
 """
@@ -461,8 +461,8 @@ def ingest_year(year, grid, out_dir=NATIVE_CACHE, device="cuda", chunk=16 * 8):
 
 
 def restoring_salt_flux(sss, target, top_cell_mass, cell_area):
-    """MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x coupler.salinity_
-    restoring (which gives it as the equivalent freshwater flux)."""
+    """MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x
+    coupler.salinity_restoring (which gives it as the equivalent freshwater flux)."""
     return -S_REF * salinity_restoring(sss, target, top_cell_mass, cell_area)
 
 
@@ -503,7 +503,8 @@ def fit_normalisation(grid, years=range(FIT_YEARS[0], FIT_YEARS[1] + 1), cache=N
     Least-squares fits, per cell, of the mean and then the variance of the anomalies, on basis() (N_BASIS functions:
     the seasonal cycle, and the diurnal cycle modulated by the season), of the state and of the coupled fluxes, over
     `years`, on the CPU: one worker process per year reads and sums its year (reading /scratch is what takes the time:
-    one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved to cache/normalisation.pt:
+    one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved
+    to cache/normalisation.pt:
         state_mean, state_var   (N_BASIS, 6, N)  coefficients;  flux_mean (N_BASIS, 5, N)
         state_std_floor (6, N)  the std is never below it: the columns' std is constant (their annual rms), the
                                 surface's floored at SURFACE_STD_FLOOR x its annual rms (as daily.py)
@@ -649,9 +650,9 @@ MOUTH_FLUX = 1000.0      # W/m2: a fitted daily-mean heat flux beyond this, at a
 
 
 def river_mouths(coupler):
-    """(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms) passes MOUTH_FLUX at any time of
-    FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their ocean neighbours (the 8 around them:
-    the runoff lands in a neighbouring cell some years). Longitude periodic."""
+    """(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms)
+    passes MOUTH_FLUX at any time of FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their
+    ocean neighbours (the 8 around them: the runoff lands in a neighbouring cell some years). Longitude periodic."""
     steps = torch.arange(year_start_step(FIRST_YEAR), year_start_step(1981), 10 * STEPS_PER_DAY, device=coupler.mask.device)
     daily = basis(steps).to(coupler.normalisation.flux_mean)[:, :7]                 # the mean and 3 annual harmonics
     heat = torch.einsum("sb,bn->sn", daily, coupler.normalisation.flux_mean[:7, 0])

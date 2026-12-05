@@ -7,23 +7,25 @@ the rollout's own state every step, and scored on DAILY means against ACCESS-OM2
 the coupler leakage is a property of the step, which stays at 1.5 h; sub-daily errors are accepted).
 
     Stage A, the pool (no gradients). Each GPU runs RUNS_PER_GPU free runs from ACCESS-OM2's state at random training
-        days, for the current maximum age (STAGES, see below), and keeps every day's mean state (the network's 60-day memory)
-        and, every POOL_STRIDE_DAYS, the state of its last two steps: a start. With 16 GPUs that is 128 runs covering
-        the date x age plane. The pool lives in GPU memory (~14 GB at 4 years) and is rebuilt every POOL_EVERY epochs
-        with the current weights, so its states are never more than POOL_EVERY epochs out of date.
+        days, for the current maximum age (STAGES, see below), and keeps every day's mean state (the network's
+        60-day memory) and, every POOL_STRIDE_DAYS, the state of its last two steps: a start. With 16 GPUs that is
+        128 runs covering the date x age plane. The pool lives in GPU memory (~14 GB at 4 years) and is rebuilt every
+        POOL_EVERY epochs with the current weights, so its states are never more than POOL_EVERY epochs out of date.
         Training steps through STAGES (window length, gradient days, the pool's maximum age; age 0 = ACCESS-OM2's
-        own state only) when the network is ready, not on a timetable: once validation has improved in the stage and then stopped (no gain of PLATEAU for PATIENCE epochs) and none of the
-        current pool's runs went astray. If more than ASTRAY_FALLBACK of a new pool's runs go astray, it steps back.
+        own state only) when the network is ready, not on a timetable: once validation has improved in the stage and
+        then stopped (no gain of PLATEAU for PATIENCE epochs) and none of the current pool's runs went astray. If more
+        than ASTRAY_FALLBACK of a new pool's runs go astray, it steps back.
     Stage B, training. A batch is BATCH_PER_GPU random pool starts (or ACCESS-OM2's own state, in proportion to the
-        pool's age-0 entries). Each is rolled out the stage's window (40 days: 640 steps). Gradients flow through its gradient days of
-        them, drawn at random every batch (the others run forward only): every day is scored, the gradient days teach
-        (back-propagating through a subset of steps: Aurora, and the sparse-timestep emulators; see the docs). Each
-        gradient step is recomputed in the backward pass instead of kept (torch.utils.checkpoint). The GPUs average
-        their gradients (all_reduce) and Adam takes one step.
+        pool's age-0 entries). Each is rolled out the stage's window (40 days: 640 steps). Gradients flow through
+        its gradient days of them, drawn at random every batch (the others run forward only): every day is scored,
+        the gradient days teach (back-propagating through a subset of steps: Aurora, and the sparse-timestep
+        emulators; see the docs). Each gradient step is recomputed in the backward pass instead of kept
+        (torch.utils.checkpoint). The GPUs average their gradients (all_reduce) and Adam takes one step.
 
 Data: the compact per-year files ingest_year writes (train_YYYY.pt: the coupler's per-step inputs and ACCESS-OM2's
 daily means), copied by the job to each node's NVMe (TRAIN_CACHE), and the 3-hourly weather cache. The weather and
-the per-step inputs of every window are gathered a day at a time on a background thread while the GPU works on the day before (DayLoader).
+the per-step inputs of every window are gathered a day at a time on a background thread while the GPU works on the
+day before (DayLoader).
 
     srun ... python -m Experiment.native_pool            (in src/; jobs/native_pool_train.slurm)
 """

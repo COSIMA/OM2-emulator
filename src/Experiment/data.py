@@ -286,7 +286,7 @@ class ExperimentData:
     Everything downstream code needs from the data, plus the dataloaders.
 
     The dataloaders yield batches of initial months (B,) only; turn them into
-    windows with ``windows`` (on the CPU) or let EmulatorModule cut them on
+    windows with `windows` (on the CPU) or let EmulatorModule cut them on
     the GPU.
     """
 

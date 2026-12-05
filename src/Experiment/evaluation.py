@@ -100,7 +100,7 @@ def check_known_closure(cfg, data, dataloader=None, max_batches=None, warn_thres
 @torch.no_grad()
 def autoregressive_rollout(model, prior, forcing_sequence, mask, target_indices, initial_index, constraint, members=1):
     """
-    Free-running rollout from one initial state, for ``members`` members at once (each a separate
+    Free-running rollout from one initial state, for `members` members at once (each a separate
     sample for a stochastic model; 1 for a deterministic one).
 
     prior            (n_prior, P, H, W) the true initial states, oldest first
@@ -319,15 +319,15 @@ def climatology_rmse(cfg, data, initial_indices=None, n_steps=None):
 def leading_growth_mode(model, data, month, n_iter=40, eps=1e-2, seed=0):
     """
     Fastest-growing small perturbation of the one-step map around the true
-    state at ``month`` (forcing fixed at the following month), by power
+    state at `month` (forcing fixed at the following month), by power
     iteration with finite-difference Jacobian-vector products.
 
     With n_prior > 1 the iteration runs on the stacked prior states (the
-    shift-and-append form of the rollout), so ``growth`` is the per-step
+    shift-and-append form of the rollout), so `growth` is the per-step
     amplification factor of autoregressive rollouts linearised about that
     state: > 1 means small perturbations grow by that factor every step.
 
-    Returns {"growth", "history", "mode", "names", "month"}: ``mode`` is the
+    Returns {"growth", "history", "mode", "names", "month"}: `mode` is the
     (P, H, W) newest-state part of the leading perturbation, unit RMS, NaN on land.
     """
     device = next(model.parameters()).device

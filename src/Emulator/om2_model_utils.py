@@ -24,7 +24,7 @@ class PartialConv2d(nn.Module):
         new_mask : 1 wherever the convolution window held at least one ocean cell
 
     Three steps:
-    1. Pad x and the mask with ``padding`` cells on every side, following the ACCESS-OM2 tripolar grid:
+    1. Pad x and the mask with `padding` cells on every side, following the ACCESS-OM2 tripolar grid:
          * east/west: longitude is periodic, so the columns wrap around. (With non-periodic padding the
            seam acted as a coastline neither side could see across; in the autoregressive OHC emulator
            98% of the fastest-growing perturbation sat at that seam.)
