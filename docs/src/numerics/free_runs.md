@@ -5,23 +5,41 @@ things keep it bounded beyond what training gives.
 
 ## Grid-scale dissipation
 
-The network passes grid-scale noise on almost unchanged (one-step gain 0.97–1.00 for white noise). Coupled, that
-noise grew until the control left ACCESS-OM2's range within ~5 years. So every free-run step gets one explicit
-Laplacian diffusion step (`GridScaleDissipation`):
+The network passes noise at the scale of the grid on almost unchanged (one-step gain 0.97–1.00 for white noise).
+Coupled, that noise grew until the control left ACCESS-OM2's range within ~5 years. So every step of a free run ends
+with one step of **horizontal smoothing** of the predicted state (`GridScaleDissipation`): the emulator's counterpart
+of the explicit viscosity and filters of dynamical models.
+
+**What is smoothed.** The state is six 2-D fields on the 300 × 360 grid: column heat and freshwater content, SST,
+SSS, and the surface current $u$, $v$. There is no vertical dimension: the columns are already integrated over depth.
+Each field is smoothed as its [z-score](data.md#z-scores), $z = (x - \bar x)/s$: the variable $x$ minus its
+climatology $\bar x$, over its standard deviation $s$, at each cell. (Here $z$ is that normalised variable, not
+depth.)
+
+**How.** One explicit step of the 5-point Laplacian on the model grid. With $i, j$ the longitude and latitude indices
+of a cell,
 
 $$
-z \leftarrow z + \kappa\,\nabla^2_\text{ocean} z
+z_{i,j} \;\leftarrow\; z_{i,j} + \kappa \sum_{(i',j') \in N(i,j)} \left( z_{i',j'} - z_{i,j} \right),
 $$
 
-over ocean neighbours only (nothing crosses a coastline; longitude periodic; the edges are walls), which leaves the
-ocean sum of every z-score unchanged. It is the emulator's counterpart of the explicit viscosity and filters of
-dynamical models.
+where $N(i,j)$ is the set of the cell's east, west, north and south neighbours that are ocean. So:
 
-- Monthly: $\kappa = 0.04$ per month, applied before the budget constraint. At 0.04 the CRPS network's worst cells
-  stay bounded over 50 years; the step changes ACCESS-OM2's own monthly states by 2–8% of their true monthly change at
-  zonal wavenumbers below 90.
-- Daily: $\kappa = 0.0013$ per day on the surface only (the monthly value spread over ~30 steps; not yet tuned).
-  The columns are left alone: diffusing their z-scores would change their ocean totals.
+- nothing crosses a coastline; longitude is periodic; the southern and northern edges (the tripole fold included)
+  are walls;
+- it works in grid cells, not metres: it ignores cell sizes, so it damps the grid's own scale wherever the grid is;
+- each exchange between two cells is symmetric, so the sum of every z-score over the ocean cells is unchanged.
+
+**The coefficient $\kappa$** is dimensionless: the fraction of each neighbour difference removed per step, not a
+diffusivity in m² s⁻¹. The step is stable for $\kappa < 1/8$.
+
+- Monthly emulators: $\kappa = 0.04$ per monthly step, on all six fields, applied before the budget constraint. At
+  0.04 the CRPS network's worst cells stay bounded over 50 years; the step changes ACCESS-OM2's own monthly states by
+  2–8% of their true monthly change at zonal wavenumbers below 90.
+- Daily emulator: $\kappa = 0.0013$ per daily step (the monthly value spread over ~30 steps; not yet tuned), on the
+  four surface fields only. The columns are left alone: their z-score sums are unchanged, but their physical ocean
+  totals ($\sum$ area × $(\bar x + s z)$, with $s$ and the area differing between cells) would change, and the totals
+  must follow the fluxes exactly.
 
 Training does not use it.
 
