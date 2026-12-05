@@ -37,6 +37,10 @@ myst_heading_anchors = 3          # links to sections (page.md#a-heading) resolv
 source_suffix = {".md": "myst-nb", ".ipynb": "myst-nb", ".rst": "restructuredtext"}
 nb_execution_mode = "off"         # shown as committed, never run
 
+# Pages kept in the repo but out of the docs until what they describe works.
+# running_with_payu.md: the emulator does not run through payu yet (issue #70).
+exclude_patterns = ["running_with_payu.md"]
+
 # The API pages import the package without its heavy dependencies (no GPU or data needed to build the docs).
 autodoc_mock_imports = ["torch", "numpy", "pandas", "xarray", "netCDF4", "lightning", "matplotlib", "scipy", "dask",
                         "pyearthtools"]

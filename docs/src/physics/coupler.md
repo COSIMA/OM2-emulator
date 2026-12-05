@@ -128,9 +128,9 @@ stress with R² 0.973–0.997 (~10% rms).
 
 Applied to the emulator's own current instead, the drag ran away: prescribed ice cannot be dragged along, so a current
 that departs from ACCESS-OM2's meets a quadratically growing stress, once a day, and an early network answered it by
-departing further (in the Kara Sea the stress reached 10⁵ forcing stds within five days). In ACCESS-OM2 the ice
-responds and CICE recomputes the drag every coupling step; [run through payu](../running_with_payu.md) with CICE, the
-emulator gets that feedback back.
+departing further (in the Kara Sea the stress reached 10⁵ forcing stds within five days). In ACCESS-OM2 the ice responds
+and CICE recomputes the drag every coupling step; coupled to the interactive CICE ([through
+payu](https://github.com/COSIMA/OM2-emulator/issues/70), not yet possible), the emulator would get that feedback back.
 
 ## Gradients
 
