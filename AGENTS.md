@@ -57,6 +57,18 @@ LaTeX math (`$...$`, `$$...$$`) in `docs/` and in notebook Markdown cells:
 - **Every quantity with a dimension has its unit**, in upright text: `S_\text{ref} = 35\ \text{psu}`,
   `t_\text{restore} = 21.28\ \text{days}`.
 
+## References in the docs
+
+- **Every reference lives in `docs/src/references.bib`** (BibTeX, keyed `AuthorYear`, e.g. `Kiss2020`,
+  `LargeYeager2009`), with its DOI when it has one; check the DOI resolves to the right paper.
+- **Cite with a role, never by hand**: `` {cite:p}`Kiss2020` `` renders "(Kiss et al., 2020)" and
+  `` {cite:t}`Kiss2020` `` renders "Kiss et al. (2020)", each linking to its entry on the References page
+  (`docs/src/appendix/references.md`, built by sphinxcontrib-bibtex). Do not type "Author et al. (Year)" in prose or
+  add entries to the References page directly.
+- **Cite where the work is used**: the first mention on a page of a model, dataset, formula or method taken from a
+  paper (ACCESS-OM2, JRA55-do, the bulk formulae, partial convolutions, the fair CRPS, ...).
+- A key missing from the `.bib` file fails the docs build (`-W`).
+
 ## Notebooks
 
 - **Commit notebooks executed, with their outputs.** The docs render each example notebook as committed, without

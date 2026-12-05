@@ -24,8 +24,8 @@ own surface change over the step being predicted, which the network learned to r
 
 ## The bulk formulae $B$
 
-CICE's `gfdl_ocean_fluxes` → `surface_flux_1d` (`ncar_ocean_fluxes`, the Large–Yeager formulae), ported line by line
-(`coupler.open_ocean_fluxes`).
+CICE's `gfdl_ocean_fluxes` → `surface_flux_1d` (`ncar_ocean_fluxes`), the formulae of {cite:t}`LargeYeager2009`, ported
+line by line (`coupler.open_ocean_fluxes`).
 
 **Inputs.** From JRA55-do, remapped to the ocean grid with ACCESS-OM2's own weights: the near-surface air
 temperature $T_a$ and specific humidity $q_a$, the wind $\mathbf u_a$ and the sea-level pressure; the formulae take
@@ -63,8 +63,8 @@ saturation specific humidity at the SST. The transfer coefficients $C_D$, $C_H$,
 their Large–Yeager neutral values at 10 m, functions of $W$, and are corrected for stability in two iterations.
 
 **Saturation humidity.** $q_s(\text{SST})$ comes from the saturation vapour pressure $e_s$ at the SST
-(`coupler.saturation_vapour_pressure`, GFDL's `compute_es_k`): the Goff–Gratch formula over water for
-$T \geq T_0 = 273.15$ K,
+(`coupler.saturation_vapour_pressure`, GFDL's `compute_es_k`): the Goff–Gratch formula {cite:p}`GoffGratch1946` over
+water for $T \geq T_0 = 273.15$ K,
 
 $$
 \log_{10} e_w = -7.90298\left(\frac{T_b}{T} - 1\right) + 5.02808\,\log_{10}\frac{T_b}{T}
