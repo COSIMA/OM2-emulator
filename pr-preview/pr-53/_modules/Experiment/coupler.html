@@ -293,7 +293,7 @@
 <span class="sd">    the ice, ice-ocean stress), frazil.</span>
 
 <span class="sd">How the emulator's coupler does the same, per month:</span>
-<span class="sd">    flux = ACCESS-OM2's flux of the month  -  B(ACCESS-OM2's surface)  +  B(the emulator's surface)  +  R(the emulator's SSS)</span>
+<span class="sd">    flux = ACCESS-OM2's flux of the month - B(ACCESS-OM2's surface) + B(the emulator's surface) + R(the emulator's SSS)</span>
 <span class="sd">where B is the part above that depends on the ocean surface and is in ACCESS-OM2's flux: the open-ocean fluxes,</span>
 <span class="sd">computed exactly as CICE does from every 3-hourly JRA55-do record of the month and averaged. R is MOM's salinity</span>
 <span class="sd">restoring towards its WOA13 target, as the freshwater flux it equals. The data's freshwater flux leaves the</span>
@@ -565,8 +565,9 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    CICE's gfdl_ocean_fluxes -&gt; surface_flux_1d (ncar_ocean_fluxes, corrected branch), for open water.</span>
 
-<span class="sd">    tas (K), huss (kg/kg), uas, vas (m/s, east/north), psl (Pa), sst (K, as MOM writes it), u_ocean, v_ocean (m/s): tensors of</span>
-<span class="sd">    broadcastable shapes, (B, records, cells) here. Returns (B, 4, records, cells), all positive INTO the ocean:</span>
+<span class="sd">    tas (K), huss (kg/kg), uas, vas (m/s, east/north), psl (Pa), sst (K, as MOM writes it), u_ocean, v_ocean (m/s):</span>
+<span class="sd">    tensors of broadcastable shapes, (B, records, cells) here. Returns (B, 4, records, cells), all positive INTO the</span>
+<span class="sd">    ocean:</span>
 <span class="sd">        heat        W/m2      -(sensible + latent + sigma SST^4)</span>
 <span class="sd">        freshwater  kg/m2/s   -evaporation, as MOM receives it</span>
 <span class="sd">        tau_x, tau_y  N/m2    stress on the ocean</span>

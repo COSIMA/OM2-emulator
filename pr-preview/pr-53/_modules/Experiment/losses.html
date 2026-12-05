@@ -271,8 +271,8 @@
 <span></span><span class="sd">"""</span>
 <span class="sd">Loss construction.</span>
 
-<span class="sd">``build_losses(cfg, data)`` turns ``cfg.loss.terms`` into the list of callables</span>
-<span class="sd">that ``Emulator.total_rollout_loss`` evaluates at every rollout step. The loss</span>
+<span class="sd">`build_losses(cfg, data)` turns `cfg.loss.terms` into the list of callables</span>
+<span class="sd">that `Emulator.total_rollout_loss` evaluates at every rollout step. The loss</span>
 <span class="sd">functions themselves live in src/Emulator/om2_loss_functions.py.</span>
 
 <span class="sd">Weights: the weight of term k at rollout step s is</span>
@@ -280,7 +280,7 @@
 <span class="sd">    terms[k]      (a number, or a list with one absolute weight per step)</span>
 <span class="sd">  x step_weights[s] / mean(step_weights)      (optional, shared by all terms)</span>
 
-<span class="sd">so ``step_weights`` shifts emphasis between lead times without changing the</span>
+<span class="sd">so `step_weights` shifts emphasis between lead times without changing the</span>
 <span class="sd">overall size of the loss.</span>
 <span class="sd">"""</span>
 
@@ -312,7 +312,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">closure_std_fields</span><span class="p">(</span><span class="n">cfg</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    {budget: (content_std, flux_std)} for every active closure, each (T, H, W)</span>
-<span class="sd">    in physical units: the rollout context's ``closure_std``.</span>
+<span class="sd">    in physical units: the rollout context's `closure_std`.</span>
 <span class="sd">    """</span>
     <span class="n">d</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">cfg</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">fields</span>
     <span class="k">return</span> <span class="p">{</span>
@@ -346,7 +346,7 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A loss term with per-step weights, plus a running total for logging.</span>
 
-<span class="sd">    ``running`` accumulates the weighted value (detached) over one rollout; the</span>
+<span class="sd">    `running` accumulates the weighted value (detached) over one rollout; the</span>
 <span class="sd">    Lightning module reads and resets it after every batch.</span>
 <span class="sd">    """</span>
 

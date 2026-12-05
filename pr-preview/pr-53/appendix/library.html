@@ -293,7 +293,7 @@ Every name: <a class="reference internal" href="../genindex.html"><span class="s
 <dt class="sig sig-object py" id="om2_grid.regrid_u_to_t">
 <span class="sig-prename descclassname"><span class="pre">om2_grid.</span></span><span class="sig-name descname"><span class="pre">regrid_u_to_t</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_array</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_ds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/om2_grid.html#regrid_u_to_t"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#om2_grid.regrid_u_to_t" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Average a u-cell (xu_ocean/yu_ocean) field onto the t-cell
-(xt_ocean/yt_ocean) grid of ``target_ds``.
+(xt_ocean/yt_ocean) grid of `target_ds`.
 
 On MOM5's B-grid, u(i, j) is the north-east corner of t(i, j), so each
 t-cell has four surrounding u-corners: (i, j), (i-1, j), (i, j-1) and
@@ -363,8 +363,8 @@ missing there.
 <span class="n">by</span> <span class="n">those</span> <span class="n">stamps</span> <span class="p">(</span><span class="n">RerunYear</span><span class="p">),</span> <span class="ow">not</span> <span class="n">by</span> <span class="n">their</span> <span class="n">position</span><span class="p">,</span> <span class="n">so</span> <span class="n">it</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">matter</span> <span class="n">how</span> <span class="n">they</span> <span class="n">are</span> <span class="n">grouped</span> <span class="n">into</span> <span class="n">files</span><span class="o">.</span>
 
 <span class="n">The</span> <span class="n">data</span> <span class="n">arrives</span> <span class="n">a</span> <span class="n">model</span> <span class="n">year</span> <span class="n">at</span> <span class="n">a</span> <span class="n">time</span> <span class="p">(</span><span class="n">watch_and_pull</span><span class="p">),</span> <span class="n">each</span> <span class="n">year</span> <span class="ow">is</span> <span class="n">turned</span> <span class="n">into</span> <span class="n">one</span> <span class="n">memory</span><span class="o">-</span><span class="n">mappable</span> <span class="n">file</span> <span class="n">of</span>
-<span class="n">physical</span> <span class="n">values</span> <span class="p">(</span><span class="n">ingest_year</span><span class="p">),</span> <span class="n">the</span> <span class="n">normalisation</span> <span class="ow">is</span> <span class="n">fitted</span> <span class="n">once</span> <span class="n">on</span> <span class="n">the</span> <span class="n">first</span> <span class="n">FIT_YEARS</span> <span class="ow">and</span> <span class="n">then</span> <span class="n">frozen</span> <span class="p">(</span><span class="n">fit_</span>
-<span class="n">normalisation</span><span class="p">),</span> <span class="ow">and</span> <span class="n">every</span> <span class="n">new</span> <span class="n">year</span> <span class="n">starts</span> <span class="n">a</span> <span class="n">training</span> <span class="n">increment</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">last</span> <span class="n">checkpoint</span> <span class="p">(</span><span class="n">native_train</span><span class="o">.</span><span class="n">py</span><span class="p">)</span><span class="o">.</span>
+<span class="n">physical</span> <span class="n">values</span> <span class="p">(</span><span class="n">ingest_year</span><span class="p">),</span> <span class="n">the</span> <span class="n">normalisation</span> <span class="ow">is</span> <span class="n">fitted</span> <span class="n">once</span> <span class="n">on</span> <span class="n">the</span> <span class="n">first</span> <span class="n">FIT_YEARS</span> <span class="ow">and</span> <span class="n">then</span> <span class="n">frozen</span>
+<span class="p">(</span><span class="n">fit_normalisation</span><span class="p">),</span> <span class="ow">and</span> <span class="n">every</span> <span class="n">new</span> <span class="n">year</span> <span class="n">starts</span> <span class="n">a</span> <span class="n">training</span> <span class="n">increment</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">last</span> <span class="n">checkpoint</span> <span class="p">(</span><span class="n">native_train</span><span class="o">.</span><span class="n">py</span><span class="p">)</span><span class="o">.</span>
 
 <span class="n">Grid</span><span class="p">:</span> <span class="n">everything</span> <span class="n">at</span> <span class="n">the</span> <span class="mi">69</span><span class="p">,</span><span class="mi">809</span> <span class="n">ocean</span> <span class="n">cells</span> <span class="n">of</span> <span class="n">the</span> <span class="mi">300</span> <span class="n">x</span> <span class="mi">360</span> <span class="n">grid</span> <span class="p">(</span><span class="n">the</span> <span class="n">monthly</span> <span class="n">data</span><span class="s1">'s mask), as daily.py.</span>
 </pre></div>
@@ -557,8 +557,8 @@ its own, and decompression is what an ingest spends its time on).
 <dl class="py function">
 <dt class="sig sig-object py" id="Experiment.native.restoring_salt_flux">
 <span class="sig-prename descclassname"><span class="pre">Experiment.native.</span></span><span class="sig-name descname"><span class="pre">restoring_salt_flux</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sss</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">top_cell_mass</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_area</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Experiment/native.html#restoring_salt_flux"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Experiment.native.restoring_salt_flux" title="Link to this definition">¶</a></dt>
-<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">MOM</span><span class="s1">'s salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x coupler.salinity_</span>
-<span class="n">restoring</span> <span class="p">(</span><span class="n">which</span> <span class="n">gives</span> <span class="n">it</span> <span class="k">as</span> <span class="n">the</span> <span class="n">equivalent</span> <span class="n">freshwater</span> <span class="n">flux</span><span class="p">)</span><span class="o">.</span>
+<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">MOM</span><span class="s1">'s salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x</span>
+<span class="n">coupler</span><span class="o">.</span><span class="n">salinity_restoring</span> <span class="p">(</span><span class="n">which</span> <span class="n">gives</span> <span class="n">it</span> <span class="k">as</span> <span class="n">the</span> <span class="n">equivalent</span> <span class="n">freshwater</span> <span class="n">flux</span><span class="p">)</span><span class="o">.</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -569,7 +569,8 @@ its own, and decompression is what an ingest spends its time on).
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Least-squares fits, per cell, of the mean and then the variance of the anomalies, on basis() (N_BASIS functions:
 the seasonal cycle, and the diurnal cycle modulated by the season), of the state and of the coupled fluxes, over
 `years`, on the CPU: one worker process per year reads and sums its year (reading /scratch is what takes the time:
-one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved to cache/normalisation.pt:
+one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved
+to cache/normalisation.pt:
     state_mean, state_var   (N_BASIS, 6, N)  coefficients;  flux_mean (N_BASIS, 5, N)
     state_std_floor (6, N)  the std is never below it: the columns' std is constant (their annual rms), the
                             surface's floored at SURFACE_STD_FLOOR x its annual rms (as daily.py)
@@ -657,9 +658,9 @@ its first updates make each step's change several times too big; 640 steps of th
 <dl class="py function">
 <dt class="sig sig-object py" id="Experiment.native.river_mouths">
 <span class="sig-prename descclassname"><span class="pre">Experiment.native.</span></span><span class="sig-name descname"><span class="pre">river_mouths</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coupler</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Experiment/native.html#river_mouths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Experiment.native.river_mouths" title="Link to this definition">¶</a></dt>
-<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="n">N</span><span class="p">,)</span> <span class="nb">bool</span><span class="p">:</span> <span class="n">the</span> <span class="n">cells</span> <span class="n">where</span> <span class="n">the</span> <span class="n">fitted</span> <span class="n">daily</span><span class="o">-</span><span class="n">mean</span> <span class="n">heat</span> <span class="n">flux</span> <span class="p">(</span><span class="n">Normalisation</span><span class="o">.</span><span class="n">flux</span> <span class="n">without</span> <span class="n">its</span> <span class="n">diurnal</span> <span class="n">terms</span><span class="p">)</span> <span class="n">passes</span> <span class="n">MOUTH_FLUX</span> <span class="n">at</span> <span class="nb">any</span> <span class="n">time</span> <span class="n">of</span>
-<span class="n">FIRST_YEAR</span><span class="o">-</span><span class="mi">1980</span> <span class="p">(</span><span class="nb">open</span><span class="o">-</span><span class="n">ocean</span> <span class="n">fluxes</span> <span class="n">stay</span> <span class="n">within</span> <span class="n">a</span> <span class="n">few</span> <span class="n">hundred</span> <span class="n">W</span><span class="o">/</span><span class="n">m2</span><span class="p">),</span> <span class="ow">and</span> <span class="n">their</span> <span class="n">ocean</span> <span class="n">neighbours</span> <span class="p">(</span><span class="n">the</span> <span class="mi">8</span> <span class="n">around</span> <span class="n">them</span><span class="p">:</span>
-<span class="n">the</span> <span class="n">runoff</span> <span class="n">lands</span> <span class="ow">in</span> <span class="n">a</span> <span class="n">neighbouring</span> <span class="n">cell</span> <span class="n">some</span> <span class="n">years</span><span class="p">)</span><span class="o">.</span> <span class="n">Longitude</span> <span class="n">periodic</span><span class="o">.</span>
+<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="n">N</span><span class="p">,)</span> <span class="nb">bool</span><span class="p">:</span> <span class="n">the</span> <span class="n">cells</span> <span class="n">where</span> <span class="n">the</span> <span class="n">fitted</span> <span class="n">daily</span><span class="o">-</span><span class="n">mean</span> <span class="n">heat</span> <span class="n">flux</span> <span class="p">(</span><span class="n">Normalisation</span><span class="o">.</span><span class="n">flux</span> <span class="n">without</span> <span class="n">its</span> <span class="n">diurnal</span> <span class="n">terms</span><span class="p">)</span>
+<span class="n">passes</span> <span class="n">MOUTH_FLUX</span> <span class="n">at</span> <span class="nb">any</span> <span class="n">time</span> <span class="n">of</span> <span class="n">FIRST_YEAR</span><span class="o">-</span><span class="mi">1980</span> <span class="p">(</span><span class="nb">open</span><span class="o">-</span><span class="n">ocean</span> <span class="n">fluxes</span> <span class="n">stay</span> <span class="n">within</span> <span class="n">a</span> <span class="n">few</span> <span class="n">hundred</span> <span class="n">W</span><span class="o">/</span><span class="n">m2</span><span class="p">),</span> <span class="ow">and</span> <span class="n">their</span>
+<span class="n">ocean</span> <span class="n">neighbours</span> <span class="p">(</span><span class="n">the</span> <span class="mi">8</span> <span class="n">around</span> <span class="n">them</span><span class="p">:</span> <span class="n">the</span> <span class="n">runoff</span> <span class="n">lands</span> <span class="ow">in</span> <span class="n">a</span> <span class="n">neighbouring</span> <span class="n">cell</span> <span class="n">some</span> <span class="n">years</span><span class="p">)</span><span class="o">.</span> <span class="n">Longitude</span> <span class="n">periodic</span><span class="o">.</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -860,23 +861,25 @@ The weights are symmetric, so the ocean sum of a scalar's z-scores is unchanged.
 <span class="n">the</span> <span class="n">coupler</span> <span class="n">leakage</span> <span class="ow">is</span> <span class="n">a</span> <span class="nb">property</span> <span class="n">of</span> <span class="n">the</span> <span class="n">step</span><span class="p">,</span> <span class="n">which</span> <span class="n">stays</span> <span class="n">at</span> <span class="mf">1.5</span> <span class="n">h</span><span class="p">;</span> <span class="n">sub</span><span class="o">-</span><span class="n">daily</span> <span class="n">errors</span> <span class="n">are</span> <span class="n">accepted</span><span class="p">)</span><span class="o">.</span>
 
     <span class="n">Stage</span> <span class="n">A</span><span class="p">,</span> <span class="n">the</span> <span class="n">pool</span> <span class="p">(</span><span class="n">no</span> <span class="n">gradients</span><span class="p">)</span><span class="o">.</span> <span class="n">Each</span> <span class="n">GPU</span> <span class="n">runs</span> <span class="n">RUNS_PER_GPU</span> <span class="n">free</span> <span class="n">runs</span> <span class="kn">from</span><span class="w"> </span><span class="nn">ACCESS</span><span class="o">-</span><span class="n">OM2</span><span class="s1">'s state at random training</span>
-        <span class="n">days</span><span class="p">,</span> <span class="k">for</span> <span class="n">the</span> <span class="n">current</span> <span class="n">maximum</span> <span class="n">age</span> <span class="p">(</span><span class="n">STAGES</span><span class="p">,</span> <span class="n">see</span> <span class="n">below</span><span class="p">),</span> <span class="ow">and</span> <span class="n">keeps</span> <span class="n">every</span> <span class="n">day</span><span class="s1">'s mean state (the network'</span><span class="n">s</span> <span class="mi">60</span><span class="o">-</span><span class="n">day</span> <span class="n">memory</span><span class="p">)</span>
-        <span class="ow">and</span><span class="p">,</span> <span class="n">every</span> <span class="n">POOL_STRIDE_DAYS</span><span class="p">,</span> <span class="n">the</span> <span class="n">state</span> <span class="n">of</span> <span class="n">its</span> <span class="n">last</span> <span class="n">two</span> <span class="n">steps</span><span class="p">:</span> <span class="n">a</span> <span class="n">start</span><span class="o">.</span> <span class="n">With</span> <span class="mi">16</span> <span class="n">GPUs</span> <span class="n">that</span> <span class="ow">is</span> <span class="mi">128</span> <span class="n">runs</span> <span class="n">covering</span>
-        <span class="n">the</span> <span class="n">date</span> <span class="n">x</span> <span class="n">age</span> <span class="n">plane</span><span class="o">.</span> <span class="n">The</span> <span class="n">pool</span> <span class="n">lives</span> <span class="ow">in</span> <span class="n">GPU</span> <span class="n">memory</span> <span class="p">(</span><span class="o">~</span><span class="mi">14</span> <span class="n">GB</span> <span class="n">at</span> <span class="mi">4</span> <span class="n">years</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">is</span> <span class="n">rebuilt</span> <span class="n">every</span> <span class="n">POOL_EVERY</span> <span class="n">epochs</span>
-        <span class="k">with</span> <span class="n">the</span> <span class="n">current</span> <span class="n">weights</span><span class="p">,</span> <span class="n">so</span> <span class="n">its</span> <span class="n">states</span> <span class="n">are</span> <span class="n">never</span> <span class="n">more</span> <span class="n">than</span> <span class="n">POOL_EVERY</span> <span class="n">epochs</span> <span class="n">out</span> <span class="n">of</span> <span class="n">date</span><span class="o">.</span>
+        <span class="n">days</span><span class="p">,</span> <span class="k">for</span> <span class="n">the</span> <span class="n">current</span> <span class="n">maximum</span> <span class="n">age</span> <span class="p">(</span><span class="n">STAGES</span><span class="p">,</span> <span class="n">see</span> <span class="n">below</span><span class="p">),</span> <span class="ow">and</span> <span class="n">keeps</span> <span class="n">every</span> <span class="n">day</span><span class="s1">'s mean state (the network'</span><span class="n">s</span>
+        <span class="mi">60</span><span class="o">-</span><span class="n">day</span> <span class="n">memory</span><span class="p">)</span> <span class="ow">and</span><span class="p">,</span> <span class="n">every</span> <span class="n">POOL_STRIDE_DAYS</span><span class="p">,</span> <span class="n">the</span> <span class="n">state</span> <span class="n">of</span> <span class="n">its</span> <span class="n">last</span> <span class="n">two</span> <span class="n">steps</span><span class="p">:</span> <span class="n">a</span> <span class="n">start</span><span class="o">.</span> <span class="n">With</span> <span class="mi">16</span> <span class="n">GPUs</span> <span class="n">that</span> <span class="ow">is</span>
+        <span class="mi">128</span> <span class="n">runs</span> <span class="n">covering</span> <span class="n">the</span> <span class="n">date</span> <span class="n">x</span> <span class="n">age</span> <span class="n">plane</span><span class="o">.</span> <span class="n">The</span> <span class="n">pool</span> <span class="n">lives</span> <span class="ow">in</span> <span class="n">GPU</span> <span class="n">memory</span> <span class="p">(</span><span class="o">~</span><span class="mi">14</span> <span class="n">GB</span> <span class="n">at</span> <span class="mi">4</span> <span class="n">years</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">is</span> <span class="n">rebuilt</span> <span class="n">every</span>
+        <span class="n">POOL_EVERY</span> <span class="n">epochs</span> <span class="k">with</span> <span class="n">the</span> <span class="n">current</span> <span class="n">weights</span><span class="p">,</span> <span class="n">so</span> <span class="n">its</span> <span class="n">states</span> <span class="n">are</span> <span class="n">never</span> <span class="n">more</span> <span class="n">than</span> <span class="n">POOL_EVERY</span> <span class="n">epochs</span> <span class="n">out</span> <span class="n">of</span> <span class="n">date</span><span class="o">.</span>
         <span class="n">Training</span> <span class="n">steps</span> <span class="n">through</span> <span class="n">STAGES</span> <span class="p">(</span><span class="n">window</span> <span class="n">length</span><span class="p">,</span> <span class="n">gradient</span> <span class="n">days</span><span class="p">,</span> <span class="n">the</span> <span class="n">pool</span><span class="s1">'s maximum age; age 0 = ACCESS-OM2'</span><span class="n">s</span>
-        <span class="n">own</span> <span class="n">state</span> <span class="n">only</span><span class="p">)</span> <span class="n">when</span> <span class="n">the</span> <span class="n">network</span> <span class="ow">is</span> <span class="n">ready</span><span class="p">,</span> <span class="ow">not</span> <span class="n">on</span> <span class="n">a</span> <span class="n">timetable</span><span class="p">:</span> <span class="n">once</span> <span class="n">validation</span> <span class="n">has</span> <span class="n">improved</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">stage</span> <span class="ow">and</span> <span class="n">then</span> <span class="n">stopped</span> <span class="p">(</span><span class="n">no</span> <span class="n">gain</span> <span class="n">of</span> <span class="n">PLATEAU</span> <span class="k">for</span> <span class="n">PATIENCE</span> <span class="n">epochs</span><span class="p">)</span> <span class="ow">and</span> <span class="n">none</span> <span class="n">of</span> <span class="n">the</span>
-        <span class="n">current</span> <span class="n">pool</span><span class="s1">'s runs went astray. If more than ASTRAY_FALLBACK of a new pool'</span><span class="n">s</span> <span class="n">runs</span> <span class="n">go</span> <span class="n">astray</span><span class="p">,</span> <span class="n">it</span> <span class="n">steps</span> <span class="n">back</span><span class="o">.</span>
+        <span class="n">own</span> <span class="n">state</span> <span class="n">only</span><span class="p">)</span> <span class="n">when</span> <span class="n">the</span> <span class="n">network</span> <span class="ow">is</span> <span class="n">ready</span><span class="p">,</span> <span class="ow">not</span> <span class="n">on</span> <span class="n">a</span> <span class="n">timetable</span><span class="p">:</span> <span class="n">once</span> <span class="n">validation</span> <span class="n">has</span> <span class="n">improved</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">stage</span> <span class="ow">and</span>
+        <span class="n">then</span> <span class="n">stopped</span> <span class="p">(</span><span class="n">no</span> <span class="n">gain</span> <span class="n">of</span> <span class="n">PLATEAU</span> <span class="k">for</span> <span class="n">PATIENCE</span> <span class="n">epochs</span><span class="p">)</span> <span class="ow">and</span> <span class="n">none</span> <span class="n">of</span> <span class="n">the</span> <span class="n">current</span> <span class="n">pool</span><span class="s1">'s runs went astray. If more</span>
+        <span class="n">than</span> <span class="n">ASTRAY_FALLBACK</span> <span class="n">of</span> <span class="n">a</span> <span class="n">new</span> <span class="n">pool</span><span class="s1">'s runs go astray, it steps back.</span>
     <span class="n">Stage</span> <span class="n">B</span><span class="p">,</span> <span class="n">training</span><span class="o">.</span> <span class="n">A</span> <span class="n">batch</span> <span class="ow">is</span> <span class="n">BATCH_PER_GPU</span> <span class="n">random</span> <span class="n">pool</span> <span class="n">starts</span> <span class="p">(</span><span class="ow">or</span> <span class="n">ACCESS</span><span class="o">-</span><span class="n">OM2</span><span class="s1">'s own state, in proportion to the</span>
-        <span class="n">pool</span><span class="s1">'s age-0 entries). Each is rolled out the stage'</span><span class="n">s</span> <span class="n">window</span> <span class="p">(</span><span class="mi">40</span> <span class="n">days</span><span class="p">:</span> <span class="mi">640</span> <span class="n">steps</span><span class="p">)</span><span class="o">.</span> <span class="n">Gradients</span> <span class="n">flow</span> <span class="n">through</span> <span class="n">its</span> <span class="n">gradient</span> <span class="n">days</span> <span class="n">of</span>
-        <span class="n">them</span><span class="p">,</span> <span class="n">drawn</span> <span class="n">at</span> <span class="n">random</span> <span class="n">every</span> <span class="n">batch</span> <span class="p">(</span><span class="n">the</span> <span class="n">others</span> <span class="n">run</span> <span class="n">forward</span> <span class="n">only</span><span class="p">):</span> <span class="n">every</span> <span class="n">day</span> <span class="ow">is</span> <span class="n">scored</span><span class="p">,</span> <span class="n">the</span> <span class="n">gradient</span> <span class="n">days</span> <span class="n">teach</span>
-        <span class="p">(</span><span class="n">back</span><span class="o">-</span><span class="n">propagating</span> <span class="n">through</span> <span class="n">a</span> <span class="n">subset</span> <span class="n">of</span> <span class="n">steps</span><span class="p">:</span> <span class="n">Aurora</span><span class="p">,</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">sparse</span><span class="o">-</span><span class="n">timestep</span> <span class="n">emulators</span><span class="p">;</span> <span class="n">see</span> <span class="n">the</span> <span class="n">docs</span><span class="p">)</span><span class="o">.</span> <span class="n">Each</span>
-        <span class="n">gradient</span> <span class="n">step</span> <span class="ow">is</span> <span class="n">recomputed</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">backward</span> <span class="k">pass</span> <span class="n">instead</span> <span class="n">of</span> <span class="n">kept</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">checkpoint</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">GPUs</span> <span class="n">average</span>
-        <span class="n">their</span> <span class="n">gradients</span> <span class="p">(</span><span class="n">all_reduce</span><span class="p">)</span> <span class="ow">and</span> <span class="n">Adam</span> <span class="n">takes</span> <span class="n">one</span> <span class="n">step</span><span class="o">.</span>
+        <span class="n">pool</span><span class="s1">'s age-0 entries). Each is rolled out the stage'</span><span class="n">s</span> <span class="n">window</span> <span class="p">(</span><span class="mi">40</span> <span class="n">days</span><span class="p">:</span> <span class="mi">640</span> <span class="n">steps</span><span class="p">)</span><span class="o">.</span> <span class="n">Gradients</span> <span class="n">flow</span> <span class="n">through</span>
+        <span class="n">its</span> <span class="n">gradient</span> <span class="n">days</span> <span class="n">of</span> <span class="n">them</span><span class="p">,</span> <span class="n">drawn</span> <span class="n">at</span> <span class="n">random</span> <span class="n">every</span> <span class="n">batch</span> <span class="p">(</span><span class="n">the</span> <span class="n">others</span> <span class="n">run</span> <span class="n">forward</span> <span class="n">only</span><span class="p">):</span> <span class="n">every</span> <span class="n">day</span> <span class="ow">is</span> <span class="n">scored</span><span class="p">,</span>
+        <span class="n">the</span> <span class="n">gradient</span> <span class="n">days</span> <span class="n">teach</span> <span class="p">(</span><span class="n">back</span><span class="o">-</span><span class="n">propagating</span> <span class="n">through</span> <span class="n">a</span> <span class="n">subset</span> <span class="n">of</span> <span class="n">steps</span><span class="p">:</span> <span class="n">Aurora</span><span class="p">,</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">sparse</span><span class="o">-</span><span class="n">timestep</span>
+        <span class="n">emulators</span><span class="p">;</span> <span class="n">see</span> <span class="n">the</span> <span class="n">docs</span><span class="p">)</span><span class="o">.</span> <span class="n">Each</span> <span class="n">gradient</span> <span class="n">step</span> <span class="ow">is</span> <span class="n">recomputed</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">backward</span> <span class="k">pass</span> <span class="n">instead</span> <span class="n">of</span> <span class="n">kept</span>
+        <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">checkpoint</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">GPUs</span> <span class="n">average</span> <span class="n">their</span> <span class="n">gradients</span> <span class="p">(</span><span class="n">all_reduce</span><span class="p">)</span> <span class="ow">and</span> <span class="n">Adam</span> <span class="n">takes</span> <span class="n">one</span> <span class="n">step</span><span class="o">.</span>
 
 <span class="n">Data</span><span class="p">:</span> <span class="n">the</span> <span class="n">compact</span> <span class="n">per</span><span class="o">-</span><span class="n">year</span> <span class="n">files</span> <span class="n">ingest_year</span> <span class="n">writes</span> <span class="p">(</span><span class="n">train_YYYY</span><span class="o">.</span><span class="n">pt</span><span class="p">:</span> <span class="n">the</span> <span class="n">coupler</span><span class="s1">'s per-step inputs and ACCESS-OM2'</span><span class="n">s</span>
 <span class="n">daily</span> <span class="n">means</span><span class="p">),</span> <span class="n">copied</span> <span class="n">by</span> <span class="n">the</span> <span class="n">job</span> <span class="n">to</span> <span class="n">each</span> <span class="n">node</span><span class="s1">'s NVMe (TRAIN_CACHE), and the 3-hourly weather cache. The weather and</span>
-<span class="n">the</span> <span class="n">per</span><span class="o">-</span><span class="n">step</span> <span class="n">inputs</span> <span class="n">of</span> <span class="n">every</span> <span class="n">window</span> <span class="n">are</span> <span class="n">gathered</span> <span class="n">a</span> <span class="n">day</span> <span class="n">at</span> <span class="n">a</span> <span class="n">time</span> <span class="n">on</span> <span class="n">a</span> <span class="n">background</span> <span class="n">thread</span> <span class="k">while</span> <span class="n">the</span> <span class="n">GPU</span> <span class="n">works</span> <span class="n">on</span> <span class="n">the</span> <span class="n">day</span> <span class="n">before</span> <span class="p">(</span><span class="n">DayLoader</span><span class="p">)</span><span class="o">.</span>
+<span class="n">the</span> <span class="n">per</span><span class="o">-</span><span class="n">step</span> <span class="n">inputs</span> <span class="n">of</span> <span class="n">every</span> <span class="n">window</span> <span class="n">are</span> <span class="n">gathered</span> <span class="n">a</span> <span class="n">day</span> <span class="n">at</span> <span class="n">a</span> <span class="n">time</span> <span class="n">on</span> <span class="n">a</span> <span class="n">background</span> <span class="n">thread</span> <span class="k">while</span> <span class="n">the</span> <span class="n">GPU</span> <span class="n">works</span> <span class="n">on</span> <span class="n">the</span>
+<span class="n">day</span> <span class="n">before</span> <span class="p">(</span><span class="n">DayLoader</span><span class="p">)</span><span class="o">.</span>
 
     <span class="n">srun</span> <span class="o">...</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">Experiment</span><span class="o">.</span><span class="n">native_pool</span>            <span class="p">(</span><span class="ow">in</span> <span class="n">src</span><span class="o">/</span><span class="p">;</span> <span class="n">jobs</span><span class="o">/</span><span class="n">native_pool_train</span><span class="o">.</span><span class="n">slurm</span><span class="p">)</span>
 </pre></div>
@@ -1616,7 +1619,7 @@ flux_mean      (366, 2, cells) the seasonal mean of the coupled heat and freshwa
     <span class="n">the</span> <span class="n">ice</span><span class="p">,</span> <span class="n">ice</span><span class="o">-</span><span class="n">ocean</span> <span class="n">stress</span><span class="p">),</span> <span class="n">frazil</span><span class="o">.</span>
 
 <span class="n">How</span> <span class="n">the</span> <span class="n">emulator</span><span class="s1">'s coupler does the same, per month:</span>
-    <span class="n">flux</span> <span class="o">=</span> <span class="n">ACCESS</span><span class="o">-</span><span class="n">OM2</span><span class="s1">'s flux of the month  -  B(ACCESS-OM2'</span><span class="n">s</span> <span class="n">surface</span><span class="p">)</span>  <span class="o">+</span>  <span class="n">B</span><span class="p">(</span><span class="n">the</span> <span class="n">emulator</span><span class="s1">'s surface)  +  R(the emulator'</span><span class="n">s</span> <span class="n">SSS</span><span class="p">)</span>
+    <span class="n">flux</span> <span class="o">=</span> <span class="n">ACCESS</span><span class="o">-</span><span class="n">OM2</span><span class="s1">'s flux of the month - B(ACCESS-OM2'</span><span class="n">s</span> <span class="n">surface</span><span class="p">)</span> <span class="o">+</span> <span class="n">B</span><span class="p">(</span><span class="n">the</span> <span class="n">emulator</span><span class="s1">'s surface) + R(the emulator'</span><span class="n">s</span> <span class="n">SSS</span><span class="p">)</span>
 <span class="n">where</span> <span class="n">B</span> <span class="ow">is</span> <span class="n">the</span> <span class="n">part</span> <span class="n">above</span> <span class="n">that</span> <span class="n">depends</span> <span class="n">on</span> <span class="n">the</span> <span class="n">ocean</span> <span class="n">surface</span> <span class="ow">and</span> <span class="ow">is</span> <span class="ow">in</span> <span class="n">ACCESS</span><span class="o">-</span><span class="n">OM2</span><span class="s1">'s flux: the open-ocean fluxes,</span>
 <span class="n">computed</span> <span class="n">exactly</span> <span class="k">as</span> <span class="n">CICE</span> <span class="n">does</span> <span class="kn">from</span><span class="w"> </span><span class="nn">every</span> <span class="mi">3</span><span class="o">-</span><span class="n">hourly</span> <span class="n">JRA55</span><span class="o">-</span><span class="n">do</span> <span class="n">record</span> <span class="n">of</span> <span class="n">the</span> <span class="n">month</span> <span class="ow">and</span> <span class="n">averaged</span><span class="o">.</span> <span class="n">R</span> <span class="ow">is</span> <span class="n">MOM</span><span class="s1">'s salinity</span>
 <span class="n">restoring</span> <span class="n">towards</span> <span class="n">its</span> <span class="n">WOA13</span> <span class="n">target</span><span class="p">,</span> <span class="k">as</span> <span class="n">the</span> <span class="n">freshwater</span> <span class="n">flux</span> <span class="n">it</span> <span class="n">equals</span><span class="o">.</span> <span class="n">The</span> <span class="n">data</span><span class="s1">'s freshwater flux leaves the</span>
@@ -1725,8 +1728,9 @@ returns {
 <span class="sig-prename descclassname"><span class="pre">Experiment.coupler.</span></span><span class="sig-name descname"><span class="pre">open_ocean_fluxes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">huss</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">psl</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sst</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">u_ocean</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_ocean</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Experiment/coupler.html#open_ocean_fluxes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Experiment.coupler.open_ocean_fluxes" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">CICE</span><span class="s1">'s gfdl_ocean_fluxes -&gt; surface_flux_1d (ncar_ocean_fluxes, corrected branch), for open water.</span>
 
-<span class="n">tas</span> <span class="p">(</span><span class="n">K</span><span class="p">),</span> <span class="n">huss</span> <span class="p">(</span><span class="n">kg</span><span class="o">/</span><span class="n">kg</span><span class="p">),</span> <span class="n">uas</span><span class="p">,</span> <span class="n">vas</span> <span class="p">(</span><span class="n">m</span><span class="o">/</span><span class="n">s</span><span class="p">,</span> <span class="n">east</span><span class="o">/</span><span class="n">north</span><span class="p">),</span> <span class="n">psl</span> <span class="p">(</span><span class="n">Pa</span><span class="p">),</span> <span class="n">sst</span> <span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="k">as</span> <span class="n">MOM</span> <span class="n">writes</span> <span class="n">it</span><span class="p">),</span> <span class="n">u_ocean</span><span class="p">,</span> <span class="n">v_ocean</span> <span class="p">(</span><span class="n">m</span><span class="o">/</span><span class="n">s</span><span class="p">):</span> <span class="n">tensors</span> <span class="n">of</span>
-<span class="n">broadcastable</span> <span class="n">shapes</span><span class="p">,</span> <span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span> <span class="n">here</span><span class="o">.</span> <span class="n">Returns</span> <span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="n">cells</span><span class="p">),</span> <span class="nb">all</span> <span class="n">positive</span> <span class="n">INTO</span> <span class="n">the</span> <span class="n">ocean</span><span class="p">:</span>
+<span class="n">tas</span> <span class="p">(</span><span class="n">K</span><span class="p">),</span> <span class="n">huss</span> <span class="p">(</span><span class="n">kg</span><span class="o">/</span><span class="n">kg</span><span class="p">),</span> <span class="n">uas</span><span class="p">,</span> <span class="n">vas</span> <span class="p">(</span><span class="n">m</span><span class="o">/</span><span class="n">s</span><span class="p">,</span> <span class="n">east</span><span class="o">/</span><span class="n">north</span><span class="p">),</span> <span class="n">psl</span> <span class="p">(</span><span class="n">Pa</span><span class="p">),</span> <span class="n">sst</span> <span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="k">as</span> <span class="n">MOM</span> <span class="n">writes</span> <span class="n">it</span><span class="p">),</span> <span class="n">u_ocean</span><span class="p">,</span> <span class="n">v_ocean</span> <span class="p">(</span><span class="n">m</span><span class="o">/</span><span class="n">s</span><span class="p">):</span>
+<span class="n">tensors</span> <span class="n">of</span> <span class="n">broadcastable</span> <span class="n">shapes</span><span class="p">,</span> <span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="n">cells</span><span class="p">)</span> <span class="n">here</span><span class="o">.</span> <span class="n">Returns</span> <span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">records</span><span class="p">,</span> <span class="n">cells</span><span class="p">),</span> <span class="nb">all</span> <span class="n">positive</span> <span class="n">INTO</span> <span class="n">the</span>
+<span class="n">ocean</span><span class="p">:</span>
     <span class="n">heat</span>        <span class="n">W</span><span class="o">/</span><span class="n">m2</span>      <span class="o">-</span><span class="p">(</span><span class="n">sensible</span> <span class="o">+</span> <span class="n">latent</span> <span class="o">+</span> <span class="n">sigma</span> <span class="n">SST</span><span class="o">^</span><span class="mi">4</span><span class="p">)</span>
     <span class="n">freshwater</span>  <span class="n">kg</span><span class="o">/</span><span class="n">m2</span><span class="o">/</span><span class="n">s</span>   <span class="o">-</span><span class="n">evaporation</span><span class="p">,</span> <span class="k">as</span> <span class="n">MOM</span> <span class="n">receives</span> <span class="n">it</span>
     <span class="n">tau_x</span><span class="p">,</span> <span class="n">tau_y</span>  <span class="n">N</span><span class="o">/</span><span class="n">m2</span>    <span class="n">stress</span> <span class="n">on</span> <span class="n">the</span> <span class="n">ocean</span>
@@ -1940,9 +1944,9 @@ rollout month's weather on the GPU, ~170 MB per sample-month: more than any GPU 
 <span id="configuration"></span><h3>Configuration<a class="headerlink" href="#module-Experiment.config" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Experiment configuration: every user-facing setting of an emulator run.
 
-The notebook builds one ``ExperimentConfig`` and passes it to the builders in
-this package (``build_data``, ``build_model``, ``build_losses``,
-``build_module``, ``build_trainer`` and the evaluation functions). Nothing else
+The notebook builds one `ExperimentConfig` and passes it to the builders in
+this package (`build_data`, `build_model`, `build_losses`,
+`build_module`, `build_trainer` and the evaluation functions). Nothing else
 in the notebook should need editing to change an experiment.
 
 Dates are "YYYY-MM" strings. All date ranges are INCLUSIVE.
@@ -2574,7 +2578,7 @@ by the forcing in those same months.
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Everything downstream code needs from the data, plus the dataloaders.
 
 The dataloaders yield batches of initial months (B,) only; turn them into
-windows with ``windows`` (on the CPU) or let EmulatorModule cut them on
+windows with `windows` (on the CPU) or let EmulatorModule cut them on
 the GPU.
 </pre></div>
 </div>
@@ -2674,10 +2678,10 @@ the GPU.
 <span id="models"></span><h3>Models<a class="headerlink" href="#module-Experiment.models" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Model construction.
 
-``build_model(cfg, data)`` returns a ``ForwardEmulator``: a one-step
+`build_model(cfg, data)` returns a `ForwardEmulator`: a one-step
 autoregressive predictor that maps the prior prognostic states plus the current
 forcing to the next prognostic state. The architecture of its tendency
-network is chosen by name in ``cfg.model.arch``.
+network is chosen by name in `cfg.model.arch`.
 </pre></div>
 </div>
 <dl class="py class">
@@ -2739,8 +2743,8 @@ network is chosen by name in ``cfg.model.arch``.
 <span id="losses"></span><h3>Losses<a class="headerlink" href="#module-Experiment.losses" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Loss construction.
 
-``build_losses(cfg, data)`` turns ``cfg.loss.terms`` into the list of callables
-that ``Emulator.total_rollout_loss`` evaluates at every rollout step. The loss
+`build_losses(cfg, data)` turns `cfg.loss.terms` into the list of callables
+that `Emulator.total_rollout_loss` evaluates at every rollout step. The loss
 functions themselves live in src/Emulator/om2_loss_functions.py.
 
 Weights: the weight of term k at rollout step s is
@@ -2748,7 +2752,7 @@ Weights: the weight of term k at rollout step s is
     terms[k]      (a number, or a list with one absolute weight per step)
   x step_weights[s] / mean(step_weights)      (optional, shared by all terms)
 
-so ``step_weights`` shifts emphasis between lead times without changing the
+so `step_weights` shifts emphasis between lead times without changing the
 overall size of the loss.
 </pre></div>
 </div>
@@ -2764,7 +2768,7 @@ overall size of the loss.
 <dt class="sig sig-object py" id="Experiment.losses.closure_std_fields">
 <span class="sig-prename descclassname"><span class="pre">Experiment.losses.</span></span><span class="sig-name descname"><span class="pre">closure_std_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cfg</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Experiment/losses.html#closure_std_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Experiment.losses.closure_std_fields" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="n">budget</span><span class="p">:</span> <span class="p">(</span><span class="n">content_std</span><span class="p">,</span> <span class="n">flux_std</span><span class="p">)}</span> <span class="k">for</span> <span class="n">every</span> <span class="n">active</span> <span class="n">closure</span><span class="p">,</span> <span class="n">each</span> <span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">W</span><span class="p">)</span>
-<span class="ow">in</span> <span class="n">physical</span> <span class="n">units</span><span class="p">:</span> <span class="n">the</span> <span class="n">rollout</span> <span class="n">context</span><span class="s1">'s ``closure_std``.</span>
+<span class="ow">in</span> <span class="n">physical</span> <span class="n">units</span><span class="p">:</span> <span class="n">the</span> <span class="n">rollout</span> <span class="n">context</span><span class="s1">'s `closure_std`.</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -2775,7 +2779,7 @@ overall size of the loss.
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>A loss term with per-step weights, plus a running total for logging.
 
-``running`` accumulates the weighted value (detached) over one rollout; the
+`running` accumulates the weighted value (detached) over one rollout; the
 Lightning module reads and resets it after every batch.
 </pre></div>
 </div>
@@ -3142,7 +3146,8 @@ gradient, averaged over G times as many GPUs.
 <dl class="py method">
 <dt class="sig sig-object py" id="Experiment.diffusion.ResidualDiffusion.sample_residual">
 <span class="sig-name descname"><span class="pre">sample_residual</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">condition</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shape</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#Experiment.diffusion.ResidualDiffusion.sample_residual" title="Link to this definition">¶</a></dt>
-<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default sampler_steps).
+<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Heun (EDM Algorithm 1) from pure noise at sigma_max to a residual sample, in `steps` (default
+sampler_steps).
 </pre></div>
 </div>
 </dd></dl>
@@ -3256,7 +3261,7 @@ gradient, averaged over G times as many GPUs.
 <dl class="py function">
 <dt class="sig sig-object py" id="Experiment.evaluation.autoregressive_rollout">
 <span class="sig-prename descclassname"><span class="pre">Experiment.evaluation.</span></span><span class="sig-name descname"><span class="pre">autoregressive_rollout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forcing_sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constraint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">members</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#Experiment.evaluation.autoregressive_rollout" title="Link to this definition">¶</a></dt>
-<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Free-running rollout from one initial state, for ``members`` members at once (each a separate
+<dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Free-running rollout from one initial state, for `members` members at once (each a separate
 sample for a stochastic model; 1 for a deterministic one).
 
 prior            (n_prior, P, H, W) the true initial states, oldest first
@@ -3343,15 +3348,15 @@ returns          (members, N, P, H, W) predictions (z-scores), on the CPU
 <dt class="sig sig-object py" id="Experiment.evaluation.leading_growth_mode">
 <span class="sig-prename descclassname"><span class="pre">Experiment.evaluation.</span></span><span class="sig-name descname"><span class="pre">leading_growth_mode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">month</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">40</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#Experiment.evaluation.leading_growth_mode" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Fastest-growing small perturbation of the one-step map around the true
-state at ``month`` (forcing fixed at the following month), by power
+state at `month` (forcing fixed at the following month), by power
 iteration with finite-difference Jacobian-vector products.
 
 With n_prior &gt; 1 the iteration runs on the stacked prior states (the
-shift-and-append form of the rollout), so ``growth`` is the per-step
+shift-and-append form of the rollout), so `growth` is the per-step
 amplification factor of autoregressive rollouts linearised about that
 state: &gt; 1 means small perturbations grow by that factor every step.
 
-Returns {"growth", "history", "mode", "names", "month"}: ``mode`` is the
+Returns {"growth", "history", "mode", "names", "month"}: `mode` is the
 (P, H, W) newest-state part of the leading perturbation, unit RMS, NaN on land.
 </pre></div>
 </div>
@@ -3542,7 +3547,7 @@ first decade).
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Scores and figures that compare emulators (deterministic, CRPS ensemble,
 diffusion) on the same skill test.
 
-Every function takes ``skills`` = {name: Dataset from evaluation.run_skill_test}.
+Every function takes `skills` = {name: Dataset from evaluation.run_skill_test}.
 All scores are on anomalies (the field minus its monthly climatology),
 area-weighted over the ocean:
 
@@ -3853,7 +3858,7 @@ forward(x, mask) -&gt; (out, new_mask)
     new_mask : 1 wherever the convolution window held at least one ocean cell
 
 Three steps:
-1. Pad x and the mask with ``padding`` cells on every side, following the ACCESS-OM2 tripolar grid:
+1. Pad x and the mask with `padding` cells on every side, following the ACCESS-OM2 tripolar grid:
      * east/west: longitude is periodic, so the columns wrap around. (With non-periodic padding the
        seam acted as a coastline neither side could see across; in the autoregressive OHC emulator
        98% of the fastest-growing perturbation sat at that seam.)
@@ -4061,7 +4066,7 @@ Three steps:
 <dt class="sig sig-object py" id="Emulator.samudra_unet.SamudraUNet">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">Emulator.samudra_unet.</span></span><span class="sig-name descname"><span class="pre">SamudraUNet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Emulator/samudra_unet.html#SamudraUNet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Emulator.samudra_unet.SamudraUNet" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>forward(x, mask) -&gt; (B, out_channels, H, W). ``mask`` is accepted for the
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>forward(x, mask) -&gt; (B, out_channels, H, W). `mask` is accepted for the
 ForwardEmulator interface and not used (see the module docstring).
 
 ch_width / dilation: one entry per level (Samudra's defaults:
@@ -4085,7 +4090,7 @@ level, then a block; a final block and a 3x3 output convolution.
 
 Each public loss constructor returns a callable with a shared rollout-step
 context signature. A training notebook can assemble any list of losses and pass
-that list to ``total_rollout_loss`` without changing the rollout loop.
+that list to `total_rollout_loss` without changing the rollout loop.
 </pre></div>
 </div>
 <dl class="py function">
@@ -4100,11 +4105,11 @@ that list to ``total_rollout_loss`` without changing the rollout loop.
 <dt class="sig sig-object py" id="Emulator.om2_loss_functions.field_loss">
 <span class="sig-prename descclassname"><span class="pre">Emulator.om2_loss_functions.</span></span><span class="sig-name descname"><span class="pre">field_loss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pred_t</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_t</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">area</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mse'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_members</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">_</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Emulator/om2_loss_functions.html#field_loss"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Emulator.om2_loss_functions.field_loss" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Ocean-masked, AREA-WEIGHTED mean of a per-cell error for one rollout step,
-in z-score units. ``method`` chooses the per-cell error:
+in z-score units. `method` chooses the per-cell error:
 
   "mse"   squared error (pred_t - target_t)^2.
 
-  "crps"  fair CRPS of an ensemble. The batch holds ``n_members`` (from the
+  "crps"  fair CRPS of an ensemble. The batch holds `n_members` (from the
           rollout context) consecutive members of each sample: pred_t is
           (B * M, ...) and target_t repeats the truth for every member.
           Per cell, the fair (unbiased in M) CRPS is
@@ -4119,17 +4124,17 @@ in z-score units. ``method`` chooses the per-cell error:
           they are by MSE.
 
 The per-cell error is then averaged over the ocean, each cell weighted by
-its area (``area`` from the rollout context, m^2), like every evaluation
+its area (`area` from the rollout context, m^2), like every evaluation
 metric, the per-variable RMSE logged in training, and the closure terms. On
 the ACCESS-OM2 1-degree grid cell areas vary 17x (latitudinal refinement
 near the equator, small cells near the poles): an unweighted per-cell mean
 gave the regions poleward of 60 degrees ~27% of the loss for ~10% of the
 ocean area.
 
-Each training setup chooses ``method`` once when it builds its list of
+Each training setup chooses `method` once when it builds its list of
 losses (the loss cell of the UNet notebooks, LOSS_TERMS in
 src/Experiment/losses.py); rollout-context entries it does not use are
-absorbed by ``**_``. The loss weight is applied by the caller.
+absorbed by `**_`. The loss weight is applied by the caller.
 </pre></div>
 </div>
 </dd></dl>
@@ -4201,11 +4206,11 @@ count, not just the energetic large scales. (The previous version compared
 the amplitude of every individual 2-D Fourier mode: noisy, and its FFT ran
 across the non-periodic north/south edges.)
 
-``row_length_km``: (H,) the length of every grid row (grid_row_length_km),
-which sets its physical wavenumbers. ``n_lon``: cells per row.
+`row_length_km`: (H,) the length of every grid row (grid_row_length_km),
+which sets its physical wavenumbers. `n_lon`: cells per row.
 
 The returned loss is called with the whole rollout context
-(``loss(**context)``); the loss weight is applied by the caller.
+(`loss(**context)`); the loss weight is applied by the caller.
 </pre></div>
 </div>
 </dd></dl>
@@ -4224,19 +4229,19 @@ unit area per second), e.g.
 
 The flux must be in content units per second; no unit conversion is applied.
 
-``content_channel_index`` picks the content out of the prediction and the
+`content_channel_index` picks the content out of the prediction and the
 initial state when the model predicts several prognostic variables,
-(B, P, H, W). ``flux_channel_index`` picks the flux out of channel-stacked
+(B, P, H, W). `flux_channel_index` picks the flux out of channel-stacked
 forcing (B, C, H, W). With a single channel neither has any effect.
 
 Normalisation std fields (to turn z-scores into physical anomalies):
-    budget=None : the rollout context's ``ohc_std`` (content) and
-                  ``forcing_std`` (flux), as in the original heat-only loss.
-    budget=name : ``closure_std[name] = (content_std, flux_std)`` from the
+    budget=None : the rollout context's `ohc_std` (content) and
+                  `forcing_std` (flux), as in the original heat-only loss.
+    budget=name : `closure_std[name] = (content_std, flux_std)` from the
                   rollout context, so several budgets can be used at once.
 Each std is (T, H, W), indexed with the sample's time indices.
 
-``min_scale`` is a floor (in content units x m^2, e.g. J or kg) on the
+`min_scale` is a floor (in content units x m^2, e.g. J or kg) on the
 normalisation scale of the residual; see the end of loss_fn.
 
 The closure is evaluated on ANOMALIES relative to the monthly spatial
@@ -4263,7 +4268,7 @@ Why the flux is averaged over two months (the 1/2 weights):
 
     This needs the flux in the INITIAL month, F[t0], which is not part of
     the rollout forcing (that starts at the first target month). It must be
-    supplied as ``initial_forcing`` (see total_rollout_loss).
+    supplied as `initial_forcing` (see total_rollout_loss).
 
 Why anomalies (i.e. why the climatological mean is NOT added back):
     The model is trained on, and predicts, anomalies. Writing each full field
@@ -4322,7 +4327,7 @@ equally (field_loss is area-weighted).
 <dt class="sig sig-object py" id="Emulator.om2_loss_functions.global_closure_loss">
 <span class="sig-prename descclassname"><span class="pre">Emulator.om2_loss_functions.</span></span><span class="sig-name descname"><span class="pre">global_closure_loss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface_flux_sign</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closure_min_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0e20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_flux_channel_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ohc_channel_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Emulator/om2_loss_functions.html#global_closure_loss"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Emulator.om2_loss_functions.global_closure_loss" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">The</span> <span class="n">original</span> <span class="n">heat</span><span class="o">-</span><span class="n">only</span> <span class="n">closure</span><span class="p">,</span> <span class="n">kept</span> <span class="k">for</span> <span class="n">the</span> <span class="n">older</span> <span class="n">notebooks</span><span class="p">:</span> <span class="n">uses</span> <span class="n">the</span>
-<span class="n">rollout</span> <span class="n">context</span><span class="s1">'s ``ohc_std`` and ``forcing_std`` (the heat-flux std).</span>
+<span class="n">rollout</span> <span class="n">context</span><span class="s1">'s `ohc_std` and `forcing_std` (the heat-flux std).</span>
 <span class="n">New</span> <span class="n">code</span> <span class="n">should</span> <span class="n">use</span> <span class="n">heat_closure_loss</span> <span class="o">/</span> <span class="n">freshwater_closure_loss</span><span class="o">.</span>
 </pre></div>
 </div>
@@ -4333,40 +4338,40 @@ equally (field_loss is area-weighted).
 <span class="sig-prename descclassname"><span class="pre">Emulator.om2_loss_functions.</span></span><span class="sig-name descname"><span class="pre">total_rollout_loss</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_prior_states</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forcing_sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">losses</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_time_indices</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">area</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ohc_mean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ohc_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forcing_mean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forcing_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_seconds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span> <span class="pre">*</span> <span class="pre">24</span> <span class="pre">*</span> <span class="pre">60</span> <span class="pre">*</span> <span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_forcing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_prognostic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closure_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint_steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps_in_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">month_seconds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">constraint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_members</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/Emulator/om2_loss_functions.html#total_rollout_loss"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Emulator.om2_loss_functions.total_rollout_loss" title="Link to this definition">¶</a></dt>
 <dd><div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Run an autoregressive rollout and average any supplied loss callables.
 
-``initial_prior_states`` is (B, n_prior * n_prognostic, H, W): the prior
-states stacked oldest first, each contributing ``n_prognostic`` channels.
+`initial_prior_states` is (B, n_prior * n_prognostic, H, W): the prior
+states stacked oldest first, each contributing `n_prognostic` channels.
 After every step the oldest state is dropped and the prediction appended.
 
-``target_sequence`` is either (B, n_steps, H, W) for one prognostic variable
+`target_sequence` is either (B, n_steps, H, W) for one prognostic variable
 or (B, n_steps, n_prognostic, H, W).
 
-``forcing_sequence`` is either (B, n_steps, H, W) for a single forcing
+`forcing_sequence` is either (B, n_steps, H, W) for a single forcing
 variable, or (B, n_steps, C, H, W) for channel-stacked forcing. Each step
 passes the model a (B, C, H, W) forcing tensor either way.
 
-``initial_forcing`` is the forcing in the initial month (the month of the
+`initial_forcing` is the forcing in the initial month (the month of the
 last prior state, time index target_time_indices[:, 0] - 1), shaped like a
-single step of ``forcing_sequence``: (B, H, W) or (B, C, H, W). The model
+single step of `forcing_sequence`: (B, H, W) or (B, C, H, W). The model
 never sees it; it is only used by global_closure_loss for the two-month
 flux average in the first rollout step.
 
-``closure_std`` is {budget: (content_std, flux_std)} for the closure losses
+`closure_std` is {budget: (content_std, flux_std)} for the closure losses
 built with a budget name (heat_closure_loss, freshwater_closure_loss, ...).
-``ohc_std`` / ``forcing_std`` serve the original global_closure_loss.
+`ohc_std` / `forcing_std` serve the original global_closure_loss.
 
-``checkpoint_steps=True`` recomputes each step's model activations during
+`checkpoint_steps=True` recomputes each step's model activations during
 the backward pass instead of keeping them (gradient checkpointing): peak
 memory is about one step's activations instead of n_steps', for roughly
 one extra forward pass of compute. The loss and gradients are unchanged.
-``steps_in_memory`` keeps the activations of the last that many steps
+`steps_in_memory` keeps the activations of the last that many steps
 (no recompute for them) and checkpoints only the earlier ones: memory for
 about steps_in_memory + 1 steps, with proportionally less recompute.
 
-``month_seconds`` (T,) gives the closure losses the true month lengths.
-``constraint(pred, previous, previous_index, target_index)``, if given, is
+`month_seconds` (T,) gives the closure losses the true month lengths.
+`constraint(pred, previous, previous_index, target_index)`, if given, is
 applied to every prediction before the losses and before it is fed back
 (e.g. Experiment.constraints.GlobalBudgetConstraint); it needs
-target_time_indices. ``n_members`` is passed to the losses: with an
+target_time_indices. `n_members` is passed to the losses: with an
 ensemble the batch holds n_members consecutive members per sample.
 </pre></div>
 </div>

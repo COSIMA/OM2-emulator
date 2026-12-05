@@ -370,7 +370,7 @@
 <span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">autoregressive_rollout</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prior</span><span class="p">,</span> <span class="n">forcing_sequence</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">target_indices</span><span class="p">,</span> <span class="n">initial_index</span><span class="p">,</span> <span class="n">constraint</span><span class="p">,</span> <span class="n">members</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Free-running rollout from one initial state, for ``members`` members at once (each a separate</span>
+<span class="sd">    Free-running rollout from one initial state, for `members` members at once (each a separate</span>
 <span class="sd">    sample for a stochastic model; 1 for a deterministic one).</span>
 
 <span class="sd">    prior            (n_prior, P, H, W) the true initial states, oldest first</span>
@@ -604,15 +604,15 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">leading_growth_mode</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">month</span><span class="p">,</span> <span class="n">n_iter</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Fastest-growing small perturbation of the one-step map around the true</span>
-<span class="sd">    state at ``month`` (forcing fixed at the following month), by power</span>
+<span class="sd">    state at `month` (forcing fixed at the following month), by power</span>
 <span class="sd">    iteration with finite-difference Jacobian-vector products.</span>
 
 <span class="sd">    With n_prior &gt; 1 the iteration runs on the stacked prior states (the</span>
-<span class="sd">    shift-and-append form of the rollout), so ``growth`` is the per-step</span>
+<span class="sd">    shift-and-append form of the rollout), so `growth` is the per-step</span>
 <span class="sd">    amplification factor of autoregressive rollouts linearised about that</span>
 <span class="sd">    state: &gt; 1 means small perturbations grow by that factor every step.</span>
 
-<span class="sd">    Returns {"growth", "history", "mode", "names", "month"}: ``mode`` is the</span>
+<span class="sd">    Returns {"growth", "history", "mode", "names", "month"}: `mode` is the</span>
 <span class="sd">    (P, H, W) newest-state part of the leading perturbation, unit RMS, NaN on land.</span>
 <span class="sd">    """</span>
     <span class="n">device</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">())</span><span class="o">.</span><span class="n">device</span>

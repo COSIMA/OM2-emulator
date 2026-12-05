@@ -300,8 +300,8 @@
 <span class="sd">by those stamps (RerunYear), not by their position, so it does not matter how they are grouped into files.</span>
 
 <span class="sd">The data arrives a model year at a time (watch_and_pull), each year is turned into one memory-mappable file of</span>
-<span class="sd">physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen (fit_</span>
-<span class="sd">normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).</span>
+<span class="sd">physical values (ingest_year), the normalisation is fitted once on the first FIT_YEARS and then frozen</span>
+<span class="sd">(fit_normalisation), and every new year starts a training increment from the last checkpoint (native_train.py).</span>
 
 <span class="sd">Grid: everything at the 69,809 ocean cells of the 300 x 360 grid (the monthly data's mask), as daily.py.</span>
 <span class="sd">"""</span>
@@ -790,8 +790,8 @@
 <div class="viewcode-block" id="restoring_salt_flux">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.restoring_salt_flux">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">restoring_salt_flux</span><span class="p">(</span><span class="n">sss</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">top_cell_mass</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x coupler.salinity_</span>
-<span class="sd">    restoring (which gives it as the equivalent freshwater flux)."""</span>
+<span class="w">    </span><span class="sd">"""MOM's salinity restoring as the salt flux it is (psu kg/m2/s into the ocean): -S_REF x</span>
+<span class="sd">    coupler.salinity_restoring (which gives it as the equivalent freshwater flux)."""</span>
     <span class="k">return</span> <span class="o">-</span><span class="n">S_REF</span> <span class="o">*</span> <span class="n">salinity_restoring</span><span class="p">(</span><span class="n">sss</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">top_cell_mass</span><span class="p">,</span> <span class="n">cell_area</span><span class="p">)</span></div>
 
 
@@ -835,7 +835,8 @@
 <span class="sd">    Least-squares fits, per cell, of the mean and then the variance of the anomalies, on basis() (N_BASIS functions:</span>
 <span class="sd">    the seasonal cycle, and the diurnal cycle modulated by the season), of the state and of the coupled fluxes, over</span>
 <span class="sd">    `years`, on the CPU: one worker process per year reads and sums its year (reading /scratch is what takes the time:</span>
-<span class="sd">    one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved to cache/normalisation.pt:</span>
+<span class="sd">    one process managed ~250 MB/s), and the sums are added. The first pass's means go to the workers by file. Saved</span>
+<span class="sd">    to cache/normalisation.pt:</span>
 <span class="sd">        state_mean, state_var   (N_BASIS, 6, N)  coefficients;  flux_mean (N_BASIS, 5, N)</span>
 <span class="sd">        state_std_floor (6, N)  the std is never below it: the columns' std is constant (their annual rms), the</span>
 <span class="sd">                                surface's floored at SURFACE_STD_FLOOR x its annual rms (as daily.py)</span>
@@ -1011,9 +1012,9 @@
 <div class="viewcode-block" id="river_mouths">
 <a class="viewcode-back" href="../../appendix/library.html#Experiment.native.river_mouths">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">river_mouths</span><span class="p">(</span><span class="n">coupler</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms) passes MOUTH_FLUX at any time of</span>
-<span class="sd">    FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their ocean neighbours (the 8 around them:</span>
-<span class="sd">    the runoff lands in a neighbouring cell some years). Longitude periodic."""</span>
+<span class="w">    </span><span class="sd">"""(N,) bool: the cells where the fitted daily-mean heat flux (Normalisation.flux without its diurnal terms)</span>
+<span class="sd">    passes MOUTH_FLUX at any time of FIRST_YEAR-1980 (open-ocean fluxes stay within a few hundred W/m2), and their</span>
+<span class="sd">    ocean neighbours (the 8 around them: the runoff lands in a neighbouring cell some years). Longitude periodic."""</span>
     <span class="n">steps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">year_start_step</span><span class="p">(</span><span class="n">FIRST_YEAR</span><span class="p">),</span> <span class="n">year_start_step</span><span class="p">(</span><span class="mi">1981</span><span class="p">),</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">STEPS_PER_DAY</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">coupler</span><span class="o">.</span><span class="n">mask</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">daily</span> <span class="o">=</span> <span class="n">basis</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">coupler</span><span class="o">.</span><span class="n">normalisation</span><span class="o">.</span><span class="n">flux_mean</span><span class="p">)[:,</span> <span class="p">:</span><span class="mi">7</span><span class="p">]</span>                 <span class="c1"># the mean and 3 annual harmonics</span>
     <span class="n">heat</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"sb,bn-&gt;sn"</span><span class="p">,</span> <span class="n">daily</span><span class="p">,</span> <span class="n">coupler</span><span class="o">.</span><span class="n">normalisation</span><span class="o">.</span><span class="n">flux_mean</span><span class="p">[:</span><span class="mi">7</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
