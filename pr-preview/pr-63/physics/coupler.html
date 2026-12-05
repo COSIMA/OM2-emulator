@@ -311,16 +311,76 @@ own surface change over the step being predicted, which the network learned to r
 <section id="the-bulk-formulae-b">
 <h2>The bulk formulae <span class="math notranslate nohighlight">\(B\)</span><a class="headerlink" href="#the-bulk-formulae-b" title="Link to this heading">¶</a></h2>
 <p>CICE’s <code class="docutils literal notranslate"><span class="pre">gfdl_ocean_fluxes</span></code> → <code class="docutils literal notranslate"><span class="pre">surface_flux_1d</span></code> (<code class="docutils literal notranslate"><span class="pre">ncar_ocean_fluxes</span></code>, the Large–Yeager formulae), ported line by line
-(<code class="docutils literal notranslate"><span class="pre">coupler.open_ocean_fluxes</span></code>):</p>
+(<code class="docutils literal notranslate"><span class="pre">coupler.open_ocean_fluxes</span></code>).</p>
+<p><strong>Inputs.</strong> From JRA55-do, remapped to the ocean grid with ACCESS-OM2’s own weights: the near-surface air
+temperature <span class="math notranslate nohighlight">\(T_a\)</span> and specific humidity <span class="math notranslate nohighlight">\(q_a\)</span>, the wind <span class="math notranslate nohighlight">\(\mathbf u_a\)</span> and the sea-level pressure; the formulae take
+them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the surface current <span class="math notranslate nohighlight">\(\mathbf u_o\)</span>.</p>
+<p><strong>Wind speed.</strong> The air moves relative to the ocean surface with</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+\Delta\mathbf u_{o\to a} = \mathbf u_o - \mathbf u_a,
+\qquad
+W = \sqrt{|\Delta\mathbf u_{o\to a}|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
+\]</div>
+</div>
+<p><span class="math notranslate nohighlight">\(W\)</span>, not <span class="math notranslate nohighlight">\(|\Delta\mathbf u_{o\to a}|\)</span>, is the speed in every formula below. The gust <span class="math notranslate nohighlight">\(U_\text{gust}\)</span> (<code class="docutils literal notranslate"><span class="pre">GUST</span></code>) stands
+for the wind variability within a record that the mean wind misses: it keeps <span class="math notranslate nohighlight">\(W \geq 1\)</span> m s⁻¹, so the turbulent
+fluxes do not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the
+direction of the stress.</p>
+<p><strong>Fluxes.</strong> Upward, from the ocean:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+Q_\text{sens} = \rho_a\, c_p\, C_H\, W\, (\text{SST} - \theta_a),
+\qquad
+E = \rho_a\, C_E\, W\, \big[q_s(\text{SST}) - q_a\big],
+\]</div>
+</div>
+<p>and the stress on the ocean</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+\boldsymbol\tau_{a\to o} = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u_{o\to a},
+\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(\rho_a\)</span> the air density, <span class="math notranslate nohighlight">\(c_p = 1005\)</span> J kg⁻¹ K⁻¹, <span class="math notranslate nohighlight">\(\theta_a\)</span> the air’s potential temperature and <span class="math notranslate nohighlight">\(q_s\)</span> the
+saturation specific humidity at the SST. The transfer coefficients <span class="math notranslate nohighlight">\(C_D\)</span>, <span class="math notranslate nohighlight">\(C_H\)</span>, <span class="math notranslate nohighlight">\(C_E\)</span> (dimensionless) start from
+their Large–Yeager neutral values at 10 m, functions of <span class="math notranslate nohighlight">\(W\)</span>, and are corrected for stability in two iterations.</p>
+<p><strong>Saturation humidity.</strong> <span class="math notranslate nohighlight">\(q_s(\text{SST})\)</span> comes from the saturation vapour pressure <span class="math notranslate nohighlight">\(e_s\)</span> at the SST
+(<code class="docutils literal notranslate"><span class="pre">coupler.saturation_vapour_pressure</span></code>, GFDL’s <code class="docutils literal notranslate"><span class="pre">compute_es_k</span></code>): the Goff–Gratch formula over water for
+<span class="math notranslate nohighlight">\(T \geq T_0 = 273.15\)</span> K,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+\log_{10} e_w = -7.90298\left(\frac{T_b}{T} - 1\right) + 5.02808\,\log_{10}\frac{T_b}{T}
+- 1.3816\times10^{-7}\left[10^{\,11.344\,(1 - T/T_b)} - 1\right]
++ 8.1328\times10^{-3}\left[10^{\,-3.49149\,(T_b/T - 1)} - 1\right] + \log_{10} 101\,324.6,
+\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(T\)</span> the SST in K, <span class="math notranslate nohighlight">\(T_b = 373.15\)</span> K and <span class="math notranslate nohighlight">\(e_w\)</span> in Pa; its counterpart over ice (<span class="math notranslate nohighlight">\(e_i\)</span>) below <span class="math notranslate nohighlight">\(T_0 - 20\)</span> K; and
+in between the linear blend <span class="math notranslate nohighlight">\(e_s = \big[(T_0 - T)\,e_i + (T - T_0 + 20\ \text{K})\,e_w\big] / 20\ \text{K}\)</span>. The
+ocean is never much colder than <span class="math notranslate nohighlight">\(-2\)</span> °C, so this is the water formula, with at most a 10% share of ice near
+freezing. (MOM looks <span class="math notranslate nohighlight">\(e_s\)</span> up in a 0.1 K table of this function; the port evaluates it.) Then</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+q_s = \frac{\varepsilon\, e_s}{p - (1 - \varepsilon)\, e_s},
+\qquad \varepsilon = \frac{R_d}{R_v} = \frac{287.04\ \text{J kg}^{-1}\,\text{K}^{-1}}{461.50\ \text{J kg}^{-1}\,\text{K}^{-1}} \approx 0.622,
+\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(p\)</span> the sea-level pressure. There is no factor 0.98 for the lower vapour pressure over salt water: Large and
+Yeager include it, ACCESS-OM2’s CICE path (<code class="docutils literal notranslate"><span class="pre">use_mixing_ratio</span> <span class="pre">=</span> <span class="pre">F</span></code>) does not, and the port follows ACCESS-OM2.</p>
+<p><strong>Outputs</strong>, positive into the ocean:</p>
 <ul class="simple">
-<li><p>inputs: air temperature, specific humidity, wind, sea-level pressure (JRA55-do, remapped to the ocean grid with
-ACCESS-OM2’s own weights), the SST and the surface current;</p></li>
-<li><p>the relative wind <span class="math notranslate nohighlight">\(\mathbf u_\text{ocean} - \mathbf u_\text{air}\)</span> with a 1 m s⁻¹ gust;</p></li>
-<li><p>two iterations of the stability-dependent transfer coefficients;</p></li>
-<li><p>outputs, positive into the ocean: heat <span class="math notranslate nohighlight">\(-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)\)</span>, freshwater <span class="math notranslate nohighlight">\(-E\)</span>,
-wind stress <span class="math notranslate nohighlight">\(-\rho_a c_d |\Delta\mathbf u|\,\Delta\mathbf u\)</span>;</p></li>
-<li><p>times the open-water fraction <span class="math notranslate nohighlight">\(1 - a_\text{ice}\)</span>.</p></li>
+<li><p>heat: <span class="math notranslate nohighlight">\(-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)\)</span>, with <span class="math notranslate nohighlight">\(L_v = 2.501\times10^{6}\)</span> J kg⁻¹ and the upward
+longwave <span class="math notranslate nohighlight">\(\sigma\,\text{SST}^4\)</span> (<span class="math notranslate nohighlight">\(\sigma = 5.67\times10^{-8}\)</span> W m⁻² K⁻⁴);</p></li>
+<li><p>freshwater: <span class="math notranslate nohighlight">\(-E\,L_v / L_\text{MOM}\)</span>, as MOM receives it (<span class="math notranslate nohighlight">\(L_\text{MOM} = 2.500\times10^{6}\)</span> J kg⁻¹: MOM turns
+CICE’s latent heat into evaporation with its own value);</p></li>
+<li><p>wind stress: <span class="math notranslate nohighlight">\(\boldsymbol\tau_{a\to o}\)</span>.</p></li>
 </ul>
+<p>Each is multiplied by the open-water fraction <span class="math notranslate nohighlight">\(1 - a_\text{ice}\)</span> of the cell: the formulae hold over open water only.
+What passes through the ice does not depend on the ocean surface and stays in ACCESS-OM2’s own flux <span class="math notranslate nohighlight">\(F_\text{OM2}\)</span>.</p>
 <p>They are evaluated on <strong>every 3-hourly record</strong> and averaged (monthly-mean weather gets the latent heat wrong by
 ~25 W m⁻², the formulae are that nonlinear). Offline check against MOM’s daily output (2010): sensible, latent and
 longwave heat and evaporation reproduced with R² = 1.0000.</p>
@@ -346,7 +406,8 @@ the ice</strong>: CICE’s drag law (<code class="docutils literal notranslate">
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-\boldsymbol\tau_\text{ice→ocean} = -a_\text{ice}\,\rho_w\,c_{io}\,|\mathbf u_o - \mathbf u_i|\,(\mathbf u_o - \mathbf u_i)
+\boldsymbol\tau_{i\to o} = -a_\text{ice}\,\rho_w\,c_{io}\,|\Delta\mathbf u_{o\to i}|\,\Delta\mathbf u_{o\to i},
+\qquad \Delta\mathbf u_{o\to i} = \mathbf u_o - \mathbf u_i
 \]</div>
 </div>
 <p>on ACCESS-OM2’s <strong>own</strong> daily ocean and ice velocities and concentration. Its monthly means match CICE’s monthly
