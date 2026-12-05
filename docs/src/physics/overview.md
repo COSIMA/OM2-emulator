@@ -17,7 +17,7 @@ spin-up, 1970–2018. Six fields, each a z-score (see [data](../numerics/data.md
 
 | Variable | Units | What it is | Why it is in the state |
 |---|---|---|---|
-| `ocean_heat_content_2d` (OHC) | J m⁻² | full-depth column heat content, $\rho_0 c_p \int \theta\,dz$ | the quantity of interest |
+| `ocean_heat_content_2d` (OHC) | J m⁻² | full-depth column heat content, $\rho_0 c_p \int \theta\,\mathrm{d}z$ | the quantity of interest |
 | `ocean_freshwater_content_2d` | kg m⁻² | full-depth column freshwater content | its salt counterpart |
 | `sst` | K | sea surface temperature | the coupler's heat flux and evaporation depend on it |
 | `sss` | psu | sea surface salinity | MOM's salinity restoring depends on it |
