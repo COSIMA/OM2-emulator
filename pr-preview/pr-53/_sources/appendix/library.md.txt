@@ -1,7 +1,7 @@
 # Library
 
 The API of `src/`, from its docstrings: every module, and its public (no leading underscore) classes and functions
-that have one. The build fails if a module of `src/` is missing from this page (`conf.py`; Oceananigans' `checkdocs`).
+that have one.
 Every name: {ref}`genindex`.
 
 ## Grid
