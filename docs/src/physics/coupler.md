@@ -25,15 +25,52 @@ own surface change over the step being predicted, which the network learned to r
 ## The bulk formulae $B$
 
 CICE's `gfdl_ocean_fluxes` → `surface_flux_1d` (`ncar_ocean_fluxes`, the Large–Yeager formulae), ported line by line
-(`coupler.open_ocean_fluxes`):
+(`coupler.open_ocean_fluxes`).
 
-- inputs: air temperature, specific humidity, wind, sea-level pressure (JRA55-do, remapped to the ocean grid with
-  ACCESS-OM2's own weights), the SST and the surface current;
-- the relative wind $\mathbf u_\text{ocean} - \mathbf u_\text{air}$ with a 1 m s⁻¹ gust;
-- two iterations of the stability-dependent transfer coefficients;
-- outputs, positive into the ocean: heat $-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)$, freshwater $-E$,
-  wind stress $-\rho_a c_d |\Delta\mathbf u|\,\Delta\mathbf u$;
-- times the open-water fraction $1 - a_\text{ice}$.
+**Inputs.** From JRA55-do, remapped to the ocean grid with ACCESS-OM2's own weights: the near-surface air
+temperature $T_a$ and specific humidity $q_a$, the wind $\mathbf u_a$ and the sea-level pressure; the formulae take
+them all at 10 m, as ACCESS-OM2 does. From the emulator: the SST (in K) and the surface current $\mathbf u_o$.
+
+**Wind speed.** The air moves relative to the ocean surface with
+
+$$
+\Delta\mathbf u = \mathbf u_o - \mathbf u_a,
+\qquad
+W = \sqrt{|\Delta\mathbf u|^2 + U_\text{gust}^2}, \quad U_\text{gust} = 1\ \text{m s}^{-1}.
+$$
+
+$W$, not $|\Delta\mathbf u|$, is the speed in every formula below. The gust $U_\text{gust}$ (`GUST`) stands for the
+wind variability within a record that the mean wind misses: it keeps $W \geq 1$ m s⁻¹, so the turbulent fluxes do
+not vanish in calm air, or where the current moves with the wind. It changes only the speed, never the direction of
+the stress.
+
+**Fluxes.** Upward, from the ocean:
+
+$$
+Q_\text{sens} = \rho_a\, c_p\, C_H\, W\, (\text{SST} - \theta_a),
+\qquad
+E = \rho_a\, C_E\, W\, \big(q_s(\text{SST}) - q_a\big),
+$$
+
+and the stress on the ocean
+
+$$
+\boldsymbol\tau = \rho_a\, C_D\, W\, (\mathbf u_a - \mathbf u_o) = -\rho_a\, C_D\, W\, \Delta\mathbf u,
+$$
+
+with $\rho_a$ the air density, $c_p = 1005$ J kg⁻¹ K⁻¹, $\theta_a$ the air's potential temperature and $q_s$ the
+saturation specific humidity at the SST. The transfer coefficients $C_D$, $C_H$, $C_E$ (dimensionless) start from
+their Large–Yeager neutral values at 10 m, functions of $W$, and are corrected for stability in two iterations.
+
+**Outputs**, positive into the ocean:
+
+- heat: $-(Q_\text{sens} + L_v E + \sigma\,\text{SST}^4)$, with $L_v = 2.501\times10^{6}$ J kg⁻¹ and the upward
+  longwave $\sigma\,\text{SST}^4$ ($\sigma = 5.67\times10^{-8}$ W m⁻² K⁻⁴);
+- freshwater: $-E\,L_v / L_\text{MOM}$, as MOM receives it ($L_\text{MOM} = 2.500\times10^{6}$ J kg⁻¹: MOM turns
+  CICE's latent heat into evaporation with its own value);
+- wind stress: $\boldsymbol\tau$;
+
+each times the open-water fraction $1 - a_\text{ice}$.
 
 They are evaluated on **every 3-hourly record** and averaged (monthly-mean weather gets the latent heat wrong by
 ~25 W m⁻², the formulae are that nonlinear). Offline check against MOM's daily output (2010): sensible, latent and
