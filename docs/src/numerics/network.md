@@ -17,6 +17,14 @@ widths follow the monthly network's 16 physical inputs, so it is the same size. 
 
 ## UNet
 
+```{figure} unet.svg
+:alt: UNet schematic: two stride-2 encoder levels, a bottleneck and a decoder with skips; adds the change to x_t
+:width: 100%
+
+One step of the monthly network. The daily network is the same with 28 physical input channels (four states and
+the forcing) and the same widths.
+```
+
 Two stride-2 encoder levels (to 1/4 resolution), a bottleneck of three 3×3 convolutions (a 7×7 receptive field
 with fewer weights), and a decoder with skip connections from both encoder levels; ~1.6 million parameters at width
 multiplier 4. Design choices that mattered:
