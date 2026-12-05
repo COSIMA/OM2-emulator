@@ -867,13 +867,13 @@ class StepPrefetcher:
 STATE_LIMIT = 500.0  # |z| beyond which a rollout counts as blown up. ACCESS-OM2's own states reach |z| ~ 50-80 (SST at
                      # the sea-ice edge, where the std is small; the columns as they drift), so this catches only blow-ups
 
-# The free runs' grid-scale dissipation (NativeDissipation): one Laplacian step of this strength on the surface z-scores
-# after every step. From a sweep of 8 strengths (1981, the pilot's 1,200-update network, 8 members each, with the
-# river-mouth transport): below 1.6e-4 the run left range in September; from 1.6e-4 to 1.3e-3 the error at month 12
-# fell from 0.82 to 0.49 degC (SST) and 0.73 to 0.31 psu (SSS), little more beyond; at 1.3e-3 a day of it changes
-# ACCESS-OM2's own daily SST by 6% and SSS by 9% of their true day-to-day change, energy above 2,000 km stays within
-# 3% of ACCESS-OM2's, and the ensemble spread is ~2.7x smaller than at 1.6e-4. The columns are left alone: diffusing
-# their z-scores would change their ocean totals. Training does not use it.
+# The free runs' grid-scale dissipation (NativeDissipation): one Laplacian step of this strength on the surface
+# z-scores after every 1.5-h step (16 a day). From a sweep of 8 strengths (1981, the pilot's 1,200-update network, 8
+# members each, with the river-mouth transport): below 1.6e-4 the run left range in September; from 1.6e-4 to 1.3e-3
+# the error at month 12 fell from 0.82 to 0.49 degC (SST) and 0.73 to 0.31 psu (SSS), little more beyond; at 1.3e-3 a
+# day of it changes ACCESS-OM2's own daily SST by 6% and SSS by 9% of their true day-to-day change, energy above 2,000
+# km stays within 3% of ACCESS-OM2's, and the ensemble spread is ~2.7x smaller than at 1.6e-4. The columns are left
+# alone: diffusing their z-scores would change their ocean totals. Training does not use it.
 DISSIPATION = 1.3e-3
 VECTORS = [4, 5]                                          # u, v: they change sign across the tripole fold
 # The network's inputs that are grid components of vectors (its first layer flips them across the fold): u and v of

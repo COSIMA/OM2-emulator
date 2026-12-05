@@ -26,9 +26,10 @@ What each daily field is:
     freshwater flux        pme_river (precipitation - evaporation + runoff + sea-ice melt water; it matches monthly
                            pme_net + runoff to 1e-12 kg/m2/s) - 1000 sfc_salt_flux_ice / S_REF, as the monthly data's
                            (om2_grid.surface_freshwater_flux). ACCESS-OM2 saves no daily sfc_salt_flux_ice; CICE's is
-                           exactly -RHOI S_ICE 1e-3 dvidtt (dvidtt in m/s; ice made at the fixed ice salinity takes
-                           its salt from the ocean): checked on Gadi against the monthly sfc_salt_flux_ice, R^2
-                           0.99999 every year 1970-2018, rms difference 4e-10 against 1.6e-7 kg/m2/s (round-off).
+                           exactly -RHOI S_ICE 1e-3 dvidtt (dvidtt in m/s, from the files' cm/day; ice made at the
+                           fixed ice salinity takes its salt from the ocean): checked on Gadi against the monthly
+                           sfc_salt_flux_ice, R^2 0.99999 every year 1970-2018, rms difference 4e-10 against
+                           1.6e-7 kg/m2/s (round-off).
     aice                   prescribed to the coupler (the open-water fraction)
     ice-ocean stress       the stress ACCESS-OM2's ice put on ACCESS-OM2's ocean, rebuilt with CICE's drag law from
                            their own daily velocities and concentration (ice_ocean_stress), averaged onto the t-cells:
@@ -191,7 +192,7 @@ def monthly_to_daily(monthly, month_starts, dates):
 def read_daily_year(year, ocean_cells, folder=DAILY_DIR):
     """
     One year of daily fields at the ocean cells, each (days, N) float32:
-        sst (degC), sss, u_surf, v_surf, total_surface_heat_flx (W/m2), ocean_freshwater_flux (kg/m2/s),
+        sst (K), sss (psu), u_surf, v_surf (m/s), total_surface_heat_flx (W/m2), ocean_freshwater_flux (kg/m2/s),
         aice (0..1), ice_tau_x, ice_tau_y (N/m2 into the ocean, averaged onto the t-cells)
     plus "dates" (days,) datetime64.
     """
@@ -324,7 +325,7 @@ def build_daily_fields(monthly_path, out_path, years=range(1970, 2019), fit_year
         flux_mean.append(mean)
         flux_scale.append(float(np.sqrt(((std.astype(np.float64) ** 2) * weight).sum(1).mean())))
 
-    units = {"ocean_heat_content_2d": "J/m2", "ocean_freshwater_content_2d": "kg m-2", "sst": "degC", "sss": "psu",
+    units = {"ocean_heat_content_2d": "J/m2", "ocean_freshwater_content_2d": "kg m-2", "sst": "K", "sss": "psu",
              "u_surf": "m/s", "v_surf": "m/s"}
     saved = {
         "state_z": torch.from_numpy(np.stack(state_z, axis=1)),

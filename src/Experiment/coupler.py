@@ -106,11 +106,11 @@ MAX_RECORDS = 31 * 8            # 3-hourly records in the longest month
 # ---------------------------------------------------------------------------------------------------------
 # Constants, as in cice5 drivers/auscom/ice_constants.F90 and GFDL surface_flux_mod
 # ---------------------------------------------------------------------------------------------------------
-RDGAS, RVGAS, CP_AIR, GRAV, VONKAR = 287.04, 461.50, 1005.0, 9.80616, 0.4
+RDGAS, RVGAS, CP_AIR, GRAV, VONKAR = 287.04, 461.50, 1005.0, 9.80616, 0.4   # J/kg/K, J/kg/K, J/kg/K, m/s2, -
 LVAP = 2.501e6                  # latent heat of vaporisation in CICE (J/kg)
 HLV_MOM = 2.500e6               # MOM's: MOM's evaporation (kg/m2/s) = CICE's latent heat / HLV_MOM
 SIGMA = 567.0e-10               # Stefan-Boltzmann (W/m2/K4)
-TFFRESH = 273.15
+TFFRESH = 273.15                # K, freezing point of fresh water
 D622 = RDGAS / RVGAS
 D378 = 1.0 - D622
 D608 = D378 / D622
