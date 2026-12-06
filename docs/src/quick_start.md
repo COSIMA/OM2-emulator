@@ -28,7 +28,7 @@ Interactively, open the notebook with the project's kernel and run all cells. A 
 exist in its run folder and trains only the stages that have none, so re-running it after training goes straight to
 the tests.
 
-As a batch job (training takes hours), see [running on HPC](running_on_hpc.md):
+As a batch job (training takes hours), submit from the root of your clone; see [running on HPC](running_on_hpc.md):
 
 ```bash
 # Setonix: one node, 8 MI250X GCDs, data parallel
@@ -37,6 +37,9 @@ sbatch --export=ALL,NOTEBOOK=Ocean_Emulator_Daily,SEED=42 jobs/run_notebook.slur
 # Gadi: one GPU
 qsub -v NOTEBOOK=Ocean_Emulator_UNet_CRPS,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.pbs
 ```
+
+The job takes the notebook from git at `NOTEBOOK_COMMIT`, so commit any change to its Settings before submitting.
+The data paths need no change: the notebooks pick Gadi's or Setonix's.
 
 The executed notebook, with every output and figure, is written to `runs/`; trained weights to the notebook's
 `RUN_DIR` (one folder per training stage) and figures to its `FIG_DIR`.
