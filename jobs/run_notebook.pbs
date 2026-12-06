@@ -4,6 +4,8 @@
 # and environment as the ARE JupyterLab session it was developed in; only the
 # queue (and walltime) differ.
 #
+# Submit from the root of your clone: the job runs the notebook there (REPO) and writes runs/ there.
+#
 #   qsub -v NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.pbs
 #   qsub -N om2-control -l walltime=6:00:00 -v NOTEBOOK=Control_RYF,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.pbs
 #
@@ -31,11 +33,15 @@
 #PBS -l storage=gdata/cj50+gdata/e14+gdata/v46+gdata/p73+gdata/v45+gdata/x77+gdata/fs38+gdata/ik11+gdata/oi10+gdata/xp65+gdata/g40+gdata/ol01+gdata/nm47+gdata/dk92+gdata/rv74+gdata/rq0+gdata/qv56
 #PBS -l wd
 #PBS -j oe
-#PBS -o /home/156/txs156/uom/OM2-emulator/runs/
+#PBS -o runs/
 
 set -euo pipefail
 
-REPO=/home/156/txs156/uom/OM2-emulator
+REPO=$PBS_O_WORKDIR   # where qsub was run: the root of the clone
+if [ ! -d "$REPO/src/Experiment" ]; then
+    echo "Run qsub from the root of your OM2-emulator clone (not $REPO)" >&2
+    exit 1
+fi
 # Start from no modules: ~/.bashrc loads conda/analysis3, cuda and openmpi/4.1.7,
 # and pet/2025.05 needs openmpi/4.1.5 (the first submission failed on this conflict).
 module purge
