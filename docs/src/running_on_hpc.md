@@ -42,7 +42,7 @@ source /software/projects/pawsey0364/txs156/venvs/om2-emulator/bin/activate
 The venv carries Lightning, xarray, netCDF4 and a Jupyter kernelspec named `om2-emulator`; notebooks must run on
 that kernel (the container's default `python3` kernel has no Lightning).
 
-**Submit.**
+**Submit**, from the root of your clone (the job runs the notebook there and writes `runs/` there):
 
 ```bash
 sbatch --export=ALL,NOTEBOOK=Ocean_Emulator_Daily,SEED=42,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.slurm
@@ -89,7 +89,7 @@ module load pet/2025.05
 export PYTHONUSERBASE=/g/data/v46/txs156/python-userbase
 ```
 
-**Submit.**
+**Submit**, from the root of your clone (the job runs the notebook there and writes `runs/` there):
 
 ```bash
 qsub -v NOTEBOOK=Ocean_Emulator_UNet_CRPS,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.pbs
@@ -100,11 +100,12 @@ qsub -N om2-daily -l walltime=24:00:00 -v NOTEBOOK=Ocean_Emulator_Daily,NOTEBOOK
 job-local disk and the `/g/data` projects the inputs live in (`-l storage=...`). With 141 GB on the GPU, the monthly
 notebooks put the whole weather cache on the GPU when it fits with 40 GB to spare.
 
-**Data paths.** The Settings cells point at Setonix (`/software/projects/pawsey0364/...`). On Gadi set `DATA_PATH`,
-`GRID_PATH`, `RESTORE_TARGET_PATH` (and for the daily notebook `DATA_DIR`, and `DAILY_DIR` in `src/Experiment/daily.py` and its
-copy in the notebook's data cell) to the Gadi copies under
-`/g/data/nm47/txs156/OM2-emulator/data/`, and `REPO` to your clone. The coupler's raw inputs (JRA55-do in `qv56`,
-ACCESS-OM2 output in `ik11`) are read directly on Gadi when a cache has to be built.
+**Data paths.** The Settings cells pick them by machine. On Gadi (where `/g/data` exists) the data and the caches
+are under `/g/data/nm47/txs156/OM2-emulator/data/`, the grid is `/g/data/ik11/grids/ocean_grid_10.nc` and the
+salinity restoring target is ACCESS-OM2's own (`/g/data/ik11/inputs/access-om2/input_20201102/mom_1deg/`). `REPO`
+is the clone the notebook runs in. Only the daily notebook's `DAILY_DIR` (also in `src/Experiment/daily.py`) points
+at Setonix: see [daily data on Gadi](#daily-data-on-gadi). The coupler's raw inputs (JRA55-do in `qv56`, ACCESS-OM2
+output in `ik11`) are read directly on Gadi when a cache has to be built.
 
 **One GPU, the whole batch.** A single copy holds every sample of a batch. The batch sizes in the Settings cells are
 totals, so nothing needs changing on an H200.
