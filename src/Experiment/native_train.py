@@ -22,8 +22,7 @@ from pathlib import Path
 import torch
 import torch.distributed as dist
 
-from Emulator import UNet, field_loss, grid_row_length_km, spectral_loss
-from .models import ForwardEmulator
+from Emulator import field_loss, grid_row_length_km, spectral_loss
 from . import native as nat
 
 DATA = Path("/software/projects/pawsey0364/txs156/OM2-emulator-data/data")
@@ -86,14 +85,7 @@ def build(device):
     grid = nat.Grid(MONTHLY_PATH, WEATHER_PATH, RESTORE_TARGET_PATH)
     normalisation = nat.Normalisation(torch.load(nat.NATIVE_CACHE / "normalisation.pt", weights_only=False)).to(device)
     coupler = nat.NativeCoupler(grid, normalisation, device)
-    # 4 states x 6 + 5 forcings; widths as the monthly network's 16 physical inputs (2 states + 4 forcings)
-    n_inputs, n_width = 4 * 6 + len(nat.FLUXES), 16
-    unet = UNet(input_channel_count=n_inputs, output_channel_count=6, width_multiplier=WIDTH_MULTIPLIER,
-                width_channel_count=n_width, vector_inputs=nat.NETWORK_VECTOR_INPUTS)
-    with torch.no_grad():                       # persistence start: the network's change is 0 everywhere
-        unet.dec3.conv.weight.zero_()
-        unet.dec3.conv.bias.zero_()
-    network = ForwardEmulator(unet, n_prognostic=6).to(memory_format=torch.channels_last)
+    network = nat.native_network(WIDTH_MULTIPLIER)
     network.tendency_network.compile()
     step = nat.NativeStep(network, coupler).to(device)
     with xr.open_dataset(GRID_PATH) as g:

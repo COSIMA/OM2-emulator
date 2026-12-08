@@ -8,19 +8,31 @@ the coupler leakage is a property of the step, which stays at 1.5 h; sub-daily e
 
     Stage A, the pool (no gradients). Each GPU runs RUNS_PER_GPU free runs from ACCESS-OM2's state at random training
         days, for the current maximum age (STAGES, see below), and keeps every day's mean state (the network's
-        60-day memory) and, every POOL_STRIDE_DAYS, the state of its last two steps: a start. With 16 GPUs that is
-        128 runs covering the date x age plane. The pool lives in GPU memory (~14 GB at 4 years) and is rebuilt every
-        POOL_EVERY epochs with the current weights, so its states are never more than POOL_EVERY epochs out of date.
+        60-day memory) and, every POOL_STRIDE_DAYS, the state of its last two steps: a start. The runs are free runs,
+        so each step is damped by the free runs' grid-scale dissipation (`native.NativeDissipation`; the training
+        windows are not). With 16 GPUs that is 256 runs covering the date x age plane. The pool lives in GPU memory
+        and is built once per stage, with the weights the stage starts from, and then kept: rebuilt every few epochs
+        with the current weights (the face-transport run, epochs 33-54), each pool came from a worse network than the
+        one before, its starts had drifted further, their loss was larger and the next updates worse: training loss
+        0.45 -> 1.88 and day-40 validation 0.47 -> 1.91 in 21 epochs.
         Training steps through STAGES (window length, gradient days, the pool's maximum age; age 0 = ACCESS-OM2's
         own state only) when the network is ready, not on a timetable: once validation has improved in the stage and
         then stopped (no gain of PLATEAU for PATIENCE epochs) and none of the current pool's runs went astray. If more
         than ASTRAY_FALLBACK of a new pool's runs go astray, it steps back.
     Stage B, training. A batch is BATCH_PER_GPU random pool starts (or ACCESS-OM2's own state, in proportion to the
-        pool's age-0 entries). Each is rolled out the stage's window (40 days: 640 steps). Gradients flow through
-        its gradient days of them, drawn at random every batch (the others run forward only): every day is scored,
-        the gradient days teach (back-propagating through a subset of steps: Aurora, and the sparse-timestep
-        emulators; see the docs). Each gradient step is recomputed in the backward pass instead of kept
-        (torch.utils.checkpoint). The GPUs average their gradients (all_reduce) and Adam takes one step.
+        pool's age-0 entries). Each is rolled out the stage's window (40 days: 640 steps). A pool start is scored on
+        its CHANGE: the target of each day is ACCESS-OM2's daily mean plus the start's own offset from it (the run's
+        mean of the day before the start minus ACCESS-OM2's), held fixed. Scored on the state instead, most of a pool
+        start's loss is that offset, which no step can remove (day-1 training loss 0.34 from pool starts, 0.086 from
+        ACCESS-OM2's), and its gradient teaches the network to pull any state toward ACCESS-OM2's within a day: a slow
+        bias (day-1 validation stayed 0.089 while day 40 rose to 1.91). In the pool stages the pool's windows are
+        short (FengWu's replay buffer, GraphCast's and ACE's short rollouts) and every ANCHOR_EVERY-th batch is
+        ANCHOR's window from ACCESS-OM2's own state, so the long windows the network was trained on stay in the
+        training. Gradients flow through its gradient days of them, drawn at random every batch (the others run
+        forward only): every day is scored, the gradient days teach (back-propagating through a subset of steps:
+        Aurora, and the sparse-timestep emulators; see the docs). Each gradient step is recomputed in the backward
+        pass instead of kept (`torch.utils.checkpoint`). The GPUs average their gradients (all_reduce) and Adam takes
+        one step.
 
 Data: the compact per-year files `ingest_year` writes (`train_YYYY.pt`: the coupler's per-step inputs and ACCESS-OM2's
 daily means), copied by the job to each node's NVMe (`TRAIN_CACHE`), and the 3-hourly weather cache. The weather and
@@ -41,8 +53,7 @@ import torch
 import torch.distributed as dist
 from torch.utils.checkpoint import checkpoint as recompute_in_backward
 
-from Emulator import UNet, field_loss, grid_row_length_km, spectral_loss
-from .models import ForwardEmulator
+from Emulator import field_loss, grid_row_length_km, spectral_loss
 from . import native as nat
 
 DATA = Path("/software/projects/pawsey0364/txs156/OM2-emulator-data/data")
@@ -59,26 +70,29 @@ WINDOW_DAYS = 40                  # the longest window, and validation's (Samudr
 BATCH_PER_GPU = 4
 BATCHES_PER_EPOCH = 30            # gradient steps an epoch (each BATCH_PER_GPU x GPUs samples): ~7.5 min on 16 GPUs
 EPOCHS = 100                      # 3,000 gradient steps
-RUNS_PER_GPU = 8
+RUNS_PER_GPU = 16
 POOL_STRIDE_DAYS = 5              # a pool start every this many days of a run
-POOL_EVERY = 3                    # epochs between pool rebuilds (90 gradient steps)
 STAGES = [                        # (window days, of which gradient days, the pool's maximum age): one stage on
     (5, 5, 0),                    # when the network is ready. Short windows first: a new network drifts far in 40
     (15, 5, 0),                   # days and is then taught mostly from states it should never reach (the first
     (40, 10, 0),                  # pilot's day-40 training error doubled in 90 steps); then the decided 40-day
-    (40, 10, 90),                 # windows with gradients through 10 random days; then older pool starts.
-    (40, 10, 365),
-    (40, 10, 1460),
+    (10, 10, 30),                 # windows with gradients through 10 random days; then pool starts, young first
+    (10, 10, 90),                 # (FengWu's are days old), in short windows with gradients through all of them.
 ]
+ANCHOR = (40, 10)                 # in the pool stages, every ANCHOR_EVERY-th batch: this window (days, gradient days)
+ANCHOR_EVERY = 2                  # from ACCESS-OM2's own state
 PATIENCE = 3                      # ready: validation has not improved by PLATEAU for this many epochs ...
 PLATEAU = 0.02                    # ... (relative), and none of the current pool's runs went astray
 ASTRAY_FALLBACK = 0.25            # step back an age if more than this fraction of a new pool's runs go astray
 LR = 1e-4
+POOL_LR_FACTOR = 0.3              # the learning rate in the pool stages (age > 0): pilots 3 and 4 got worse there at LR
 CLIP_NORM = 1.0                   # gradient-norm clip: one 40-day window's gradient never throws the weights off
 WARMUP_UPDATES = 50
 SPECTRAL_WEIGHT = 2.0
 WIDTH_MULTIPLIER = 4
 SNAPSHOT_EVERY = 5                # epochs between saved copies of the network (RUN/networks)
+# RUN/best.pt: the network of the epoch with the lowest validation so far (the mean over its WINDOW_DAYS days), so a
+# late decline (pilots 3 and 4, in the pool stage) cannot overwrite it
 VALID_STARTS = 16                 # validation: free rollouts of WINDOW_DAYS from ACCESS-OM2's state in VALID_YEAR
                                   # (one per GPU on 16 GPUs, so none waits)
 
@@ -229,6 +243,9 @@ class Pool:
 
     def __init__(self, data, coupler, step, n_runs, generator):
         self.data, self.coupler, self.step, self.n_runs, self.generator = data, coupler, step, n_runs, generator
+        # the free runs' grid-scale dissipation (native_freerun): the pool's runs are free runs, and without it every
+        # one of the second pilot's 90-day pool runs went astray, which drove its training back and damaged the network
+        self.dissipation = nat.NativeDissipation(coupler.mask.cpu(), nat.DISSIPATION).to(coupler.mask.device)
         self.max_age = 0
         self.daily = self.last2 = self.start_day = self.valid = None
 
@@ -261,7 +278,7 @@ class Pool:
                     with torch.autocast("cuda", dtype=torch.float16):
                         forcing, fluxes = c(memory.last2[:, -6:], inputs)
                         pred = self.step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
-                    memory = memory.advance(pred.float(), inputs["steps"], c)
+                    memory = memory.advance(self.dissipation(pred.float()), inputs["steps"], c)
                 self.daily[:, a] = memory.ring[:, -1].half()
                 # checked on the GPU (no wait for the CPU every day): the first stride a run blew up in, if it did
                 z = c.at_ocean(memory.last2).abs().amax(dim=(1, 2)).float()
@@ -321,11 +338,12 @@ class Pool:
 # =========================================================================================================
 
 def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area, input_noise=0.0,
-                n_days=WINDOW_DAYS):
+                n_days=WINDOW_DAYS, offset=None):
     """
     Roll each start `n_days` days on (the loader streams each day's inputs, prefetching the next) and score every
-    day's mean against ACCESS-OM2's. Returns (the loss of the gradient days, with gradients; every day's loss,
-    (`n_days`,) detached; the memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it
+    day's mean against ACCESS-OM2's, plus `offset` (B, 6, N) z if given (a pool start's own offset: its change is
+    scored). Returns (the loss of the gradient days, with gradients; every day's loss, (`n_days`,) detached; the
+    memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it
     starts from is held fixed (detached), so no gradient runs back through a chain of days.
     """
     c = step.coupler
@@ -361,7 +379,8 @@ def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, ma
                 memory = memory.advance(pred, inputs["steps"], c)
             mean, std = c.normalisation.state(inputs["steps"] - nat.STEPS_PER_DAY // 2)
             day_z = c.to_grid(((day_sum / nat.STEPS_PER_DAY - mean) / std).float())
-            truth = c.to_grid(data.day_z(days + day))
+            truth = data.day_z(days + day)
+            truth = c.to_grid(truth if offset is None else truth + offset)
             loss = sum(weight * fn(pred_t=day_z, target_t=truth, mask=mask, area=area, n_members=1) for weight, fn in losses)
         every_day.append(loss.detach())
         if with_grad:
@@ -391,13 +410,7 @@ def build(device):
     grid = nat.Grid(MONTHLY_PATH, WEATHER_PATH, RESTORE_TARGET_PATH)
     normalisation = nat.Normalisation(torch.load(nat.NATIVE_CACHE / "normalisation.pt", weights_only=False)).to(device)
     coupler = nat.NativeCoupler(grid, normalisation, device)
-    # 4 states x 6 + 5 forcings; widths as the monthly network's 16 physical inputs
-    unet = UNet(input_channel_count=4 * 6 + len(nat.FLUXES), output_channel_count=6, width_multiplier=WIDTH_MULTIPLIER,
-                width_channel_count=16, vector_inputs=nat.NETWORK_VECTOR_INPUTS)
-    with torch.no_grad():                       # persistence start: the network's change is 0 everywhere
-        unet.dec3.conv.weight.zero_()
-        unet.dec3.conv.bias.zero_()
-    network = ForwardEmulator(unet, n_prognostic=6).to(memory_format=torch.channels_last)
+    network = nat.native_network(WIDTH_MULTIPLIER)
     network.tendency_network.compile()
     step = nat.NativeStep(network, coupler).to(device)
     with xr.open_dataset(GRID_PATH) as g:
@@ -452,6 +465,7 @@ def main():
     scaler = torch.amp.GradScaler("cuda")
     epoch0, updates = 0, 0
     level, best_valid, since_best, improved = 0, math.inf, 0, False   # the stage (STAGES[level]) and the readiness test
+    best_ever = math.inf                                              # the lowest validation of the run (RUN/best.pt)
     checkpoint = RUN / "checkpoint.pt"
     if checkpoint.exists():
         saved = torch.load(checkpoint, map_location=device, weights_only=False)
@@ -460,6 +474,7 @@ def main():
         scaler.load_state_dict(saved["scaler"])
         epoch0, updates = saved["epoch"] + 1, saved["updates"]
         level, best_valid, since_best, improved = saved["level"], saved["best_valid"], saved["since_best"], saved["improved"]
+        best_ever = saved.get("best_ever", math.inf)
     if world > 1:                                # every GPU starts from rank 0's weights
         for p in step.network.parameters():
             dist.broadcast(p.data, 0)
@@ -469,7 +484,7 @@ def main():
 
     for epoch in range(epoch0, EPOCHS):
         t0 = time.time()
-        rebuild = epoch == epoch0 or epoch % POOL_EVERY == 0 or STAGES[level][2] != pool.max_age
+        rebuild = epoch == epoch0 or STAGES[level][2] != pool.max_age          # once per stage (Pool)
         while rebuild:
             max_age = STAGES[level][2]
             pool.build(max_age, allowed, loader)
@@ -487,15 +502,24 @@ def main():
                             "epoch": epoch, **pool.diagnostics}, RUN / "pools" / f"epoch{epoch:03d}_gpu{rank:02d}.pt")
         window, n_grad, max_age = STAGES[level]
         t_pool = time.time() - t0
-        losses_epoch, skipped, norms = [], 0, []
+        losses_epoch, pool_losses, skipped, norms = [], [], 0, []
         for b in range(BATCHES_PER_EPOCH):
-            memory, days, ages = pool.sample(BATCH_PER_GPU, allowed)
+            # the same batch kind on every GPU (by b), so their work is balanced
+            anchor = max_age > 0 and b % ANCHOR_EVERY == ANCHOR_EVERY - 1
+            if anchor:
+                days = allowed[torch.randint(len(allowed), (BATCH_PER_GPU,), generator=generator)]
+                memory, (n_days, n_days_grad) = data.true_start(days, coupler.to_grid), ANCHOR
+            else:
+                memory, days, ages = pool.sample(BATCH_PER_GPU, allowed)
+                n_days, n_days_grad = window, n_grad
+            # a start's offset from ACCESS-OM2 (0 from ACCESS-OM2's own state): its change is scored (Stage B)
+            offset = memory.ring[:, -1] - data.day_z(days - 1)
             # the same random gradient days on every GPU (a shared seed), so their work is balanced
-            grad_days = set(torch.randperm(window, generator=torch.Generator().manual_seed(epoch * 1000 + b))[:n_grad].tolist())
+            grad_days = set(torch.randperm(n_days, generator=torch.Generator().manual_seed(epoch * 1000 + b))[:n_days_grad].tolist())
             for group in optimizer.param_groups:
-                group["lr"] = LR * min(1.0, (updates + 1) / WARMUP_UPDATES)
+                group["lr"] = LR * min(1.0, (updates + 1) / WARMUP_UPDATES) * (POOL_LR_FACTOR if STAGES[level][2] > 0 else 1.0)
             loss, every_day, _ = window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area,
-                                             n_days=window)
+                                             n_days=n_days, offset=offset)
             bad = (~torch.isfinite(loss.detach())).float()
             if world > 1:
                 dist.all_reduce(bad)
@@ -512,7 +536,9 @@ def main():
                 scaler.update()
             torch.clear_autocast_cache()
             updates += 1
-            losses_epoch.append(every_day)
+            losses_epoch.append(torch.nn.functional.pad(every_day, (0, WINDOW_DAYS - n_days), value=float("nan")))
+            if not anchor and max_age > 0:
+                pool_losses.append(every_day.mean())
         t_train = time.time() - t0 - t_pool
 
         # Validation: ACCESS-OM2's state on VALID_STARTS days of VALID_YEAR, WINDOW_DAYS free, every day scored.
@@ -523,11 +549,14 @@ def main():
                 vmemory = data.true_start(per_gpu, coupler.to_grid)
                 _, vdays, _ = window_loss(step, coupler, data, vmemory, per_gpu, loader, set(), losses, mask, area)
                 valid = vdays
-        train_days = torch.stack(losses_epoch).mean(0)                       # (window,)
+        train_days = torch.stack(losses_epoch).nanmean(0)                    # (WINDOW_DAYS,): nan beyond every window
+        train_pool = torch.stack(pool_losses).mean() if pool_losses else torch.tensor(float("nan"), device=device)
         valid_days_loss = valid if valid is not None else torch.full((WINDOW_DAYS,), float("nan"), device=device)
         if world > 1:
             dist.all_reduce(train_days)
             train_days /= world
+            dist.all_reduce(train_pool)
+            train_pool /= world
             counted = torch.tensor(float(valid is not None), device=device)
             dist.all_reduce(counted)
             valid_days_loss = torch.nan_to_num(valid_days_loss)
@@ -535,6 +564,8 @@ def main():
             valid_days_loss /= counted.clamp(min=1)
         # Ready for older starts? (the same numbers on every GPU, so every GPU decides the same)
         valid_mean = float(valid_days_loss.mean())
+        new_best = valid_mean < best_ever
+        best_ever = min(best_ever, valid_mean)
         if valid_mean < best_valid * (1 - PLATEAU):
             improved = improved or best_valid < math.inf     # better than the stage's first epoch, not merely first
             best_valid, since_best = valid_mean, 0
@@ -546,13 +577,14 @@ def main():
             level, best_valid, since_best, improved = level + 1, math.inf, 0, False
         if rank == 0:
             row = {"epoch": epoch, "updates": updates, "max_age_days": max_age, "pool_s": round(t_pool), "train_s": round(t_train),
-                   "train_loss": float(train_days.mean()), "train_day1": float(train_days[0]), "train_last_day": float(train_days[-1]),
+                   "train_loss": float(train_days.nanmean()), "train_day1": float(train_days[0]),
+                   "train_last_day": float(train_days[torch.isfinite(train_days)][-1]), "train_pool_loss": float(train_pool),
                    "valid_loss": float(valid_days_loss.mean()), "valid_day1": float(valid_days_loss[0]),
                    "valid_day10": float(valid_days_loss[9]), "valid_day40": float(valid_days_loss[-1]), "skipped": skipped,
                    "grad_norm_median": float(np.median(norms)) if norms else float("nan"),
                    "grad_norm_max": max(norms) if norms else float("nan"),
                    "pool_astray_runs": astray, "window_days": window,
-                   "next_stage": "/".join(map(str, STAGES[level]))}
+                   "next_stage": "/".join(map(str, STAGES[level])), "best": new_best}
             print(row, flush=True)
             with open(RUN / "epochs.csv", "a", newline="") as f:
                 writer = csv.DictWriter(f, fieldnames=list(row))
@@ -561,8 +593,12 @@ def main():
                 writer.writerow(row)
             torch.save({"network": step.network.state_dict(), "optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(),
                         "epoch": epoch, "updates": updates,
-                        "level": level, "best_valid": best_valid, "since_best": since_best, "improved": improved}, str(checkpoint) + ".tmp")
+                        "level": level, "best_valid": best_valid, "since_best": since_best, "improved": improved,
+                        "best_ever": best_ever}, str(checkpoint) + ".tmp")
             os.replace(str(checkpoint) + ".tmp", checkpoint)
+            if new_best:
+                torch.save(step.network.state_dict(), str(RUN / "best.pt") + ".tmp")
+                os.replace(str(RUN / "best.pt") + ".tmp", RUN / "best.pt")
             if (epoch + 1) % SNAPSHOT_EVERY == 0:   # the network along the way, for convergence checks of the diagnostics
                 (RUN / "networks").mkdir(exist_ok=True)
                 torch.save(step.network.state_dict(), RUN / "networks" / f"updates{updates:05d}.pt")

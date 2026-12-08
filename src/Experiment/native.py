@@ -668,48 +668,146 @@ def river_mouths(coupler):
     return coupler.at_ocean((around > 0).float()[None, None])[0, 0] > 0
 
 
+FREEZING_SLOPE = -0.054   # degC per psu: ACCESS-OM2's SST never goes below -0.054 SSS (1981, every 40th step: margin
+                          # >= 0.0000 degC; under thick ice it sits on it), MOM's frazil and CICE's ktherm=1 freezing point
+FACES = [6, 7]            # the network's outputs beyond the state: the north-face transports of heat and salt
+NETWORK_OUTPUTS = len(STATE) + len(FACES)
+
+
+class NativeNetwork(nn.Module):
+    """
+    network(prior, forcing_z, mask) -> (B, NETWORK_OUTPUTS, H, W) float32, the tendency network's raw output:
+        SURFACE channels  each surface variable's change in the step, in units of tendency_std
+        COLUMNS channels  the heat and salt transport across each cell's EAST face (NativeStep)
+        FACES channels    the heat and salt transport across each cell's NORTH face
+    The weights are named as models.ForwardEmulator's (tendency_network.*).
+    """
+
+    def __init__(self, tendency_network):
+        super().__init__()
+        self.tendency_network = tendency_network
+        self.n_prognostic = len(STATE)
+
+    def forward(self, prior, forcing, mask):
+        x = torch.cat([prior, forcing], dim=1).contiguous(memory_format=torch.channels_last)
+        mask = mask.to(device=x.device, dtype=x.dtype)[None, None]
+        return self.tendency_network(x, mask).float()
+
+
+def native_network(width_multiplier):
+    """The native network at persistence (its last layer zero: no surface change, no transport beyond the
+    climatology). Inputs 4 states x 6 + 5 forcings; widths as the monthly network's 16 physical inputs."""
+    from Emulator import UNet
+    unet = UNet(input_channel_count=4 * len(STATE) + len(FLUXES), output_channel_count=NETWORK_OUTPUTS,
+                width_multiplier=width_multiplier, width_channel_count=16, vector_inputs=NETWORK_VECTOR_INPUTS)
+    with torch.no_grad():
+        unet.dec3.conv.weight.zero_()
+        unet.dec3.conv.bias.zero_()
+    return NativeNetwork(unet).to(memory_format=torch.channels_last)
+
+
+class FaceTransport(nn.Module):
+    """
+    faces(east, north, cell_scale) -> (B, C, H, W) float64: the convergence in each cell of transports given across
+    cell faces, so whatever leaves one ocean cell enters its neighbour and the ocean total is exactly 0, with no
+    global correction.
+
+        east, north (B, C, H, W)  the transport out of each cell across its east and north face, in units of the
+                                  face's scale
+        cell_scale  (B, C, H, W)  float64, each cell's scale (std x area x tendency_std: J or psu kg per unit
+                                  output); a face's scale is the mean of its two cells'
+
+    Faces exist between ocean neighbours only (as NativeDissipation's): east-west (longitude periodic), north-south,
+    and across the tripole fold, where the top row's cell i meets its mirror W - 1 - i; there each pair has two
+    outputs (each cell's north face), and the pair's transport is half their difference, so it is the same seen from
+    either side.
+    """
+
+    def __init__(self, mask):
+        super().__init__()
+        ocean = (torch.as_tensor(mask) > 0).double()
+        W = ocean.shape[-1]
+        assert W % 2 == 0, "no top-row cell is its own mirror"
+        east = ocean * torch.roll(ocean, -1, -1)
+        north = ocean * torch.roll(ocean, -1, -2)
+        north[-1] = 0                                                            # the fold instead (below)
+        self.register_buffer("east", east, persistent=False)
+        self.register_buffer("north", north, persistent=False)
+        self.register_buffer("fold", ocean[-1] * ocean[-1].flip(-1), persistent=False)
+        self.register_buffer("mirror", torch.arange(W - 1, -1, -1), persistent=False)
+
+    def forward(self, east, north, cell_scale):
+        east, north = east.double(), north.double()
+        out_east = east * self.east * 0.5 * (cell_scale + torch.roll(cell_scale, -1, -1))
+        out_north = north * self.north * 0.5 * (cell_scale + torch.roll(cell_scale, -1, -2))
+        convergence = torch.roll(out_east, 1, -1) - out_east + torch.roll(out_north, 1, -2) - out_north
+        top, top_scale = north[:, :, -1], cell_scale[:, :, -1]
+        out_fold = (0.5 * (top - top[:, :, self.mirror]) * self.fold
+                    * 0.5 * (top_scale + top_scale[:, :, self.mirror]))
+        convergence[:, :, -1] -= out_fold
+        return convergence
+
+
 class NativeStep(nn.Module):
     """
     `step(prior, forcing_z, steps, fluxes)` -> (B, 6, H, W): the state (z-scores) at the end of step s.
     fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, `COLUMN_FLUXES`]).
 
     The surface: the latest state plus the network's change, the network's output in units of a typical step's
-    change of each variable (`Normalisation.tendency_std`). The columns, in flux form in physical units:
-        X(s) = X(s-1) + dt F(s) + T - <T>,   T = T_clim + L x std,   dt = 5400 s (STEP_SECONDS)
-    F(s) the coupled heat or salt flux of the step, T the transport: its climatology `T_clim` (the change of the
-    columns' fitted mean minus dt x the fitted mean flux: what balances the mean flux) plus the network's change
-    L, with its ocean (area-weighted) mean removed, so the ocean totals change by exactly what the fluxes put in.
-    At river mouths (`river_mouths`) T also carries away the flux's departure from its fitted mean, -dt (F -
-    `F_mean`), as the river plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from
-    year to year (at the Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's
-    output scale per step, so left in the column it drained it out of range (|z| 500 by day 164). It is spread over
-    the ocean with the rest of <T>, so the totals still change by exactly what the fluxes put in.
+    change of each variable (`Normalisation.tendency_std`), with the SST held at or above the freezing point of the
+    step's SSS (`FREEZING_SLOPE` x SSS), as MOM's frazil holds it: without the limit the free runs' SST went up to
+    2 degC below freezing north of Iceland and in the Nordic Seas (pilot 4), and the bulk formulae took ~17 TW too
+    little heat out there (research/nordic_flux). The columns, in flux form in physical units:
+        X(s) = X(s-1) + dt F(s) + T_net + T_p - <T_p>,   dt = 5400 s (STEP_SECONDS)
+    F(s) the coupled heat or salt flux of the step. `T_net` the network's transport: the convergence of its
+    transports across cell faces (`FaceTransport`), so it only moves heat and salt between neighbours and its ocean
+    total is exactly 0. A face's scale is `tendency_std` x the mean of its two cells' std x area, so a cell's change
+    is of the size the network's output gave it as a cell field. `T_p` the prescribed part: the climatology (the
+    change of the columns' fitted mean minus dt x the fitted mean flux: what balances the mean flux) and, at river
+    mouths (`river_mouths`), the flux's departure from its fitted mean, -dt (F - `F_mean`), carried away as the river
+    plume does in ACCESS-OM2: there the runoff's heat moves between neighbouring cells from year to year (at the
+    Amazon in 1981, 82 W/m2 in June where 1970-1980 fit 2,387), a change of ~36x the network's output scale per step,
+    so left in the column it drained it out of range (|z| 500 by day 164). <T_p> is `T_p`'s ocean (area-weighted)
+    mean, spread uniformly, so the ocean totals change by exactly what the fluxes put in; it depends on the data only,
+    never on the network. (When the network's transport was a cell field with its mean removed the same way, its net
+    bias, -4,600 TW, -13 W/m2, about the same z everywhere, came back uniformly per m2: +165 TW into the Arctic, where
+    the columns' std is ~7x smaller. That was the Arctic drift: research/teacher_forced.)
 
     prior (B, 4 x 6, H, W) the network's input state (`NativeMemory.prior`), `forcing_z` (B, 5, H, W), steps (B,).
     """
 
     def __init__(self, network, coupler):
         super().__init__()
-        self.network = network                    # models.ForwardEmulator (+ noise channels for the CRPS ensemble)
+        self.network = network                    # NativeNetwork
         self.coupler = coupler
         self.n_prognostic = network.n_prognostic
+        self.faces = FaceTransport(coupler.mask.cpu())
         self.register_buffer("area_weight", (coupler.cell_area / coupler.cell_area.sum()).double(), persistent=False)
         self.register_buffer("mouth", river_mouths(coupler).double(), persistent=False)
 
     def forward(self, prior, forcing_z, steps, fluxes):
         c = self.coupler
         latest = prior[:, -self.n_prognostic:]
+        output = self.network(prior, forcing_z, c.mask)
         # the network's output in units of a typical step's change (tendency_std), not of the state's whole std
         scale = c.normalisation.tendency_std.to(latest.dtype)[None, :, None, None]
-        stepped = latest + scale * (self.network(prior, forcing_z, c.mask) - latest)
-        change = c.at_ocean(stepped[:, COLUMNS] - latest[:, COLUMNS]).double()
-        mean, std = (x[:, COLUMNS].double() for x in c.normalisation.state(steps))
+        stepped = latest + scale * output[:, :self.n_prognostic]
+        mean_all, std_all = c.normalisation.state(steps)
+        # SST never below the freezing point of its SSS: MOM turns further heat loss into frazil (its heat is in the fluxes)
+        sst, sss = (c.at_ocean(stepped[:, [v]]).double()[:, 0] * std_all[:, v] + mean_all[:, v] for v in (2, 3))
+        sst = torch.maximum(sst, FREEZING_SLOPE * sss)
+        stepped = stepped.clone()
+        stepped[:, 2:3] = c.to_grid(((sst - mean_all[:, 2]) / std_all[:, 2])[:, None].to(stepped.dtype))
+        mean, std = mean_all[:, COLUMNS].double(), std_all[:, COLUMNS].double()
         mean_before, std_before = (x[:, COLUMNS].double() for x in c.normalisation.state(steps - 1))
         flux_mean = c.normalisation.flux(steps)[:, COLUMN_FLUXES].double()
-        transport = (mean - mean_before - STEP_SECONDS * flux_mean) + change * std
-        transport = transport - STEP_SECONDS * (fluxes.double() - flux_mean) * self.mouth      # river mouths: carried away
-        transport = transport - (transport * self.area_weight).sum(-1, keepdim=True)
-        column = c.at_ocean(latest[:, COLUMNS]).double() * std_before + mean_before + STEP_SECONDS * fluxes.double() + transport
+        prescribed = ((mean - mean_before - STEP_SECONDS * flux_mean)
+                      - STEP_SECONDS * (fluxes.double() - flux_mean) * self.mouth)          # river mouths: carried away
+        prescribed = prescribed - (prescribed * self.area_weight).sum(-1, keepdim=True)
+        cell_scale = c.normalisation.tendency_std[COLUMNS].double()[None, :, None] * std * c.cell_area.double()
+        network = c.at_ocean(self.faces(output[:, COLUMNS], output[:, FACES], c.to_grid(cell_scale))) / c.cell_area.double()
+        column = (c.at_ocean(latest[:, COLUMNS]).double() * std_before + mean_before + STEP_SECONDS * fluxes.double()
+                  + prescribed + network)
         out = stepped.clone()
         out[:, COLUMNS] = c.to_grid(((column - mean) / std).to(stepped.dtype))
         return out
@@ -916,16 +1014,136 @@ class NativeDissipation(nn.Module):
         self.register_buffer("sign", sign[None, :, None], persistent=False)
         self.channels = list(channels)
 
-    def forward(self, z):
-        x = z[:, self.channels].float() * self.ocean
+    def laplacian(self, x):
+        """L(x) for (B, len(channels), H, W) ocean-masked x: the sum over each cell's ocean neighbours of the
+        neighbour's value minus its own (symmetric; eigenvalues of -L in [0, 8])."""
         flux_east = self.east * (torch.roll(x, -1, -1) - x)
         flux_north = self.north * (torch.roll(x, -1, -2) - x)
         change = flux_east - torch.roll(flux_east, 1, -1) + flux_north - torch.roll(flux_north, 1, -2)
         top = x[:, :, -1]
         change[:, :, -1] += self.fold * (self.sign * top[:, :, self.mirror] - top)
+        return change
+
+    def forward(self, z):
+        x = z[:, self.channels].float() * self.ocean
         out = z.clone()
-        out[:, self.channels] = (x + self.strength * change).to(z.dtype)
+        out[:, self.channels] = (x + self.strength * self.laplacian(x)).to(z.dtype)
         return out
+
+
+SCALE_LEVELS = 8          # the multiscale error's bands: 1, 2, 4, ... 64 cells, and coarser than 128 (one octave each)
+
+
+class _Smooth(torch.autograd.Function):
+    """(levels - 1) smoothings of x at once: sum_n c[l, n] T_n(A) x, A = -2 L / 8 - 1 (spectrum in [-1, 1]), by the
+    Chebyshev recurrence (stable in float32). Each smoothing is symmetric, so the backward pass is the same operator
+    applied to the incoming gradients (Clenshaw's recurrence, one per level folded into one), and no intermediate
+    field is kept: memory is a few fields whatever the degree."""
+
+    @staticmethod
+    def forward(ctx, x, coefficients, laplacian):
+        ctx.coefficients, ctx.laplacian = coefficients, laplacian
+        A = lambda v: -0.25 * laplacian(v) - v
+        t0, t1 = x, A(x)
+        out = coefficients[:, 0, None, None, None, None] * t0 + coefficients[:, 1, None, None, None, None] * t1
+        for n in range(2, coefficients.shape[1]):
+            t0, t1 = t1, 2 * A(t1) - t0
+            out = out + coefficients[:, n, None, None, None, None] * t1
+        return out                                                        # (levels - 1, B, C, H, W)
+
+    @staticmethod
+    def backward(ctx, grad):
+        c, laplacian = ctx.coefficients, ctx.laplacian
+        A = lambda v: -0.25 * laplacian(v) - v
+        a = lambda n: torch.einsum("l,lbchw->bchw", c[:, n], grad)          # sum_l c[l, n] g_l
+        b1 = b2 = torch.zeros_like(grad[0])
+        for n in range(c.shape[1] - 1, 0, -1):
+            b1, b2 = a(n) + 2 * A(b1) - b2, b1
+        return a(0) + A(b1) - b2, None, None
+
+
+class MultiscaleError(nn.Module):
+    """
+    A DIAGNOSTIC, not a training loss: the error scale by scale. forward(pred_t, target_t) -> the mean over SCALE_LEVELS bands and the 6 variables
+    of the band's area-weighted mean square error, each divided by ACCESS-OM2's own variance in that band
+    (calibrate). The pointwise MSE weighs every scale by its share of the error; small-scale errors dominate it, and a
+    slow large-scale bias (the native free runs' Arctic warming, ~6 W/m2 over 13 Mkm2; their salt moving to the Arctic)
+    is a tiny share of it. Here each band is a z-score of its own, so a bias of 0.3 standard deviations at the basin
+    scale counts as much as 0.3 at the grid scale. Bands and pointwise MSE share their minimum (no error), so nothing
+    is over-constrained.
+
+    The bands: the error e (z-scores, land 0) smoothed by Gaussians of width 2, 4, ... 128 cells (s_1 .. s_7; s_0 = e),
+    band l = s_l - s_(l+1), the last band s_7 itself, so the bands add up to e. The smoothing is diffusion-based, as
+    gcm-filters (Grooms et al. 2021, JAMES; its fixed-factor, grid-cell form): a Chebyshev polynomial in the
+    grid's Laplacian (NativeDissipation.laplacian: ocean neighbours only, across the tripole fold, u and v changing
+    sign there), so nothing crosses a coastline, fitted to exp(-k^2 w^2 / 24) (a Gaussian of the second moment of a
+    w-cell box) and scaled to keep each basin's sum. All six smoothings share one recurrence: ~150 Laplacians a call.
+
+    Tried as the training loss (2026-12-05) and not used: ACCESS-OM2's variance is ~10x smaller at the grid scale
+    (band 0: 0.0055) than at basin scales (~0.06), so the per-band z-scores weight grid-scale error up and, on the
+    900-update network's free-run errors, halved the coarsest band's share of the heat-column loss (18% -> 9% at month
+    2) instead of raising it. The large-scale error is already 9-25% of the pointwise MSE. Kept to split errors by scale.
+
+    calibrate(z) sets the band variances from ACCESS-OM2's daily z-scores (D, 6, H, W). Until then the band
+    variances are 1. `terms` holds the sums of every (band, variable) term since the last reset_terms() (logging).
+    """
+
+    def __init__(self, mask, area, levels=SCALE_LEVELS, tolerance=1e-3):
+        super().__init__()
+        self.grid_operator = NativeDissipation(mask, 0.0, channels=list(range(6)))      # its Laplacian
+        ocean = (torch.as_tensor(mask) > 0).float()
+        weight = ocean * torch.as_tensor(area, dtype=torch.float32)
+        self.register_buffer("ocean", ocean, persistent=False)
+        self.register_buffer("weight", weight / weight.sum(), persistent=False)
+        rows = []
+        for w in 2.0 ** torch.arange(1, levels):
+            rows.append(chebyshev_gaussian(float(w), tolerance))
+        degree = max(len(r) for r in rows)
+        self.register_buffer("coefficients", torch.tensor([r + [0.0] * (degree - len(r)) for r in rows]), persistent=False)
+        self.register_buffer("band_variance", torch.ones(levels, 6), persistent=False)
+        self.register_buffer("terms", torch.zeros(levels, 6, dtype=torch.float64), persistent=False)
+        self.calls = 0
+
+    def bands(self, e):
+        """(B, 6, H, W) -> (levels, B, 6, H, W), adding up to e."""
+        e = e.float() * self.ocean
+        smooth = _Smooth.apply(e, self.coefficients, self.grid_operator.laplacian) * self.ocean
+        s = torch.cat([e[None], smooth])
+        return torch.cat([s[:-1] - s[1:], s[-1:]])
+
+    @torch.no_grad()
+    def calibrate(self, z):
+        """Band variances of ACCESS-OM2's daily z-scores z (D, 6, H, W), in chunks."""
+        total = torch.zeros_like(self.band_variance, dtype=torch.float64)
+        for chunk in z.split(8):
+            b = self.bands(chunk)
+            total += ((b ** 2) * self.weight).sum((-2, -1)).sum(1).double()
+        self.band_variance.copy_((total / len(z)).float())
+
+    def reset_terms(self):
+        self.terms.zero_()
+        self.calls = 0
+
+    def forward(self, *, pred_t, target_t, **_):
+        b = self.bands(pred_t.float() - target_t.float())
+        terms = ((b ** 2) * self.weight).sum((-2, -1)).mean(1) / self.band_variance     # (levels, 6)
+        self.terms += terms.detach().double()
+        self.calls += 1
+        return terms.mean()
+
+
+def chebyshev_gaussian(width, tolerance):
+    """Chebyshev coefficients (in A = -2 L / 8 - 1) of the smoothing exp(-lambda width^2 / 24), lambda in [0, 8] the
+    eigenvalues of -L: the lowest degree within `tolerance` everywhere, scaled to be exactly 1 at lambda = 0."""
+    target = lambda x: np.exp(-(x + 1) * 4 * width ** 2 / 24)          # x = A's eigenvalue: lambda = 4 (x + 1)
+    check = np.cos(np.linspace(0, np.pi, 4001))
+    for degree in range(2, 2000):
+        c = np.polynomial.chebyshev.chebinterpolate(target, degree)
+        p = np.polynomial.chebyshev.chebval(check, c)
+        if np.abs(p - target(check)).max() < tolerance:
+            break
+    c = c / np.polynomial.chebyshev.chebval(-1.0, c)                     # lambda = 0: A = -1
+    return c.tolist()
 
 
 class PersistentRollouts:
