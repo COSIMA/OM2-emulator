@@ -3,6 +3,8 @@
 # training. The Slurm counterpart of run_notebook.pbs (Gadi). One node by default. sbatch -N 2 runs on 16 GCDs (same
 # results) but measured no faster: CRPS stage 2 took 3.5 min an epoch on 2 nodes against 2.7 on 1 (1 Dec 2026).
 #
+# Submit from the root of your clone: the job runs the notebook there (REPO) and writes runs/ there.
+#
 #   sbatch --export=ALL,NOTEBOOK=Ocean_Emulator_UNet,SEED=42,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.slurm
 #   sbatch -J om2-crps43 --export=ALL,NOTEBOOK=Ocean_Emulator_UNet_CRPS,SEED=43,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.slurm
 #
@@ -32,11 +34,15 @@
 #SBATCH --gres=gpu:8
 #SBATCH --ntasks-per-node=8
 #SBATCH --time=1-00:00:00
-#SBATCH --output=/software/projects/pawsey0364/txs156/OM2-emulator/runs/%x_%j.log
+#SBATCH --output=runs/%x_%j.log
 
 set -euo pipefail
 
-REPO=/software/projects/pawsey0364/txs156/OM2-emulator
+REPO=$SLURM_SUBMIT_DIR   # where sbatch was run: the root of the clone
+if [ ! -d "$REPO/src/Experiment" ]; then
+    echo "Run sbatch from the root of your OM2-emulator clone (not $REPO)" >&2
+    exit 1
+fi
 VENV=/software/projects/pawsey0364/txs156/venvs/om2-emulator
 CACHE=/scratch/pawsey0364/txs156/OM2-emulator/cache
 CACHES="coupler_weather_all_v1.pt:102126679702 daily_fields_v5.pt:56734205387 daily_coupler_v4.pt:20398751232"
