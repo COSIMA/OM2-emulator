@@ -20,6 +20,9 @@ REPO=/software/projects/pawsey0364/txs156/OM2-emulator
 VENV=/software/projects/pawsey0364/txs156/venvs/om2-emulator
 mkdir -p /tmp/om2-emulator
 cp /scratch/pawsey0364/txs156/OM2-emulator/cache/coupler_weather_all_v1.pt /tmp/om2-emulator/
+# The years to the node's NVMe (native_pool.TRAIN_CACHE): read from /scratch they stalled a run 35 of its 78 min.
+mkdir -p /tmp/om2-native
+for y in $(seq $((FIRST - 1)) $LAST); do cp /scratch/pawsey0364/txs156/OM2-emulator/native/train_$y.pt /tmp/om2-native/ & done; wait
 export MIOPEN_FIND_MODE=FAST MIOPEN_USER_DB_PATH=/tmp/miopen/db MIOPEN_CUSTOM_CACHE_DIR=/tmp/miopen/cache AMD_COMGR_CACHE_DIR=/tmp/miopen/comgr
 export TRITON_CACHE_DIR=/tmp/triton_$SLURM_JOB_ID TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_$SLURM_JOB_ID PYTORCH_ALLOC_CONF=expandable_segments:True
 mkdir -p /tmp/miopen; cp -r /scratch/pawsey0364/txs156/.miopen_cache/. /tmp/miopen/ 2>/dev/null || true

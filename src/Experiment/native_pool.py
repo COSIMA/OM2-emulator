@@ -93,6 +93,30 @@ WIDTH_MULTIPLIER = 4
 SNAPSHOT_EVERY = 5                # epochs between saved copies of the network (RUN/networks)
 # RUN/best.pt: the network of the epoch with the lowest validation so far (the mean over its WINDOW_DAYS days), so a
 # late decline (pilots 3 and 4, in the pool stage) cannot overwrite it
+DRIFT_DAYS = 365                  # every SNAPSHOT_EVERY epochs, the drift check: each GPU runs one member freely for
+                                  # DRIFT_DAYS from ACCESS-OM2's state on 1 January VALID_YEAR, as the free runs do,
+                                  # and native_freerun.DriftWatch counts the cells drifting away from ACCESS-OM2 (the
+                                  # drift_* columns of epochs.csv): the slow drifts that end free runs years later show
+                                  # within the year (research/screen), long before 40-day validation would see them
+DRIFT_ALPHA, DRIFT_CAP = 1.0, 10.0  # the drift check's map into the loss: a cell drifting d z a year (native_freerun.
+                                  # DriftWatch) weighs 1 + DRIFT_ALPHA x min(|d| / DRIFT_FLAG, DRIFT_CAP) in its variable
+                                  # from then on (never less than before: a cell once flagged stays weighted)
+BIAS_WEIGHT = 1.0                 # the drift loss: at the weighted cells (weight - 1), the error averaged over the batch
+                                  # and the window's gradient days (what is systematic: a drift is a small error of one
+                                  # sign every day, which the mean squared error barely sees), squared; added to the
+                                  # MSE and spectral loss. At 0.1 it was ~2% of the loss in the drift pilot (epochs 20-23)
+                                  # and did not fall; at 1.0 ~17%
+GROWTH_MODES = 7                  # the growth loss: the drift check also breeds GROWTH_MODES perturbations alongside its
+GROWTH_CYCLE_DAYS = 30            # run (each GPU its own), orthonormalised and rescaled to GROWTH_EPS every
+GROWTH_EPS = 10.0                 # GROWTH_CYCLE_DAYS: the directions in which the network's own dynamics grow fastest
+                                  # (research/stability: they sat at Barrow Strait, the Weddell shelf, Lancaster Sound
+                                  # and the Persian Gulf, the free runs' failures, unprompted). On each gradient day a
+                                  # twin of each start, perturbed along one of them (last2, and the ring as a persistent
+                                  # anomaly), runs the day too; the perturbation's growth over the day, as a rate a
+GROWTH_WEIGHT = 0.1               # year (365 ln g), counts in the loss where positive, squared, x GROWTH_WEIGHT: the
+                                  # network learns to damp departures, wherever they are, not to aim at a state. At 1.0
+                                  # its gradient was ~25x the rest (norms 20-50 against ~2) and 10 updates took
+                                  # validation from 0.36 to 0.46 (growth pilot smoke)
 VALID_STARTS = 16                 # validation: free rollouts of WINDOW_DAYS from ACCESS-OM2's state in VALID_YEAR
                                   # (one per GPU on 16 GPUs, so none waits)
 
@@ -277,7 +301,7 @@ class Pool:
                     inputs = step_inputs(day_inputs, k)
                     with torch.autocast("cuda", dtype=torch.float16):
                         forcing, fluxes = c(memory.last2[:, -6:], inputs)
-                        pred = self.step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
+                        pred = self.step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes, inputs["aice"])
                     memory = memory.advance(self.dissipation(pred.float()), inputs["steps"], c)
                 self.daily[:, a] = memory.ring[:, -1].half()
                 # checked on the GPU (no wait for the CPU every day): the first stride a run blew up in, if it did
@@ -338,13 +362,17 @@ class Pool:
 # =========================================================================================================
 
 def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area, input_noise=0.0,
-                n_days=WINDOW_DAYS, offset=None):
+                n_days=WINDOW_DAYS, offset=None, drift_weight=None, growth_modes=None):
     """
     Roll each start `n_days` days on (the loader streams each day's inputs, prefetching the next) and score every
     day's mean against ACCESS-OM2's, plus `offset` (B, 6, N) z if given (a pool start's own offset: its change is
     scored). Returns (the loss of the gradient days, with gradients; every day's loss, (`n_days`,) detached; the
     memory at the end). A gradient day's gradient stays inside its own 16 steps: the state it
     starts from is held fixed (detached), so no gradient runs back through a chain of days.
+    drift_weight (6, N): the drift loss on the gradient days, if given: the bias term (BIAS_WEIGHT) at the cells
+    weighted by drift_weight - 1, returned (detached) as a 4th value.
+    growth_modes (K, 12, N) unit vectors: the growth loss (GROWTH_WEIGHT) on the gradient days, returned (detached) as
+    a 5th value (the mean growth rate a year).
     """
     c = step.coupler
 
@@ -352,9 +380,14 @@ def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, ma
         inputs = dict(zip(STEP_KEYS, inputs_list))
         forcing, fluxes = c(last2[:, -6:], inputs)
         prior = torch.cat([c.to_grid(blocks[:, 0]), c.to_grid(blocks[:, 1]), last2], dim=1)
-        return step(prior, forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
+        return step(prior, forcing, inputs["steps"], fluxes, inputs["aice"])
 
-    grad_loss, every_day = 0.0, []
+    grad_loss, every_day, error_sum, growth_sum, growth_rates = 0.0, [], 0.0, 0.0, []
+    growing = growth_modes is not None and torch.is_grad_enabled() and len(grad_days) > 0
+    B = len(days)
+    if drift_weight is not None:
+        extra = (drift_weight - 1.0).clamp(min=0.0) * c.cell_area.float()[None]             # (6, N)
+        extra_total = extra.sum().clamp(min=1e-30)
     loader.request(days)
     for day in range(n_days):
         day_inputs = loader.get()
@@ -363,28 +396,54 @@ def window_loss(step, coupler, data, memory, days, loader, grad_days, losses, ma
         with_grad = day in grad_days
         if with_grad:
             memory = memory.detach()
+        twin = with_grad and growing
+        if twin:     # each start's twin, perturbed along one growing mode (GROWTH_EPS in last2's z-norm)
+            v = growth_modes[torch.randint(len(growth_modes), (B,), device=growth_modes.device)] * GROWTH_EPS  # (B, 12, N)
+            memory = nat.NativeMemory(torch.cat([memory.last2, memory.last2 + c.to_grid(v)]),
+                                      torch.cat([memory.ring, memory.ring + v[:, None, 6:].to(memory.ring.dtype)]),
+                                      torch.cat([memory.day_sum, memory.day_sum]), memory.phase)
         blocks = memory.ring.unflatten(1, (2, nat.MEMORY_BLOCK_DAYS)).mean(2)
         day_sum = 0.0
         with torch.set_grad_enabled(with_grad and torch.is_grad_enabled()):
             for k in range(nat.STEPS_PER_DAY):
                 inputs = step_inputs(day_inputs, k)
                 args = [inputs[key] for key in STEP_KEYS]
+                if twin:
+                    args = [torch.cat([a, a]) for a in args]
                 with torch.autocast("cuda", dtype=torch.float16):
                     if with_grad:
                         pred = recompute_in_backward(one_step, memory.last2, blocks, args, use_reentrant=False)
                     else:
                         pred = one_step(memory.last2, blocks, args)
                 pred = pred.float()
-                day_sum = day_sum + c.physical(c.at_ocean(pred).double(), inputs["steps"])
-                memory = memory.advance(pred, inputs["steps"], c)
+                day_sum = day_sum + c.physical(c.at_ocean(pred[:B]).double(), inputs["steps"])
+                memory = memory.advance(pred, torch.cat([inputs["steps"]] * 2) if twin else inputs["steps"], c)
+            if twin:     # the perturbation's growth over the day, a rate a year; the twin is dropped
+                d = c.at_ocean(memory.last2[B:] - memory.last2[:B]).float().flatten(1).norm(dim=1)
+                rate = 365.0 * torch.log(d.clamp(min=1e-6) / GROWTH_EPS)
+                growth_sum = growth_sum + (torch.relu(rate) ** 2).mean()
+                growth_rates.append(rate.detach().mean())
+                memory = nat.NativeMemory(memory.last2[:B], memory.ring[:B], memory.day_sum[:B], memory.phase)
             mean, std = c.normalisation.state(inputs["steps"] - nat.STEPS_PER_DAY // 2)
             day_z = c.to_grid(((day_sum / nat.STEPS_PER_DAY - mean) / std).float())
             truth = data.day_z(days + day)
             truth = c.to_grid(truth if offset is None else truth + offset)
             loss = sum(weight * fn(pred_t=day_z, target_t=truth, mask=mask, area=area, n_members=1) for weight, fn in losses)
+            if drift_weight is not None and with_grad:
+                error_sum = error_sum + c.at_ocean(day_z - truth).float().mean(0)              # (6, N)
         every_day.append(loss.detach())
         if with_grad:
             grad_loss = grad_loss + loss / len(grad_days)
+    bias = torch.tensor(float("nan"))
+    if drift_weight is not None and len(grad_days) and torch.is_grad_enabled():
+        bias = ((error_sum / len(grad_days)) ** 2 * extra).sum() / extra_total
+        grad_loss = grad_loss + BIAS_WEIGHT * bias
+        bias = bias.detach()
+    if growing:
+        grad_loss = grad_loss + GROWTH_WEIGHT * growth_sum / len(grad_days)
+        return grad_loss, torch.stack(every_day), memory, bias, torch.stack(growth_rates).mean()
+    if drift_weight is not None and torch.is_grad_enabled():
+        return grad_loss, torch.stack(every_day), memory, bias
     return grad_loss, torch.stack(every_day), memory
 
 
@@ -434,6 +493,79 @@ def allreduce_gradients(parameters, world):
         offset += g.numel()
 
 
+@torch.no_grad()
+def drift_check(step, coupler, data, loader, grid, dissipation, device, world):
+    """The drift check (DRIFT_DAYS): -> ({"drift_heat": n, ..., "growth_rate": r}, watch, modes). Member 0 runs freely
+    (the drift watch: cells flagged, the same on every GPU); GROWTH_MODES twins carry perturbations of it, bred every
+    GROWTH_CYCLE_DAYS (research/stability/probe.py): modes (GROWTH_MODES, 12, N) the unit vectors at the end, this
+    GPU's own; growth_rate the fastest mode's growth a year over the last half of the run (mean over GPUs)."""
+    from .native_freerun import DriftWatch
+    c = coupler
+    first = nat.year_start_step(VALID_YEAR) // nat.STEPS_PER_DAY
+    watch = DriftWatch(grid, device, world)
+    M, B = GROWTH_MODES, GROWTH_MODES + 1
+    memory = data.true_start(torch.full((B,), first), c.to_grid)
+    x = torch.randn(M, 6, len(c.ocean_index), device=device, dtype=torch.float64).repeat(1, 2, 1)
+    x = x * (GROWTH_EPS / x.flatten(1).norm(dim=1))[:, None, None]
+    memory.last2 = memory.last2.clone()
+    memory.last2[1:] = memory.last2[1:] + c.to_grid(x.float())
+    astray = torch.full((1,), -1, dtype=torch.long, device=device)
+    history, modes = [], None
+    was_training = step.training
+    step.eval()
+    loader.request(torch.full((B,), first))
+    for i, day in enumerate(range(first, first + DRIFT_DAYS)):
+        day_inputs = loader.get()
+        if day + 1 < first + DRIFT_DAYS:
+            loader.request(torch.full((B,), day + 1))
+        for k in range(nat.STEPS_PER_DAY):
+            inputs = step_inputs(day_inputs, k)
+            with torch.autocast("cuda", dtype=torch.float16):
+                forcing, fluxes = c(memory.last2[:, -6:], inputs)
+                pred = step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes, inputs["aice"])
+            memory = memory.advance(dissipation(pred.float()), inputs["steps"], c)
+        watch.add(day, memory.ring[:1, -1], data.day_z(torch.tensor([day]))[0], astray)
+        z = c.at_ocean(memory.last2[:1]).abs().amax(dim=(1, 2)).float()
+        astray = torch.where(((~torch.isfinite(z)) | (z > nat.STATE_LIMIT)) & (astray < 0), torch.full_like(astray, day), astray)
+        if (i + 1) % GROWTH_CYCLE_DAYS == 0 and bool(astray[0] < 0):     # breed: Gram-Schmidt, rescale to GROWTH_EPS
+            d_last2 = memory.last2[1:].double() - memory.last2[:1].double()
+            d_ring = memory.ring[1:].double() - memory.ring[:1].double()
+            xs = c.at_ocean(d_last2)
+            bad = ~torch.isfinite(xs.flatten(1)).all(1)
+            if bad.any():
+                fresh = torch.randn_like(xs[bad])
+                xs[bad], d_last2[bad], d_ring[bad] = fresh, c.to_grid(fresh.float()).double(), 0.0
+            growth = torch.empty(M, dtype=torch.float64)
+            for j in range(M):
+                for q in range(j):
+                    coef = (xs[j] * xs[q]).sum()
+                    xs[j] -= coef * xs[q]; d_last2[j] -= coef * d_last2[q]; d_ring[j] -= coef * d_ring[q]
+                r = xs[j].norm()
+                growth[j] = r / GROWTH_EPS
+                xs[j] /= r; d_last2[j] /= r; d_ring[j] /= r
+            history.append(growth)
+            modes = xs.float()
+            last2, ring = memory.last2.clone(), memory.ring.clone()
+            last2[1:] = (last2[:1].double() + GROWTH_EPS * d_last2).to(last2.dtype)
+            ring[1:] = (ring[:1].double() + GROWTH_EPS * d_ring).to(ring.dtype)
+            memory = nat.NativeMemory(last2, ring, memory.day_sum, memory.phase)
+    step.train(was_training)
+    torch.clear_autocast_cache()
+    if watch.sum is not None:
+        watch._close()
+    n_astray = (astray >= 0).float()
+    rate = torch.tensor(float("nan"), device=device)
+    if history:
+        late = torch.stack(history[len(history) // 2:]).double()
+        rate = (365.0 / GROWTH_CYCLE_DAYS * late.log().mean(0).max()).float().to(device)
+    if world > 1:
+        dist.all_reduce(n_astray)
+        dist.all_reduce(rate)
+        rate /= world
+    counts = dict(zip([f"drift_{v.lower()}" for v in watch.VARIABLES], watch.flagged()))
+    return {**counts, "drift_astray": int(n_astray.item()), "growth_rate": float(rate)}, watch, modes
+
+
 def pool_astray(pool, device, world):
     """How many of the pool's runs, on all GPUs, went astray (non-finite or |z| > `STATE_LIMIT`) before `max_age`."""
     if pool.max_age == 0 or pool.valid is None:
@@ -466,6 +598,8 @@ def main():
     epoch0, updates = 0, 0
     level, best_valid, since_best, improved = 0, math.inf, 0, False   # the stage (STAGES[level]) and the readiness test
     best_ever = math.inf                                              # the lowest validation of the run (RUN/best.pt)
+    drift_weight = torch.ones(6, len(coupler.ocean_index), device=device)   # the drift loss's weights (DRIFT_ALPHA)
+    growth_modes = None                                                      # the growth loss's modes (GROWTH_MODES)
     checkpoint = RUN / "checkpoint.pt"
     if checkpoint.exists():
         saved = torch.load(checkpoint, map_location=device, weights_only=False)
@@ -475,6 +609,10 @@ def main():
         epoch0, updates = saved["epoch"] + 1, saved["updates"]
         level, best_valid, since_best, improved = saved["level"], saved["best_valid"], saved["since_best"], saved["improved"]
         best_ever = saved.get("best_ever", math.inf)
+        if "drift_weight" in saved:
+            drift_weight = saved["drift_weight"].to(device)
+        if saved.get("growth_modes") is not None:
+            growth_modes = saved["growth_modes"][rank % len(saved["growth_modes"])].float().to(device)
     if world > 1:                                # every GPU starts from rank 0's weights
         for p in step.network.parameters():
             dist.broadcast(p.data, 0)
@@ -502,7 +640,9 @@ def main():
                             "epoch": epoch, **pool.diagnostics}, RUN / "pools" / f"epoch{epoch:03d}_gpu{rank:02d}.pt")
         window, n_grad, max_age = STAGES[level]
         t_pool = time.time() - t0
-        losses_epoch, pool_losses, skipped, norms = [], [], 0, []
+        if growth_modes is None and level > 0:      # resumed past the first stage change without modes: breed them now
+            _, _, growth_modes = drift_check(step, coupler, data, loader, grid, pool.dissipation, device, world)
+        losses_epoch, pool_losses, biases, rates, skipped, norms = [], [], [], [], 0, []
         for b in range(BATCHES_PER_EPOCH):
             # the same batch kind on every GPU (by b), so their work is balanced
             anchor = max_age > 0 and b % ANCHOR_EVERY == ANCHOR_EVERY - 1
@@ -518,8 +658,14 @@ def main():
             grad_days = set(torch.randperm(n_days, generator=torch.Generator().manual_seed(epoch * 1000 + b))[:n_days_grad].tolist())
             for group in optimizer.param_groups:
                 group["lr"] = LR * min(1.0, (updates + 1) / WARMUP_UPDATES) * (POOL_LR_FACTOR if STAGES[level][2] > 0 else 1.0)
-            loss, every_day, _ = window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area,
-                                             n_days=n_days, offset=offset)
+            weighted = drift_weight if bool((drift_weight > 1).any()) else None
+            out = window_loss(step, coupler, data, memory, days, loader, grad_days, losses, mask, area,
+                              n_days=n_days, offset=offset, drift_weight=weighted, growth_modes=growth_modes)
+            loss, every_day = out[0], out[1]
+            if len(out) >= 4 and torch.isfinite(out[3]):
+                biases.append(out[3])
+            if len(out) == 5:
+                rates.append(out[4])
             bad = (~torch.isfinite(loss.detach())).float()
             if world > 1:
                 dist.all_reduce(bad)
@@ -531,7 +677,9 @@ def main():
                 if world > 1:
                     allreduce_gradients(parameters, world)
                 scaler.unscale_(optimizer)
-                norms.append(float(torch.nn.utils.clip_grad_norm_(parameters, CLIP_NORM)))
+                norm = float(torch.nn.utils.clip_grad_norm_(parameters, CLIP_NORM))
+                if math.isfinite(norm):                  # not an overflow the loss scaler skips (and backs off from)
+                    norms.append(norm)
                 scaler.step(optimizer)
                 scaler.update()
             torch.clear_autocast_cache()
@@ -573,17 +721,46 @@ def main():
             since_best += 1
         # ready: validation improved in this stage and has since stopped improving (getting worse is not ready)
         ready = improved and since_best >= PATIENCE and level + 1 < len(STAGES) and astray == 0
+        # The drift check (DRIFT_DAYS), every SNAPSHOT_EVERY epochs and before every stage change: its map goes into
+        # the loss from the next update on (DRIFT_ALPHA), so the network is taught where it drifts before it moves on
+        drift = {k: float("nan") for k in ("drift_heat", "drift_salt", "drift_sst", "drift_sss", "drift_u", "drift_v", "drift_astray", "growth_rate")}
+        if (epoch + 1) % SNAPSHOT_EVERY == 0 or ready:
+            drift, watch, modes = drift_check(step, coupler, data, loader, grid, pool.dissipation, device, world)
+            if (ready or level > 0) and modes is not None:      # the growth loss, from the first stage change on
+                growth_modes = modes
+            if rank == 0:
+                watch.report(f"epoch {epoch}")
+            # into the loss from the first stage change on (before it the network drifts almost everywhere, and
+            # its flags would stay), and only where a cell drifts faster than DRIFT_FLAG
+            if (ready or level > 0) and len(watch.monthly) >= 3:
+                from .native_freerun import DRIFT_FLAG
+                slope, _ = watch.drift()
+                speed = torch.nan_to_num(slope.abs().float(), nan=0.0)
+                new = torch.where(speed > DRIFT_FLAG, 1.0 + DRIFT_ALPHA * torch.clamp(speed / DRIFT_FLAG, max=DRIFT_CAP),
+                                  torch.ones_like(speed))
+                drift_weight = torch.maximum(drift_weight, new.to(device))
+        drift["drift_weighted_cells"] = int((drift_weight > 1).sum())
         if ready:
             level, best_valid, since_best, improved = level + 1, math.inf, 0, False
+        saved_modes = None                           # every GPU's growth modes, for the checkpoint
+        if growth_modes is not None:
+            saved_modes = [torch.empty_like(growth_modes.half()) for _ in range(world)]
+            if world > 1:
+                dist.all_gather(saved_modes, growth_modes.half().contiguous())
+            else:
+                saved_modes = [growth_modes.half()]
+            saved_modes = torch.stack(saved_modes).cpu()
         if rank == 0:
             row = {"epoch": epoch, "updates": updates, "max_age_days": max_age, "pool_s": round(t_pool), "train_s": round(t_train),
                    "train_loss": float(train_days.nanmean()), "train_day1": float(train_days[0]),
                    "train_last_day": float(train_days[torch.isfinite(train_days)][-1]), "train_pool_loss": float(train_pool),
+                   "train_bias": float(torch.stack(biases).mean()) if biases else float("nan"),
+                   "train_growth": float(torch.stack(rates).mean()) if rates else float("nan"),
                    "valid_loss": float(valid_days_loss.mean()), "valid_day1": float(valid_days_loss[0]),
                    "valid_day10": float(valid_days_loss[9]), "valid_day40": float(valid_days_loss[-1]), "skipped": skipped,
                    "grad_norm_median": float(np.median(norms)) if norms else float("nan"),
                    "grad_norm_max": max(norms) if norms else float("nan"),
-                   "pool_astray_runs": astray, "window_days": window,
+                   "pool_astray_runs": astray, "window_days": window, **drift,
                    "next_stage": "/".join(map(str, STAGES[level])), "best": new_best}
             print(row, flush=True)
             with open(RUN / "epochs.csv", "a", newline="") as f:
@@ -594,7 +771,8 @@ def main():
             torch.save({"network": step.network.state_dict(), "optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(),
                         "epoch": epoch, "updates": updates,
                         "level": level, "best_valid": best_valid, "since_best": since_best, "improved": improved,
-                        "best_ever": best_ever}, str(checkpoint) + ".tmp")
+                        "best_ever": best_ever, "drift_weight": drift_weight.cpu(),
+                        "growth_modes": saved_modes}, str(checkpoint) + ".tmp")
             os.replace(str(checkpoint) + ".tmp", checkpoint)
             if new_best:
                 torch.save(step.network.state_dict(), str(RUN / "best.pt") + ".tmp")

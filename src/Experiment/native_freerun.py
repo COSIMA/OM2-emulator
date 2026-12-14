@@ -42,6 +42,9 @@ from . import native_pool as pool
 MEMBERS_PER_GPU = 8
 RESTART_DAYS = 30                # a member's state is kept every RESTART_DAYS days, for its astray file
 PERTURBATION = 1e-3              # z-score std of the starting perturbation (every member but member 0)
+DRIFT_FLAG = 10.0                # the drift watch (DriftWatch): a cell is flagged when its ensemble-mean departure
+DEPARTURE_FLAG = 30.0            # from ACCESS-OM2 drifts faster than DRIFT_FLAG z a year (fitted over the last
+DRIFT_MONTHS = 24                # DRIFT_MONTHS months), or is beyond DEPARTURE_FLAG z
 GLOBALS = ["heat_content_J", "salt_content_psu_kg", "sst_degC", "sss_psu", "u_m_s", "v_m_s",
            "net_heat_flux_W_m2", "freshwater_flux_kg_m2_s"]
 TOTAL = torch.tensor([1, 1, 0, 0, 0, 0, 0, 0], dtype=torch.bool)   # ocean totals; the rest area-weighted means
@@ -94,6 +97,109 @@ class Reduction:
         return self.daily, torch.stack(self.monthly, 1), np.array(self.months)      # monthly (B, months, 8, N)
 
 
+class DriftWatch:
+    """
+    The slow drifts that end free runs, seen while they are slow: every day the ensemble-mean departure of each cell
+    and variable from ACCESS-OM2 (z, the members not astray, over every GPU), averaged by month; every simulated year
+    the cells drifting faster than DRIFT_FLAG z a year or beyond DEPARTURE_FLAG z, printed; at the end OUT/drift.pt
+    (the monthly departures and drifts) and OUT/drift.csv (the worst cells). Each failure so far (Barrow Strait, the
+    Niger delta, the Weddell shelf) drifted steadily for a year or more before it went astray (research/screen).
+    """
+    VARIABLES = ["heat", "salt", "SST", "SSS", "u", "v"]
+
+    def __init__(self, grid, device, world):
+        import xarray as xr
+        with xr.open_dataset(pool.GRID_PATH) as g:
+            self.lat = g["geolat_t"].values.ravel()[grid.ocean_cells]
+            self.lon = g["geolon_t"].values.ravel()[grid.ocean_cells]
+        self.device, self.world = device, world
+        self.months, self.monthly = [], []                   # month (datetime64[M]), (6, N) float32 on the host
+        self.month, self.sum, self.days = None, None, 0
+
+    def add(self, day, ring_last, truth_z, astray):
+        """ring_last (B, 6, N) the members' daily-mean z of global day `day`; truth_z (6, N) ACCESS-OM2's."""
+        ok = ((astray < 0) & torch.isfinite(ring_last).all(dim=(1, 2))).to(torch.float64)[:, None, None]
+        total = torch.cat([(torch.nan_to_num(ring_last.double() - truth_z.double()[None], 0.0, 0.0, 0.0) * ok).sum(0).flatten(),
+                           ok.sum().double().reshape(1)])
+        if self.world > 1:
+            torch.distributed.all_reduce(total)
+        dep = (total[:-1] / total[-1].clamp(min=1)).view_as(truth_z)
+        month = day_month(day)
+        if self.month is not None and month != self.month:
+            self._close()
+        if self.sum is None:
+            self.month, self.sum, self.days = month, torch.zeros_like(dep), 0
+        if total[-1] > 0:                                    # a day with no member left is missing, not 0
+            self.sum += dep
+            self.days += 1
+
+    def _close(self):
+        month = self.sum / self.days if self.days else torch.full_like(self.sum, float("nan"))
+        self.monthly.append(month.float().cpu())
+        self.months.append(self.month)
+        self.month, self.sum, self.days = None, None, 0
+
+    def drift(self):
+        """(6, N) z per year over the last DRIFT_MONTHS whole months, and the last month's departure."""
+        dep = torch.stack(self.monthly).double()
+        t = torch.arange(len(dep), dtype=torch.float64) / 12
+        have = torch.isfinite(dep[:, 0, 0])                                           # months with members
+        dep, t = dep[have][-DRIFT_MONTHS:], t[have][-DRIFT_MONTHS:]                   # (m, 6, N)
+        if len(dep) < 3:
+            nan = torch.full(dep.shape[1:], float("nan"), dtype=torch.float64)
+            return nan, nan
+        t = (t - t.mean())[:, None, None]
+        slope = (t * (dep - dep.mean(0))).sum(0) / (t * t).sum().clamp(min=1e-12)
+        return slope, dep[-1]
+
+    def flagged(self):
+        """Per variable, the number of cells drifting faster than DRIFT_FLAG z a year or beyond DEPARTURE_FLAG z."""
+        if len(self.monthly) < 3:
+            return [float("nan")] * len(self.VARIABLES)
+        slope, last = self.drift()
+        slope, last = torch.nan_to_num(slope), torch.nan_to_num(last)
+        return [int(((slope[v].abs() > DRIFT_FLAG) | (last[v].abs() > DEPARTURE_FLAG)).sum()) for v in range(len(self.VARIABLES))]
+
+    def report(self, year):
+        if len(self.monthly) < 3:
+            return
+        slope, last = (torch.nan_to_num(x) for x in self.drift())
+        print(f"drift watch, {year}: cells flagged (|drift| > {DRIFT_FLAG:g} z/yr or |departure| > {DEPARTURE_FLAG:g} z):", flush=True)
+        for v, name in enumerate(self.VARIABLES):
+            flag = (slope[v].abs() > DRIFT_FLAG) | (last[v].abs() > DEPARTURE_FLAG)
+            worst = torch.argsort(-slope[v].abs())[:5].tolist()
+            cells = "  ".join(f"{self.lat[k]:.1f},{self.lon[k]:.1f}: {slope[v, k]:+.0f}/yr ({last[v, k]:+.0f})" for k in worst)
+            print(f"  {name:5s} {int(flag.sum()):5d}   worst: {cells}", flush=True)
+
+    def save(self, out):
+        if self.sum is not None:
+            self._close()
+        if len(self.monthly) < 3:
+            return
+        slope, last = (torch.nan_to_num(x) for x in self.drift())
+        torch.save({"months": np.array(self.months), "departure": torch.stack(self.monthly), "drift": slope.float(),
+                    "variables": self.VARIABLES, "lat": self.lat, "lon": self.lon,
+                    "drift_months": DRIFT_MONTHS}, out / "drift.pt")
+        rows = [(name, float(self.lat[k]), float(self.lon[k]), float(slope[v, k]), float(last[v, k]))
+                for v, name in enumerate(self.VARIABLES) for k in torch.argsort(-slope[v].abs())[:200].tolist()]
+        rows.sort(key=lambda r: -abs(r[3]))
+        with open(out / "drift.csv", "w") as f:
+            f.write("variable,lat,lon,drift_z_per_year,last_month_departure_z\n")
+            f.writelines(f"{r[0]},{r[1]:.2f},{r[2]:.2f},{r[3]:.2f},{r[4]:.2f}\n" for r in rows[:200])
+
+
+def report_trimmed(trimmed, steps, watch):
+    """The transport limiter's year: the fraction of cell-steps it trimmed, and the cells it trimmed most often."""
+    if steps == 0:
+        return
+    frac = trimmed / steps                                                                   # (2, N)
+    print(f"transport limiter: cell-steps trimmed, heat {float(frac[0].mean()):.2e}, salt {float(frac[1].mean()):.2e}; "
+          f"cells trimmed on >1% of steps: heat {int((frac[0] > 0.01).sum())}, salt {int((frac[1] > 0.01).sum())}", flush=True)
+    for v, name in enumerate(("heat", "salt")):
+        worst = torch.argsort(-frac[v])[:5].tolist()
+        print(f"  {name:5s} most trimmed: " + "  ".join(f"{watch.lat[k]:.1f},{watch.lon[k]:.1f}: {float(frac[v, k]):.1%}" for k in worst), flush=True)
+
+
 @torch.no_grad()
 def run(network_path, out, first_year, last_year):
     rank, world, device = pool.setup()
@@ -112,11 +218,15 @@ def run(network_path, out, first_year, last_year):
     noise = PERTURBATION * torch.randn(B, 6, len(c.ocean_index), device=device) * (members != 0).to(device)[:, None, None]
     memory.last2 = memory.last2 + c.to_grid(noise.repeat(1, 2, 1))
     reduction = Reduction(c.cell_area, B, n_days)
+    watch = DriftWatch(grid, device, world)
     astray = torch.full((B,), -1, dtype=torch.long, device=device)
     peak = torch.empty(B, n_days, 6)
     peak_cell = torch.empty(B, n_days, 6, dtype=torch.int32)
     kept = [(first, memory.detach())] * 2            # (day, memory) at the start of the last two RESTART_DAYS periods
     out.mkdir(parents=True, exist_ok=True)
+    year_trimmed = []                                      # (2, N) per simulated year: the fraction of steps trimmed
+    step.trimmed.zero_()
+    step.trimmed_steps = 0
     t0 = time.time()
     loader.request(torch.full((B,), first))
     for i, day in enumerate(range(first, last)):
@@ -130,13 +240,14 @@ def run(network_path, out, first_year, last_year):
             inputs = pool.step_inputs(day_inputs, k)
             with torch.autocast("cuda", dtype=torch.float16):
                 forcing, fluxes = c(memory.last2[:, -6:], inputs)
-                pred = step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
+                pred = step(memory.prior(c.to_grid), forcing, inputs["steps"], fluxes, inputs["aice"])
             pred = dissipation(pred.float())                                                         # damp grid-scale noise
             memory = memory.advance(pred, inputs["steps"], c)
             flux_sum += fluxes[:, :2].double()
         mean, std = c.normalisation.state(inputs["steps"] - nat.STEPS_PER_DAY // 2)
         state = memory.ring[:, -1].double() * std + mean                                    # (B, 6, N) daily means
         reduction.add(i, day, torch.cat([state, flux_sum / nat.STEPS_PER_DAY], 1))
+        watch.add(day, memory.ring[:, -1], data.day_z(torch.tensor([day]))[0], astray)
         latest = torch.nan_to_num(c.at_ocean(memory.last2[:, -6:]).abs().float(), nan=float("inf"))
         top, cell = latest.max(-1)
         peak[:, i], peak_cell[:, i] = top.cpu(), cell.int().cpu()
@@ -148,9 +259,23 @@ def run(network_path, out, first_year, last_year):
             torch.save({"day": day, "ring": memory.ring[b].cpu(), "restart_day": restart_day,
                         "restart": {"last2": m.last2[b].cpu(), "ring": m.ring[b].cpu(), "day_sum": m.day_sum[b].cpu(), "phase": m.phase}},
                        out / f"astray_member_{int(members[b]):03d}.pt")
-        if rank == 0 and (i + 1) % 365 == 0:
-            print(f"{i + 1} days in {time.time() - t0:.0f} s; astray on GPU 0: {int((astray >= 0).sum())} of {B}", flush=True)
+        if (i + 1) % 365 == 0:
+            trimmed = step.trimmed.clone()                      # the transport limiter (native.LIMIT_MARGIN), this year
+            if world > 1:
+                torch.distributed.all_reduce(trimmed)
+            if rank == 0:
+                print(f"{i + 1} days in {time.time() - t0:.0f} s; astray on GPU 0: {int((astray >= 0).sum())} of {B}", flush=True)
+                watch.report(str(day_month(day))[:4])
+                report_trimmed(trimmed, step.trimmed_steps * world, watch)
+            year_trimmed.append(trimmed.float().cpu() / (step.trimmed_steps * world))
+            step.trimmed.zero_()
+            step.trimmed_steps = 0
     daily, monthly, months = reduction.finish()
+    if rank == 0:
+        watch.save(out)
+        if year_trimmed:
+            torch.save({"trimmed": torch.stack(year_trimmed), "variables": ["heat", "salt"], "lat": watch.lat, "lon": watch.lon,
+                        "limit_margin": nat.LIMIT_MARGIN}, out / "trimmed.pt")
     for b in range(B):
         torch.save({"daily": daily[b], "peak": peak[b], "peak_cell": peak_cell[b], "monthly": monthly[b].clone(), "first_day": first, "months": months,
                     "astray_day": int(astray[b]), "network": str(network_path), "dissipation": nat.DISSIPATION, "perturbation": PERTURBATION * (members[b] != 0).item(),

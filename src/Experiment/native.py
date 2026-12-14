@@ -52,6 +52,7 @@ STEP_SECONDS = 5400.0
 STEPS_PER_DAY = 16
 DAY_SECONDS = 86400.0
 CP0 = 3992.10322329649    # J/kg/K, MOM5's heat capacity (the monthly data's ocean_heat_content_2d)
+RHO0 = 1035.0             # kg/m3, MOM5's Boussinesq reference density
 S_REF = 35.0              # psu
 GRAV = 9.80616            # m/s2, MOM5
 SURFACE_STD_FLOOR = 0.5   # the surface std is never below this fraction of its annual rms (as daily.py)
@@ -584,16 +585,33 @@ class Normalisation(nn.Module):
         super().__init__()
         for name in ("state_mean", "state_var", "state_std_floor", "flux_mean", "flux_scale", "tendency_std"):
             self.register_buffer(name, saved[name].double().clone(), persistent=False)
+        self._memo_steps, self._memo = None, {}
 
-    def state(self, steps):
-        """(B, 6, N) float64 mean and std at global steps (B,)."""
+    def _remembered(self, kind, steps, offset, compute):
+        """A step asks for the same steps' fields several times (coupler, surface, columns, memory: 13 float64
+        einsums a step, 40% of a free run's GPU time): kept for the last `steps` tensor seen, by identity."""
+        key = (steps, getattr(steps, "_version", None))
+        if self._memo_steps is None or self._memo_steps[0] is not steps or self._memo_steps[1] != key[1]:
+            self._memo_steps, self._memo = key, {}
+        if (kind, offset) not in self._memo:
+            self._memo[(kind, offset)] = compute(steps + offset if offset else steps)
+        return self._memo[(kind, offset)]
+
+    def state(self, steps, offset=0):
+        """(B, 6, N) float64 mean and std at global steps (B,) + offset."""
+        return self._remembered("state", steps, offset, self._state)
+
+    def flux(self, steps, offset=0):
+        return self._remembered("flux", steps, offset, self._flux)
+
+    def _state(self, steps):
         with torch.autocast(device_type=self.state_mean.device.type, enabled=False):
             b = basis(steps).to(self.state_mean.device)
             mean = torch.einsum("sb,bcn->scn", b, self.state_mean)
             std = torch.einsum("sb,bcn->scn", b, self.state_var).clamp(min=0).sqrt()
             return mean, torch.maximum(std, self.state_std_floor)
 
-    def flux(self, steps):
+    def _flux(self, steps):
         with torch.autocast(device_type=self.flux_mean.device.type, enabled=False):
             return torch.einsum("sb,bcn->scn", basis(steps).to(self.flux_mean.device), self.flux_mean)
 
@@ -633,13 +651,13 @@ class NativeCoupler(nn.Module):
         full = x.new_zeros(x.shape[0], x.shape[1], self.grid_shape[0] * self.grid_shape[1])
         return full.index_copy(-1, self.ocean_index, x).view(x.shape[0], x.shape[1], *self.grid_shape)
 
-    def physical(self, z, steps):
-        mean, std = self.normalisation.state(steps)
+    def physical(self, z, steps, offset=0):
+        mean, std = self.normalisation.state(steps, offset)
         return z * std + mean
 
     def forward(self, latest_z, inputs):
         steps = inputs["steps"]
-        surface = self.physical(self.at_ocean(latest_z).double(), steps - 1)[:, SURFACE_FOR_COUPLER].float()
+        surface = self.physical(self.at_ocean(latest_z).double(), steps, -1)[:, SURFACE_FOR_COUPLER].float()
         # the bulk formulae take SST in K (+ 273.15)
         bulk = native_open_ocean_fluxes(inputs["records"], 1.0 - inputs["aice"].float(),
                                         torch.stack([surface[:, 0] + 273.15, surface[:, 1], surface[:, 2]], 1))
@@ -670,6 +688,25 @@ def river_mouths(coupler):
 
 FREEZING_SLOPE = -0.054   # degC per psu: ACCESS-OM2's SST never goes below -0.054 SSS (1981, every 40th step: margin
                           # >= 0.0000 degC; under thick ice it sits on it), MOM's frazil and CICE's ktherm=1 freezing point
+ICE_MARGIN = (0.5, 10.0)  # degC: under sea ice SST is at most 0.5 + 10 (1 - aice) above freezing (where aice >=
+ICE_LIMIT_FROM = 0.05     # ICE_LIMIT_FROM). ACCESS-OM2 1971-1981, per step: above freezing by p99.99 0.28 at aice >= 0.995,
+                          # 0.75 at 0.95-0.98, 1.7 at 0.7-0.85, 6.8 at 0.15-0.3 (research/ice_limit). Without it the
+                          # emulator's SST warmed to +2 degC under full ice in Barrow Strait, lost ~150 W/m2 too much
+                          # once the ice melted, and ran away by July 1982 (research/archipelago).
+SURFACE_RANGE_PATH = NATIVE_CACHE / "surface_range.pt"   # per cell and calendar month, SST and SSS held within
+                          # ACCESS-OM2's own range (1970-1980, at 1.5 h) widened by a margin (research/ice_limit/
+                          # surface_range.py): without it the free runs' SST at the Niger delta drifted to 43 degC and
+                          # its heat loss drained the column out of range by September 1982 (research/archipelago)
+SURFACE_DEPTH_PATH = NATIVE_CACHE / "surface_depth.pt"   # per cell and calendar month, the depth h (m) over which a
+                          # step's surface fluxes change SST and SSS (NativeStep): fitted from ACCESS-OM2's own steps,
+                          # 1970-1980 (research/ice_limit/surface_depth.py), the step's SST change against its heat flux
+                          # in open water (median r2 0.57; h median 13 m), bounded to SURFACE_DEPTH_RANGE
+SURFACE_DEPTH_RANGE = (5.0, 500.0)
+SURFACE_TIE_PATH = NATIVE_CACHE / "surface_tie.pt"   # per cell and calendar month, how ACCESS-OM2's SST follows its
+                          # heat column (and SSS its salt column): the slope k of the 30-day change of SST on that of
+                          # the column-mean temperature H / (rho0 cp D), and its r2 as the weight w (research/screen/
+                          # tie_fit.py; r2 0.87 at 50-m cells, falling smoothly with depth to 0.23 below 1000 m)
+SURFACE_TIE_DAYS = 30.0   # the time scale on which SST (SSS) is drawn to what its column implies
 FACES = [6, 7]            # the network's outputs beyond the state: the north-face transports of heat and salt
 NETWORK_OUTPUTS = len(STATE) + len(FACES)
 
@@ -699,11 +736,30 @@ def native_network(width_multiplier):
     climatology). Inputs 4 states x 6 + 5 forcings; widths as the monthly network's 16 physical inputs."""
     from Emulator import UNet
     unet = UNet(input_channel_count=4 * len(STATE) + len(FLUXES), output_channel_count=NETWORK_OUTPUTS,
-                width_multiplier=width_multiplier, width_channel_count=16, vector_inputs=NETWORK_VECTOR_INPUTS)
+                width_multiplier=width_multiplier, width_channel_count=16, vector_inputs=NETWORK_VECTOR_INPUTS,
+                vector_outputs=NETWORK_VECTOR_OUTPUTS)
     with torch.no_grad():
         unet.dec3.conv.weight.zero_()
         unet.dec3.conv.bias.zero_()
     return NativeNetwork(unet).to(memory_format=torch.channels_last)
+
+
+LIMIT_MARGIN = 0.0        # the transport limiter (FaceTransport.limit): a step's transport keeps each column's mean T and S
+                          # within the range of its own and its neighbours' column means and surface values at the step
+                          # before (widened by LIMIT_MARGIN x that range): a discrete maximum principle, as monotone
+                          # transport schemes keep. ACCESS-OM2's own transport (its column change less surface flux and
+                          # prescribed part) leaves it on ~2% of cell-steps, 2% of its transport (column means carry each
+                          # column's vertical structure: research/limiter/truth_check.py); looser bounds that it keeps
+                          # (its neighbours' range, widened by 1x: 1e-4) let a transport dipole drag them along, and the
+                          # free runs blew up at the Ross Sea polynya all the same, the limiter in training or not
+                          # (research/limiter, 2026-12-09); with this one an untrained network ran 10 years. With the
+                          # cell's own mean in the range a margin > 0 ratchets (a cell at its own extreme creeps a margin
+                          # further each step): keep it 0
+
+
+def harmonic(a, b):
+    """The harmonic mean of two non-negative scales, 0 where either is (land)."""
+    return 2 * a * b / (a + b).clamp_min(1e-300)
 
 
 class FaceTransport(nn.Module):
@@ -715,7 +771,11 @@ class FaceTransport(nn.Module):
         east, north (B, C, H, W)  the transport out of each cell across its east and north face, in units of the
                                   face's scale
         cell_scale  (B, C, H, W)  float64, each cell's scale (std x area x tendency_std: J or psu kg per unit
-                                  output); a face's scale is the mean of its two cells'
+                                  output); a face's scale is the harmonic mean of its two cells', as a conservative
+                                  scheme combines two unequal cells: it never exceeds twice the smaller one, so a
+                                  large neighbour cannot move many of a small cell's std in a step (the arithmetic
+                                  mean let it: the most-drifting cells of face_run's free runs had faces up to ~2-10x
+                                  their own scale, research/screen/faces.py)
 
     Faces exist between ocean neighbours only (as NativeDissipation's): east-west (longitude periodic), north-south,
     and across the tripole fold, where the top row's cell i meets its mirror W - 1 - i; there each pair has two
@@ -737,27 +797,79 @@ class FaceTransport(nn.Module):
         self.register_buffer("mirror", torch.arange(W - 1, -1, -1), persistent=False)
 
     def forward(self, east, north, cell_scale):
+        return self.converge(*self.transports(east, north, cell_scale))
+
+    def transports(self, east, north, cell_scale):
+        """The transports out of each cell across its east and north faces and across the fold (B, C, H, W), (B, C,
+        H, W), (B, C, W), in units of cell_scale; positive from the cell to its neighbour."""
         east, north = east.double(), north.double()
-        out_east = east * self.east * 0.5 * (cell_scale + torch.roll(cell_scale, -1, -1))
-        out_north = north * self.north * 0.5 * (cell_scale + torch.roll(cell_scale, -1, -2))
-        convergence = torch.roll(out_east, 1, -1) - out_east + torch.roll(out_north, 1, -2) - out_north
+        out_east = east * self.east * harmonic(cell_scale, torch.roll(cell_scale, -1, -1))
+        out_north = north * self.north * harmonic(cell_scale, torch.roll(cell_scale, -1, -2))
         top, top_scale = north[:, :, -1], cell_scale[:, :, -1]
         out_fold = (0.5 * (top - top[:, :, self.mirror]) * self.fold
-                    * 0.5 * (top_scale + top_scale[:, :, self.mirror]))
-        convergence[:, :, -1] -= out_fold
-        return convergence
+                    * harmonic(top_scale, top_scale[:, :, self.mirror]))
+        return out_east, out_north, out_fold
+
+    def converge(self, out_east, out_north, out_fold):
+        convergence = torch.roll(out_east, 1, -1) - out_east + torch.roll(out_north, 1, -2) - out_north
+        return torch.cat([convergence[:, :, :-1], (convergence[:, :, -1] - out_fold)[:, :, None]], 2)
+
+    def neighbour_range(self, lo, hi):
+        """(B, C, H, W) each cell's own range -> the range over its ocean neighbours (east, west, north, south,
+        across the fold), not the cell itself: +inf, -inf where it has none."""
+        out_lo, out_hi = torch.full_like(lo, float("inf")), torch.full_like(hi, float("-inf"))
+        west = torch.roll(self.east, 1, -1) > 0
+        south = torch.roll(self.north, 1, -2) > 0
+        for shift, dim, face in ((-1, -1, self.east > 0), (1, -1, west), (-1, -2, self.north > 0), (1, -2, south)):
+            out_lo = torch.where(face, torch.minimum(out_lo, torch.roll(lo, shift, dim)), out_lo)
+            out_hi = torch.where(face, torch.maximum(out_hi, torch.roll(hi, shift, dim)), out_hi)
+        fold = self.fold > 0
+        # the fold row replaced, not written in place: maximum/minimum's backward keeps the row it read (an in-place
+        # write broke backward under torch.compile)
+        top_lo = torch.where(fold, torch.minimum(out_lo[:, :, -1], lo[:, :, -1][:, :, self.mirror]), out_lo[:, :, -1])
+        top_hi = torch.where(fold, torch.maximum(out_hi[:, :, -1], hi[:, :, -1][:, :, self.mirror]), out_hi[:, :, -1])
+        return (torch.cat([out_lo[:, :, :-1], top_lo[:, :, None]], 2),
+                torch.cat([out_hi[:, :, :-1], top_hi[:, :, None]], 2))
+
+    def limit(self, out_east, out_north, out_fold, room_up, room_down):
+        """Flux-corrected transport (Zalesak 1979) with no low-order flux: each face's transport scaled by the largest
+        factor in [0, 1] that keeps both its cells within the room they have (room_up, room_down (B, C, H, W) >= 0:
+        how much the cell's content may still rise or fall, in the transports' units). Conservative: a face is scaled
+        the same seen from either side. -> the limited transports and (B, C, H, W) bool, the cells trimmed."""
+        pos = lambda x: x.clamp(min=0)
+        neg = lambda x: (-x).clamp(min=0)
+        incoming = torch.roll(pos(out_east), 1, -1) + neg(out_east) + torch.roll(pos(out_north), 1, -2) + neg(out_north)
+        outgoing = pos(out_east) + torch.roll(neg(out_east), 1, -1) + pos(out_north) + torch.roll(neg(out_north), 1, -2)
+        incoming[:, :, -1] += neg(out_fold)
+        outgoing[:, :, -1] += pos(out_fold)
+        one = torch.ones_like(room_up)
+        over_up, over_down = incoming > room_up, outgoing > room_down       # the denominators only where used, so
+        up = torch.where(over_up, room_up / torch.where(over_up, incoming, one), one)          # the gradient stays
+        down = torch.where(over_down, room_down / torch.where(over_down, outgoing, one), one)  # finite where they're 0
+        c_east = torch.where(out_east > 0, torch.minimum(down, torch.roll(up, -1, -1)), torch.minimum(up, torch.roll(down, -1, -1)))
+        c_north = torch.where(out_north > 0, torch.minimum(down, torch.roll(up, -1, -2)), torch.minimum(up, torch.roll(down, -1, -2)))
+        top_up, top_down = up[:, :, -1], down[:, :, -1]
+        c_fold = torch.where(out_fold > 0, torch.minimum(top_down, top_up[:, :, self.mirror]),
+                             torch.minimum(top_up, top_down[:, :, self.mirror]))
+        return out_east * c_east, out_north * c_north, out_fold * c_fold, (up < 1) | (down < 1)
 
 
 class NativeStep(nn.Module):
     """
-    `step(prior, forcing_z, steps, fluxes)` -> (B, 6, H, W): the state (z-scores) at the end of step s.
-    fluxes: (B, 2, N) the coupled heat and salt flux of the step (the coupler's fluxes[:, `COLUMN_FLUXES`]).
+    `step(prior, forcing_z, steps, fluxes, aice)` -> (B, 6, H, W): the state (z-scores) at the end of step s.
+    fluxes: (B, 5, N) the coupled fluxes of the step (the coupler's `FLUXES`, physical); aice (B, N)
+    ACCESS-OM2's ice fraction of the step (prescribed, as the coupler's).
 
     The surface: the latest state plus the network's change, the network's output in units of a typical step's
-    change of each variable (`Normalisation.tendency_std`), with the SST held at or above the freezing point of the
+    change of each variable (`Normalisation.tendency_std`), plus the change the step's surface fluxes make over the
+    depth h (`SURFACE_DEPTH_PATH`), from the fluxes' departure F' from their fitted mean: dt F' / (rho0 cp h) for SST,
+    dt (F'_salt - SSS F'_freshwater) / (rho0 h) for SSS; drawn toward what the cell's column implies
+    (`SURFACE_TIE_PATH`); held
+    within ACCESS-OM2's range at the cell (`SURFACE_RANGE_PATH`), with the SST held at or above the freezing point of the
     step's SSS (`FREEZING_SLOPE` x SSS), as MOM's frazil holds it: without the limit the free runs' SST went up to
     2 degC below freezing north of Iceland and in the Nordic Seas (pilot 4), and the bulk formulae took ~17 TW too
-    little heat out there (research/nordic_flux). The columns, in flux form in physical units:
+    little heat out there (research/nordic_flux); and under sea ice at most `ICE_MARGIN` above it (see there). The
+    columns, in flux form in physical units:
         X(s) = X(s-1) + dt F(s) + T_net + T_p - <T_p>,   dt = 5400 s (STEP_SECONDS)
     F(s) the coupled heat or salt flux of the step. `T_net` the network's transport: the convergence of its
     transports across cell faces (`FaceTransport`), so it only moves heat and salt between neighbours and its ocean
@@ -784,8 +896,25 @@ class NativeStep(nn.Module):
         self.faces = FaceTransport(coupler.mask.cpu())
         self.register_buffer("area_weight", (coupler.cell_area / coupler.cell_area.sum()).double(), persistent=False)
         self.register_buffer("mouth", river_mouths(coupler).double(), persistent=False)
+        surface_range = torch.load(SURFACE_RANGE_PATH, weights_only=False)
+        self.register_buffer("surface_lo", torch.as_tensor(surface_range["lo"]).double(), persistent=False)   # (12, 2, N)
+        self.register_buffer("surface_hi", torch.as_tensor(surface_range["hi"]).double(), persistent=False)
+        depth = torch.as_tensor(torch.load(SURFACE_DEPTH_PATH, weights_only=False)["h"]).double()       # (12, N)
+        self.register_buffer("surface_depth", depth.clamp(*SURFACE_DEPTH_RANGE), persistent=False)
+        tie = torch.load(SURFACE_TIE_PATH, weights_only=False)
+        self.register_buffer("tie_k", torch.as_tensor(tie["k"]).double(), persistent=False)          # (12, 2, N)
+        self.register_buffer("tie_w", torch.as_tensor(tie["w"]).double(), persistent=False)
+        self.register_buffer("tie_depth", torch.as_tensor(tie["depth"]).double(), persistent=False)   # (N,) m
+        # the limiter's column means: content / (rho0 [cp] D), D each cell's effective depth, its mean salt content
+        # over a year (the normalisation's fit) / (rho0 x S_REF): the grid file's ht does not match the columns'
+        # water on the shelves (ACCESS-OM2's salt / (rho0 ht) runs from 5 to 174 psu on 50 m cells: research/limiter)
+        mean, _ = coupler.normalisation.state(torch.arange(0, 365 * STEPS_PER_DAY, STEPS_PER_DAY, device=coupler.cell_area.device)
+                                              + year_start_step(1975))
+        self.register_buffer("limit_depth", (mean[:, 1].mean(0) / (RHO0 * S_REF)).double(), persistent=False)        # (N,)
+        self.register_buffer("trimmed", torch.zeros(2, len(coupler.ocean_index), dtype=torch.float64), persistent=False)
+        self.trimmed_steps = 0     # cell-steps (per batch row) the limiter trimmed, since the counters were reset
 
-    def forward(self, prior, forcing_z, steps, fluxes):
+    def forward(self, prior, forcing_z, steps, fluxes, aice):
         c = self.coupler
         latest = prior[:, -self.n_prognostic:]
         output = self.network(prior, forcing_z, c.mask)
@@ -793,21 +922,71 @@ class NativeStep(nn.Module):
         scale = c.normalisation.tendency_std.to(latest.dtype)[None, :, None, None]
         stepped = latest + scale * output[:, :self.n_prognostic]
         mean_all, std_all = c.normalisation.state(steps)
-        # SST never below the freezing point of its SSS: MOM turns further heat loss into frazil (its heat is in the fluxes)
         sst, sss = (c.at_ocean(stepped[:, [v]]).double()[:, 0] * std_all[:, v] + mean_all[:, v] for v in (2, 3))
+        month = (torch.remainder(steps.double() / STEPS_PER_DAY, 365.2425) / (365.2425 / 12)).long().clamp(0, 11)
+        # the step's surface fluxes' departure from their fitted mean acts on SST and SSS over the depth h
+        # (SURFACE_DEPTH_PATH): more heat loss than usual cools the surface, so a too-warm SST loses heat and comes
+        # back (without it the network alone decides, and at the Niger delta a warm SST kept losing ~150 W/m2 too
+        # much until the column was out of range: research/archipelago). The mean flux is balanced by the ocean's
+        # transports, as in the columns (left in, 100 W/m2 over 12 m warms SST 0.2 degC a day: the first pilot
+        # epoch's day-40 validation 4.3, face_run's 0.97)
+        h = self.surface_depth[month]                                                        # (B, N) m
+        anomaly = fluxes.double() - c.normalisation.flux(steps).double()
+        heat, freshwater, salt = (anomaly[:, k] for k in (0, 1, 4))
+        sst = sst + STEP_SECONDS * heat / (RHO0 * CP0 * h)
+        sss = sss + STEP_SECONDS * (salt - sss * freshwater) / (RHO0 * h)
+        # the surface drawn to what its column implies (SURFACE_TIE_PATH): SST' -> k x the column-mean temperature
+        # anomaly, at the rate w / SURFACE_TIE_DAYS (anomalies from the normalisation's fitted means). Closes the loop
+        # column -> surface -> fluxes -> column, without which a column drifts unchecked where its std is small
+        # (shallow shelves: research/screen)
+        mean_b, std_b = c.normalisation.state(steps, -1)
+        col_anomaly = c.at_ocean(latest[:, COLUMNS]).double() * std_b[:, COLUMNS].double()          # (B, 2, N) physical
+        col_mean = col_anomaly / (RHO0 * self.tie_depth) * torch.tensor([1 / CP0, 1.0], dtype=torch.float64,
+                                                                        device=col_anomaly.device)[None, :, None]
+        k, rate = self.tie_k[month], self.tie_w[month] * (STEP_SECONDS / (SURFACE_TIE_DAYS * DAY_SECONDS))
+        sst = sst + rate[:, 0] * (k[:, 0] * col_mean[:, 0] - (sst - mean_all[:, 2].double()))
+        sss = sss + rate[:, 1] * (k[:, 1] * col_mean[:, 1] - (sss - mean_all[:, 3].double()))
+        # SST and SSS within ACCESS-OM2's range at the cell in the calendar month (SURFACE_RANGE_PATH)
+        lo, hi = self.surface_lo[month], self.surface_hi[month]                              # (B, 2, N)
+        sst, sss = torch.clamp(sst, lo[:, 0], hi[:, 0]), torch.clamp(sss, lo[:, 1], hi[:, 1])
+        # SST never below the freezing point of its SSS: MOM turns further heat loss into frazil (its heat is in the fluxes)
         sst = torch.maximum(sst, FREEZING_SLOPE * sss)
+        # and under sea ice never far above it (ICE_MARGIN): MOM's ice holds it there
+        aice = aice.double()
+        ceiling = FREEZING_SLOPE * sss + ICE_MARGIN[0] + ICE_MARGIN[1] * (1 - aice)
+        sst = torch.where(aice >= ICE_LIMIT_FROM, torch.minimum(sst, ceiling), sst)
         stepped = stepped.clone()
         stepped[:, 2:3] = c.to_grid(((sst - mean_all[:, 2]) / std_all[:, 2])[:, None].to(stepped.dtype))
+        stepped[:, 3:4] = c.to_grid(((sss - mean_all[:, 3]) / std_all[:, 3])[:, None].to(stepped.dtype))
         mean, std = mean_all[:, COLUMNS].double(), std_all[:, COLUMNS].double()
-        mean_before, std_before = (x[:, COLUMNS].double() for x in c.normalisation.state(steps - 1))
+        mean_before, std_before = (x[:, COLUMNS].double() for x in c.normalisation.state(steps, -1))
+        fluxes = fluxes[:, COLUMN_FLUXES]
         flux_mean = c.normalisation.flux(steps)[:, COLUMN_FLUXES].double()
         prescribed = ((mean - mean_before - STEP_SECONDS * flux_mean)
                       - STEP_SECONDS * (fluxes.double() - flux_mean) * self.mouth)          # river mouths: carried away
         prescribed = prescribed - (prescribed * self.area_weight).sum(-1, keepdim=True)
         cell_scale = c.normalisation.tendency_std[COLUMNS].double()[None, :, None] * std * c.cell_area.double()
-        network = c.at_ocean(self.faces(output[:, COLUMNS], output[:, FACES], c.to_grid(cell_scale))) / c.cell_area.double()
-        column = (c.at_ocean(latest[:, COLUMNS]).double() * std_before + mean_before + STEP_SECONDS * fluxes.double()
-                  + prescribed + network)
+        before = c.at_ocean(latest[:, COLUMNS]).double() * std_before + mean_before                       # (B, 2, N) per m2
+        rest = before + STEP_SECONDS * fluxes.double() + prescribed
+        # the transport limiter (LIMIT_MARGIN): column means and surfaces at the step before, in degC and psu
+        capacity = RHO0 * self.limit_depth * torch.tensor([CP0, 1.0], dtype=torch.float64, device=before.device)[:, None]   # (2, N)
+        surface = (c.at_ocean(latest[:, [2, 3]]).double() * std_b[:, [2, 3]].double() + mean_b[:, [2, 3]].double())
+        column_mean = before / capacity
+        lo, hi = self.faces.neighbour_range(c.to_grid(torch.minimum(column_mean, surface)).double(),
+                                            c.to_grid(torch.maximum(column_mean, surface)).double())
+        lo = torch.minimum(c.at_ocean(lo), torch.minimum(column_mean, surface))      # and its own column mean and surface
+        hi = torch.maximum(c.at_ocean(hi), torch.maximum(column_mean, surface))
+        lo, hi = lo - LIMIT_MARGIN * (hi - lo), hi + LIMIT_MARGIN * (hi - lo)
+        area = c.cell_area.double()
+        room_up = c.to_grid(((hi * capacity - rest) * area).clamp(min=0)).double()
+        room_down = c.to_grid(((rest - lo * capacity) * area).clamp(min=0)).double()
+        out_east, out_north, out_fold, trimmed = self.faces.limit(
+            *self.faces.transports(output[:, COLUMNS], output[:, FACES], c.to_grid(cell_scale)), room_up, room_down)
+        with torch.no_grad():
+            self.trimmed += c.at_ocean(trimmed.double()).sum(0)
+            self.trimmed_steps += len(trimmed)
+        network = c.at_ocean(self.faces.converge(out_east, out_north, out_fold)) / area
+        column = rest + network
         out = stepped.clone()
         out[:, COLUMNS] = c.to_grid(((column - mean) / std).to(stepped.dtype))
         return out
@@ -981,6 +1160,9 @@ VECTORS = [4, 5]                                          # u, v: they change si
 # The network's inputs that are grid components of vectors (its first layer flips them across the fold): u and v of
 # each of the 4 prior states (NativeMemory.prior), then the wind stress among the forcings.
 NETWORK_VECTOR_INPUTS = [6 * k + v for k in range(4) for v in VECTORS] + [24 + FLUXES.index("tau_x"), 24 + FLUXES.index("tau_y")]
+# The network's outputs that are grid components of vectors (odd across the fold): the transports across the east faces
+# (COLUMNS), the changes of u and v, and the transports across the north faces (FACES).
+NETWORK_VECTOR_OUTPUTS = COLUMNS + VECTORS + FACES
 
 
 class NativeDissipation(nn.Module):

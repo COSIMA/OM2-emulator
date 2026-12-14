@@ -60,7 +60,7 @@ class Window(torch.nn.Module):
         loss = 0.0
         for inputs in inputs_per_step:
             forcing, fluxes = self.coupler(memory.last2[:, -6:], inputs)
-            pred = self.step(memory.prior(self.coupler.to_grid), forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
+            pred = self.step(memory.prior(self.coupler.to_grid), forcing, inputs["steps"], fluxes, inputs["aice"])
             mean, std = self.coupler.normalisation.state(inputs["steps"])
             truth = self.coupler.to_grid(((inputs["truth"] - mean) / std).float())
             for weight, loss_function in self.losses:
@@ -132,7 +132,7 @@ def validate(step, coupler, data, device, rows=8):
         steps = first + k
         inputs = data.inputs(steps, device)
         forcing, fluxes = coupler(memory.last2[:, -6:], inputs)
-        pred = step(memory.prior(coupler.to_grid), forcing, inputs["steps"], fluxes[:, nat.COLUMN_FLUXES])
+        pred = step(memory.prior(coupler.to_grid), forcing, inputs["steps"], fluxes, inputs["aice"])
         memory = memory.advance(pred, inputs["steps"], coupler)
         if (k + 1) % nat.STEPS_PER_DAY == 0 and (k + 1) // nat.STEPS_PER_DAY in VALID_DAYS:
             mean, std = coupler.normalisation.state(inputs["steps"])
