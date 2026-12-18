@@ -1246,13 +1246,13 @@ class _Smooth(torch.autograd.Function):
 
 class MultiscaleError(nn.Module):
     """
-    A DIAGNOSTIC, not a training loss: the error scale by scale. forward(pred_t, target_t) -> the mean over SCALE_LEVELS bands and the 6 variables
-    of the band's area-weighted mean square error, each divided by ACCESS-OM2's own variance in that band
-    (calibrate). The pointwise MSE weighs every scale by its share of the error; small-scale errors dominate it, and a
-    slow large-scale bias (the native free runs' Arctic warming, ~6 W/m2 over 13 Mkm2; their salt moving to the Arctic)
-    is a tiny share of it. Here each band is a z-score of its own, so a bias of 0.3 standard deviations at the basin
-    scale counts as much as 0.3 at the grid scale. Bands and pointwise MSE share their minimum (no error), so nothing
-    is over-constrained.
+    A DIAGNOSTIC, not a training loss: the error scale by scale. `forward(pred_t, target_t)` -> the mean over
+    `SCALE_LEVELS` bands and the 6 variables of the band's area-weighted mean square error, each divided by
+    ACCESS-OM2's own variance in that band (`calibrate`). The pointwise MSE weighs every scale by its share of the
+    error; small-scale errors dominate it, and a slow large-scale bias (the native free runs' Arctic warming,
+    ~6 W/m2 over 13 Mkm2; their salt moving to the Arctic) is a tiny share of it. Here each band is a z-score of its
+    own, so a bias of 0.3 standard deviations at the basin scale counts as much as 0.3 at the grid scale. Bands and
+    pointwise MSE share their minimum (no error), so nothing is over-constrained.
 
     The bands: the error e (z-scores, land 0) smoothed by Gaussians of width 2, 4, ... 128 cells (s_1 .. s_7; s_0 = e),
     band l = s_l - s_(l+1), the last band s_7 itself, so the bands add up to e. The smoothing is diffusion-based, as
