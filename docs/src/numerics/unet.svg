@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 580" width="1120" height="580"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 596" width="1120" height="596"
      font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
   <title>The emulator's UNet: one step</title>
   <defs>
@@ -11,7 +11,7 @@
   </defs>
 
   <!-- background, so the figure reads in the dark theme too -->
-  <rect x="0" y="0" width="1120" height="580" rx="12" fill="#ffffff"/>
+  <rect x="0" y="0" width="1120" height="596" rx="12" fill="#ffffff"/>
 
   <!-- resolution levels -->
   <text x="20" y="285" fill="#6b7280">½ resolution</text>
@@ -86,6 +86,7 @@
 
   <!-- legend -->
   <text x="20" y="522" font-size="12" fill="#4b5563">Boxes are feature maps (channels × grid); arrows are layers. Every convolution is a partial convolution over ocean cells only,</text>
-  <text x="20" y="540" font-size="12" fill="#4b5563">wraps around in longitude and folds at the tripole (north edge), with a ReLU after each but the last. Widths for the monthly network:</text>
-  <text x="20" y="558" font-size="12" fill="#4b5563">width multiplier 4 × 16 physical inputs (the noise channels do not widen it).</text>
+  <text x="20" y="540" font-size="12" fill="#4b5563">wraps around in longitude and folds at the tripole (north edge), with a fold-parity-preserving gate after each but the last</text>
+  <text x="20" y="558" font-size="12" fill="#4b5563">(<tspan font-family="Menlo, Consolas, monospace">fold_gate</tspan>: ReLU on half the channels, a sigmoid gate on the other half). Widths for the monthly network:</text>
+  <text x="20" y="576" font-size="12" fill="#4b5563">width multiplier 4 × 16 physical inputs (the noise channels do not widen it).</text>
 </svg>
