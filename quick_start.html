@@ -335,7 +335,7 @@ learning rates, batch sizes, ensemble size, seed.</p>
 <p>Interactively, open the notebook with the project’s kernel and run all cells. A notebook loads weights that already
 exist in its run folder and trains only the stages that have none, so re-running it after training goes straight to
 the tests.</p>
-<p>As a batch job (training takes hours), see <a class="reference internal" href="running_on_hpc.html"><span class="std std-doc">running on HPC</span></a>:</p>
+<p>As a batch job (training takes hours), submit from the root of your clone; see <a class="reference internal" href="running_on_hpc.html"><span class="std std-doc">running on HPC</span></a>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Setonix: one node, 8 MI250X GCDs, data parallel</span>
 sbatch<span class="w"> </span>--export<span class="o">=</span>ALL,NOTEBOOK<span class="o">=</span>Ocean_Emulator_Daily,SEED<span class="o">=</span><span class="m">42</span><span class="w"> </span>jobs/run_notebook.slurm
 
@@ -343,6 +343,8 @@ sbatch<span class="w"> </span>--export<span class="o">=</span>ALL,NOTEBOOK<span 
 qsub<span class="w"> </span>-v<span class="w"> </span><span class="nv">NOTEBOOK</span><span class="o">=</span>Ocean_Emulator_UNet_CRPS,NOTEBOOK_COMMIT<span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="k">)</span><span class="w"> </span>jobs/run_notebook.pbs
 </pre></div>
 </div>
+<p>The job takes the notebook from git at <code class="docutils literal notranslate"><span class="pre">NOTEBOOK_COMMIT</span></code>, so commit any change to its Settings before submitting.
+The data paths need no change: the notebooks pick Gadi’s or Setonix’s.</p>
 <p>The executed notebook, with every output and figure, is written to <code class="docutils literal notranslate"><span class="pre">runs/</span></code>; trained weights to the notebook’s
 <code class="docutils literal notranslate"><span class="pre">RUN_DIR</span></code> (one folder per training stage) and figures to its <code class="docutils literal notranslate"><span class="pre">FIG_DIR</span></code>.</p>
 </section>

@@ -346,7 +346,7 @@ does (see the V100 section below).</p>
 </div>
 <p>The venv carries Lightning, xarray, netCDF4 and a Jupyter kernelspec named <code class="docutils literal notranslate"><span class="pre">om2-emulator</span></code>; notebooks must run on
 that kernel (the container’s default <code class="docutils literal notranslate"><span class="pre">python3</span></code> kernel has no Lightning).</p>
-<p><strong>Submit.</strong></p>
+<p><strong>Submit</strong>, from the root of your clone (the job runs the notebook there and writes <code class="docutils literal notranslate"><span class="pre">runs/</span></code> there):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>sbatch<span class="w"> </span>--export<span class="o">=</span>ALL,NOTEBOOK<span class="o">=</span>Ocean_Emulator_Daily,SEED<span class="o">=</span><span class="m">42</span>,NOTEBOOK_COMMIT<span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="k">)</span><span class="w"> </span>jobs/run_notebook.slurm
 <span class="c1"># a test copy that is not committed:</span>
 sbatch<span class="w"> </span>-p<span class="w"> </span>gpu-dev<span class="w"> </span>-t<span class="w"> </span><span class="m">03</span>:00:00<span class="w"> </span>--export<span class="o">=</span>ALL,NOTEBOOK<span class="o">=</span>Ocean_Emulator_Daily,NOTEBOOK_FILE<span class="o">=</span>/path/to/copy.ipynb<span class="w"> </span>jobs/run_notebook.slurm
@@ -386,7 +386,7 @@ module<span class="w"> </span>load<span class="w"> </span>pet/2025.05
 <span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONUSERBASE</span><span class="o">=</span>/g/data/v46/txs156/python-userbase
 </pre></div>
 </div>
-<p><strong>Submit.</strong></p>
+<p><strong>Submit</strong>, from the root of your clone (the job runs the notebook there and writes <code class="docutils literal notranslate"><span class="pre">runs/</span></code> there):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>qsub<span class="w"> </span>-v<span class="w"> </span><span class="nv">NOTEBOOK</span><span class="o">=</span>Ocean_Emulator_UNet_CRPS,NOTEBOOK_COMMIT<span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="k">)</span><span class="w"> </span>jobs/run_notebook.pbs
 qsub<span class="w"> </span>-N<span class="w"> </span>om2-daily<span class="w"> </span>-l<span class="w"> </span><span class="nv">walltime</span><span class="o">=</span><span class="m">24</span>:00:00<span class="w"> </span>-v<span class="w"> </span><span class="nv">NOTEBOOK</span><span class="o">=</span>Ocean_Emulator_Daily,NOTEBOOK_COMMIT<span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="k">)</span><span class="w"> </span>jobs/run_notebook.pbs
 </pre></div>
@@ -394,11 +394,12 @@ qsub<span class="w"> </span>-N<span class="w"> </span>om2-daily<span class="w"> 
 <p><code class="docutils literal notranslate"><span class="pre">run_notebook.pbs</span></code> asks for one H200 with 12 CPUs and 95 GB of memory (<code class="docutils literal notranslate"><span class="pre">ngpus=1,</span> <span class="pre">ncpus=12,</span> <span class="pre">mem=97280M</span></code>), 100 GB of
 job-local disk and the <code class="docutils literal notranslate"><span class="pre">/g/data</span></code> projects the inputs live in (<code class="docutils literal notranslate"><span class="pre">-l</span> <span class="pre">storage=...</span></code>). With 141 GB on the GPU, the monthly
 notebooks put the whole weather cache on the GPU when it fits with 40 GB to spare.</p>
-<p><strong>Data paths.</strong> The Settings cells point at Setonix (<code class="docutils literal notranslate"><span class="pre">/software/projects/pawsey0364/...</span></code>). On Gadi set <code class="docutils literal notranslate"><span class="pre">DATA_PATH</span></code>,
-<code class="docutils literal notranslate"><span class="pre">GRID_PATH</span></code>, <code class="docutils literal notranslate"><span class="pre">RESTORE_TARGET_PATH</span></code> (and for the daily notebook <code class="docutils literal notranslate"><span class="pre">DATA_DIR</span></code>, and <code class="docutils literal notranslate"><span class="pre">DAILY_DIR</span></code> in <code class="docutils literal notranslate"><span class="pre">src/Experiment/daily.py</span></code> and its
-copy in the notebook’s data cell) to the Gadi copies under
-<code class="docutils literal notranslate"><span class="pre">/g/data/nm47/txs156/OM2-emulator/data/</span></code>, and <code class="docutils literal notranslate"><span class="pre">REPO</span></code> to your clone. The coupler’s raw inputs (JRA55-do in <code class="docutils literal notranslate"><span class="pre">qv56</span></code>,
-ACCESS-OM2 output in <code class="docutils literal notranslate"><span class="pre">ik11</span></code>) are read directly on Gadi when a cache has to be built.</p>
+<p><strong>Data paths.</strong> The Settings cells pick them by machine. On Gadi (where <code class="docutils literal notranslate"><span class="pre">/g/data</span></code> exists) the data and the caches
+are under <code class="docutils literal notranslate"><span class="pre">/g/data/nm47/txs156/OM2-emulator/data/</span></code>, the grid is <code class="docutils literal notranslate"><span class="pre">/g/data/ik11/grids/ocean_grid_10.nc</span></code> and the
+salinity restoring target is ACCESS-OM2’s own (<code class="docutils literal notranslate"><span class="pre">/g/data/ik11/inputs/access-om2/input_20201102/mom_1deg/</span></code>). <code class="docutils literal notranslate"><span class="pre">REPO</span></code>
+is the clone the notebook runs in. Only the daily notebook’s <code class="docutils literal notranslate"><span class="pre">DAILY_DIR</span></code> (also in <code class="docutils literal notranslate"><span class="pre">src/Experiment/daily.py</span></code>) points
+at Setonix: see <a class="reference internal" href="#daily-data-on-gadi">daily data on Gadi</a>. The coupler’s raw inputs (JRA55-do in <code class="docutils literal notranslate"><span class="pre">qv56</span></code>, ACCESS-OM2
+output in <code class="docutils literal notranslate"><span class="pre">ik11</span></code>) are read directly on Gadi when a cache has to be built.</p>
 <p><strong>One GPU, the whole batch.</strong> A single copy holds every sample of a batch. The batch sizes in the Settings cells are
 totals, so nothing needs changing on an H200.</p>
 </section>
