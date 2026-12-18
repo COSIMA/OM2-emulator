@@ -31,7 +31,8 @@ where $N(i,j)$ is the set of the cell's east, west, north and south neighbours t
 - each exchange between two cells is symmetric, so the sum of every z-score over the ocean cells is unchanged.
 
 **The coefficient $\kappa$** is dimensionless: the fraction of each neighbour difference removed per step, not a
-diffusivity in m² s⁻¹. The step is stable for $\kappa < 1/8$.
+diffusivity in m² s⁻¹. The grid-scale checkerboard is multiplied by $1 - 8\kappa$ per step, so the step damps every
+scale without overshoot (no sign flip of the checkerboard) for $\kappa \le 1/8$, and is unstable above $1/4$.
 
 - Monthly emulators: $\kappa = 0.04$ per monthly step, on all six fields, applied before the budget constraint. At
   0.04 the CRPS network's worst cells stay bounded over 50 years; the step changes ACCESS-OM2's own monthly states by
