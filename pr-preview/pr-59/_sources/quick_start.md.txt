@@ -1,7 +1,8 @@
 # Quick start
 
-ACCESS-OEm is a set of Jupyter notebooks backed by a tested Python package (`src/`). Each notebook is a complete
-experiment: it loads the data, builds the coupler and the network, trains, and tests the trained emulator.
+You run ACCESS-OEm from Jupyter notebooks, which call a Python package (`src/`) with its own test suite. Each notebook
+is a complete experiment, from data to results: it loads the ACCESS-OM2 data, sets up the coupler (which computes the
+surface fluxes) and the network, trains the emulator, and evaluates it against ACCESS-OM2 in free runs.
 
 ## 1. Get the code
 

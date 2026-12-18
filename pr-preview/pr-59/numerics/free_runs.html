@@ -205,7 +205,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../why_ocean_emulation.html">Why ocean emulation?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quick_start.html">Quick start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../running_on_hpc.html">Running on HPC</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../running_with_payu.html">Running with payu</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples.html">Examples</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Examples</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../notebooks/Extract_om2_data.html">Extract ACCESS-OM2 Emulator Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../notebooks/Ocean_Emulator_Daily.html">Ocean emulator: daily step, flux form, CRPS ensemble</a></li>
@@ -316,7 +315,8 @@ are walls;</p></li>
 <li><p>each exchange between two cells is symmetric, so the sum of every z-score over the ocean cells is unchanged.</p></li>
 </ul>
 <p><strong>The coefficient <span class="math notranslate nohighlight">\(\kappa\)</span></strong> is dimensionless: the fraction of each neighbour difference removed per step, not a
-diffusivity in m² s⁻¹. The step is stable for <span class="math notranslate nohighlight">\(\kappa &lt; 1/8\)</span>.</p>
+diffusivity in m² s⁻¹. The grid-scale checkerboard is multiplied by <span class="math notranslate nohighlight">\(1 - 8\kappa\)</span> per step, so the step damps every
+scale without overshoot (no sign flip of the checkerboard) for <span class="math notranslate nohighlight">\(\kappa \le 1/8\)</span>, and is unstable above <span class="math notranslate nohighlight">\(1/4\)</span>.</p>
 <ul class="simple">
 <li><p>Monthly emulators: <span class="math notranslate nohighlight">\(\kappa = 0.04\)</span> per monthly step, on all six fields, applied before the budget constraint. At
 0.04 the CRPS network’s worst cells stay bounded over 50 years; the step changes ACCESS-OM2’s own monthly states by
