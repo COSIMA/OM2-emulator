@@ -38,9 +38,9 @@ alone.
 ## When an emulator is not useful
 
 An emulator reproduces the model it was trained on, biases included, within the range of states it was trained on. It is
-*not* a substitute for the dynamical physics model when the question is about processes the emulator does not represent,
-about regimes far from its training data, or about the model's own physics. The emulator's results are only as good as
-its validation against the model (see [validation](validation.md)).
+*not* a substitute for the dynamical physics model when the question is about processes the emulator does not represent
+(here, the 3-D interior), about regimes far from its training data, or about the model's own physics. The emulator's
+results are only as good as its validation against the model (see [validation](validation.md)).
 
 ## The philosophy here: replace components, keep the rest
 
