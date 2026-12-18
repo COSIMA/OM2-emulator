@@ -205,7 +205,6 @@
 <li class="toctree-l1"><a class="reference internal" href="../why_ocean_emulation.html">Why ocean emulation?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../quick_start.html">Quick start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../running_on_hpc.html">Running on HPC</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../running_with_payu.html">Running with payu</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples.html">Examples</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Examples</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../notebooks/Extract_om2_data.html">Extract ACCESS-OM2 Emulator Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../notebooks/Ocean_Emulator_Daily.html">Ocean emulator: daily step, flux form, CRPS ensemble</a></li>
@@ -414,9 +413,9 @@ the ice</strong>: CICE’s drag law (<code class="docutils literal notranslate">
 stress with R² 0.973–0.997 (~10% rms).</p>
 <p>Applied to the emulator’s own current instead, the drag ran away: prescribed ice cannot be dragged along, so a current
 that departs from ACCESS-OM2’s meets a quadratically growing stress, once a day, and an early network answered it by
-departing further (in the Kara Sea the stress reached 10⁵ forcing stds within five days). In ACCESS-OM2 the ice
-responds and CICE recomputes the drag every coupling step; <a class="reference internal" href="../running_with_payu.html"><span class="std std-doc">run through payu</span></a> with CICE, the
-emulator gets that feedback back.</p>
+departing further (in the Kara Sea the stress reached 10⁵ forcing stds within five days). In ACCESS-OM2 the ice responds
+and CICE recomputes the drag every coupling step; coupled to the interactive CICE (<a class="reference external" href="https://github.com/COSIMA/OM2-emulator/issues/70">through
+payu</a>, not yet possible), the emulator would get that feedback back.</p>
 </section>
 <section id="gradients">
 <h2>Gradients<a class="headerlink" href="#gradients" title="Link to this heading">¶</a></h2>

@@ -205,7 +205,6 @@
 <li class="toctree-l1"><a class="reference internal" href="why_ocean_emulation.html">Why ocean emulation?</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Quick start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="running_on_hpc.html">Running on HPC</a></li>
-<li class="toctree-l1"><a class="reference internal" href="running_with_payu.html">Running with payu</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="examples.html">Examples</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Examples</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/Extract_om2_data.html">Extract ACCESS-OM2 Emulator Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/Ocean_Emulator_Daily.html">Ocean emulator: daily step, flux form, CRPS ensemble</a></li>
@@ -287,8 +286,9 @@
         <article role="main" id="furo-main-content">
           <section class="tex2jax_ignore mathjax_ignore" id="quick-start">
 <h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h1>
-<p>ACCESS-OEm is a set of Jupyter notebooks backed by a tested Python package (<code class="docutils literal notranslate"><span class="pre">src/</span></code>). Each notebook is a complete
-experiment: it loads the data, builds the coupler and the network, trains, and tests the trained emulator.</p>
+<p>You run ACCESS-OEm from Jupyter notebooks, which call a Python package (<code class="docutils literal notranslate"><span class="pre">src/</span></code>) with its own test suite. Each notebook
+is a complete experiment, from data to results: it loads the ACCESS-OM2 data, sets up the coupler (which computes the
+surface fluxes) and the network, trains the emulator, and evaluates it against ACCESS-OM2 in free runs.</p>
 <section id="get-the-code">
 <h2>1. Get the code<a class="headerlink" href="#get-the-code" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>git@github.com:COSIMA/OM2-emulator.git

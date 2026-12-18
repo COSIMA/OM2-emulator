@@ -203,7 +203,6 @@
 <li class="toctree-l1"><a class="reference internal" href="why_ocean_emulation.html">Why ocean emulation?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="quick_start.html">Quick start</a></li>
 <li class="toctree-l1"><a class="reference internal" href="running_on_hpc.html">Running on HPC</a></li>
-<li class="toctree-l1"><a class="reference internal" href="running_with_payu.html">Running with payu</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="examples.html">Examples</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><div class="visually-hidden">Toggle navigation of Examples</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/Extract_om2_data.html">Extract ACCESS-OM2 Emulator Data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="notebooks/Ocean_Emulator_Daily.html">Ocean emulator: daily step, flux form, CRPS ensemble</a></li>
@@ -290,8 +289,12 @@
 </li>
         <li><a href="appendix/library.html#Experiment.config.ExperimentConfig.active_closures">active_closures() (Experiment.config.ExperimentConfig method)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.native_freerun.Reduction.add">add() (Experiment.native_freerun.Reduction method)</a>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.add">add() (Experiment.native_freerun.DriftWatch method)</a>
+
+        <ul>
+          <li><a href="appendix/library.html#Experiment.native_freerun.Reduction.add">(Experiment.native_freerun.Reduction method)</a>
 </li>
+        </ul></li>
         <li><a href="appendix/library.html#Experiment.native.NativeMemory.advance">advance() (Experiment.native.NativeMemory method)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.daily.advance_history">advance_history() (in module Experiment.daily)</a>
@@ -326,6 +329,8 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.longrun.balanced_year_forcing">balanced_year_forcing() (in module Experiment.longrun)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.MultiscaleError.bands">bands() (Experiment.native.MultiscaleError method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.intercomparison.basin_anomaly">basin_anomaly() (in module Experiment.intercomparison)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.intercomparison.basin_scores">basin_scores() (in module Experiment.intercomparison)</a>
@@ -333,6 +338,8 @@
         <li><a href="appendix/library.html#Experiment.native.basis">basis() (in module Experiment.native)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.TrainConfig.batch_size">batch_size (Experiment.config.TrainConfig attribute)</a>
+</li>
+        <li><a href="appendix/library.html#Emulator.om2_model_utils.UNet.block">block() (Emulator.om2_model_utils.UNet static method)</a>
 </li>
         <li><a href="appendix/library.html#Emulator.om2_loss_functions.budget_closure_loss">budget_closure_loss() (in module Emulator.om2_loss_functions)</a>
 </li>
@@ -344,10 +351,10 @@
           <li><a href="appendix/library.html#Experiment.native_train.build">(in module Experiment.native_train)</a>
 </li>
         </ul></li>
-        <li><a href="appendix/library.html#Experiment.constraints.build_constraint">build_constraint() (in module Experiment.constraints)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.constraints.build_constraint">build_constraint() (in module Experiment.constraints)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.daily.build_daily_coupler_inputs">build_daily_coupler_inputs() (in module Experiment.daily)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.daily.build_daily_fields">build_daily_fields() (in module Experiment.daily)</a>
@@ -382,9 +389,13 @@
 </li>
         <li><a href="appendix/library.html#Experiment.data.cache_path">cache_path() (in module Experiment.data)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.MultiscaleError.calibrate">calibrate() (Experiment.native.MultiscaleError method)</a>
+</li>
         <li><a href="appendix/library.html#Emulator.samudra_unet.CappedGELU">CappedGELU (class in Emulator.samudra_unet)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.native.PersistentRollouts.carry_on">carry_on() (Experiment.native.PersistentRollouts method)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native.chebyshev_gaussian">chebyshev_gaussian() (in module Experiment.native)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.training.check_finite">check_finite() (in module Experiment.training)</a>
 </li>
@@ -406,10 +417,10 @@
 </li>
         <li><a href="appendix/library.html#Experiment.losses.closure_std_fields">closure_std_fields() (in module Experiment.losses)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.config.ClosureConfig">ClosureConfig (class in Experiment.config)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.config.ClosureConfig">ClosureConfig (class in Experiment.config)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.config.LossConfig.closures">closures (Experiment.config.LossConfig attribute)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.daily.FluxFormStep.column_physical">column_physical() (Experiment.daily.FluxFormStep method)</a>
@@ -433,6 +444,8 @@
         <li><a href="appendix/library.html#Experiment.config.TimeConfig.control">control (Experiment.config.TimeConfig attribute)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.TimeConfig.control_repeats">control_repeats (Experiment.config.TimeConfig attribute)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native.FaceTransport.converge">converge() (Experiment.native.FaceTransport method)</a>
 </li>
         <li><a href="appendix/library.html#Emulator.samudra_unet.ConvNeXtBlock">ConvNeXtBlock (class in Emulator.samudra_unet)</a>
 </li>
@@ -482,10 +495,10 @@
 </li>
         <li><a href="appendix/library.html#Data.om2_data_utils.DataNotFoundError">DataNotFoundError (class in Data.om2_data_utils)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.native_pool.TrainData.day_host">day_host() (Experiment.native_pool.TrainData method)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.native_freerun.day_month">day_month() (in module Experiment.native_freerun)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.daily.day_of_year">day_of_year() (in module Experiment.daily)</a>
@@ -509,6 +522,12 @@
         <li><a href="appendix/library.html#Experiment.config.DiffusionConfig">DiffusionConfig (class in Experiment.config)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.diffusion.DiffusionModule">DiffusionModule (class in Experiment.diffusion)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.drift">drift() (Experiment.native_freerun.DriftWatch method)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native_pool.drift_check">drift_check() (in module Experiment.native_pool)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch">DriftWatch (class in Experiment.native_freerun)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -694,6 +713,8 @@
   <h2>F</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.native.FaceTransport">FaceTransport (class in Experiment.native)</a>
+</li>
         <li><a href="appendix/library.html#Emulator.om2_loss_functions.field_loss">field_loss() (in module Emulator.om2_loss_functions)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.data.ExperimentData.fields">fields (Experiment.data.ExperimentData attribute)</a>
@@ -706,6 +727,8 @@
 </li>
         <li><a href="appendix/library.html#Experiment.native.fit_tendency_std">fit_tendency_std() (in module Experiment.native)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.flagged">flagged() (Experiment.native_freerun.DriftWatch method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.native.Normalisation.flux">flux() (Experiment.native.Normalisation method)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.ClosureConfig.flux_variable">flux_variable (Experiment.config.ClosureConfig attribute)</a>
@@ -717,6 +740,10 @@
 </li>
         </ul></li>
         <li><a href="appendix/library.html#Experiment.daily.FluxFormStep">FluxFormStep (class in Experiment.daily)</a>
+</li>
+        <li><a href="appendix/library.html#Emulator.om2_model_utils.fold_gate">fold_gate() (in module Emulator.om2_model_utils)</a>
+</li>
+        <li><a href="appendix/library.html#Emulator.om2_model_utils.fold_parity">fold_parity() (in module Emulator.om2_model_utils)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.DataConfig.forcing">forcing (Experiment.config.DataConfig attribute)</a>
 </li>
@@ -757,9 +784,15 @@
 </li>
           <li><a href="appendix/library.html#Experiment.models.ForwardEmulator.forward">(Experiment.models.ForwardEmulator method)</a>
 </li>
+          <li><a href="appendix/library.html#Experiment.native.FaceTransport.forward">(Experiment.native.FaceTransport method)</a>
+</li>
+          <li><a href="appendix/library.html#Experiment.native.MultiscaleError.forward">(Experiment.native.MultiscaleError method)</a>
+</li>
           <li><a href="appendix/library.html#Experiment.native.NativeCoupler.forward">(Experiment.native.NativeCoupler method)</a>
 </li>
           <li><a href="appendix/library.html#Experiment.native.NativeDissipation.forward">(Experiment.native.NativeDissipation method)</a>
+</li>
+          <li><a href="appendix/library.html#Experiment.native.NativeNetwork.forward">(Experiment.native.NativeNetwork method)</a>
 </li>
           <li><a href="appendix/library.html#Experiment.native.NativeStep.forward">(Experiment.native.NativeStep method)</a>
 </li>
@@ -826,10 +859,12 @@
   <h2>H</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
-        <li><a href="appendix/library.html#Experiment.daily.harmonics">harmonics() (in module Experiment.daily)</a>
+        <li><a href="appendix/library.html#Experiment.native.harmonic">harmonic() (in module Experiment.native)</a>
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.daily.harmonics">harmonics() (in module Experiment.daily)</a>
+</li>
         <li><a href="appendix/library.html#Emulator.om2_loss_functions.heat_closure_loss">heat_closure_loss() (in module Emulator.om2_loss_functions)</a>
 </li>
     </ul></td>
@@ -877,19 +912,25 @@
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.constraints.GridScaleDissipation.laplacian">laplacian() (Experiment.constraints.GridScaleDissipation method)</a>
+
+        <ul>
+          <li><a href="appendix/library.html#Experiment.native.NativeDissipation.laplacian">(Experiment.native.NativeDissipation method)</a>
 </li>
+        </ul></li>
         <li><a href="appendix/library.html#Experiment.evaluation.leading_growth_mode">leading_growth_mode() (in module Experiment.evaluation)</a>
 </li>
         <li><a href="appendix/library.html#Emulator.om2_model_utils.LightingWrapper">LightingWrapper (in module Emulator.om2_model_utils)</a>
 </li>
         <li><a href="appendix/library.html#Emulator.om2_model_utils.LightningWrapper">LightningWrapper (class in Emulator.om2_model_utils)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.config.ExperimentConfig.load">load() (Experiment.config.ExperimentConfig class method)</a>
+        <li><a href="appendix/library.html#Experiment.native.FaceTransport.limit">limit() (Experiment.native.FaceTransport method)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.intercomparison.load_basins">load_basins() (in module Experiment.intercomparison)</a>
+        <li><a href="appendix/library.html#Experiment.config.ExperimentConfig.load">load() (Experiment.config.ExperimentConfig class method)</a>
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.intercomparison.load_basins">load_basins() (in module Experiment.intercomparison)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.data.load_or_build_fields">load_or_build_fields() (in module Experiment.data)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.models.load_trunk">load_trunk() (in module Experiment.models)</a>
@@ -1001,6 +1042,8 @@
 </li>
         <li><a href="appendix/library.html#Experiment.data.ExperimentData.months">months (Experiment.data.ExperimentData property)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.MultiscaleError">MultiscaleError (class in Experiment.native)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -1019,6 +1062,8 @@
         </ul></li>
         <li><a href="appendix/library.html#Experiment.data.ExperimentData.n_prognostic">n_prognostic (Experiment.data.ExperimentData property)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.native_network">native_network() (in module Experiment.native)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.native.native_open_ocean_fluxes">native_open_ocean_fluxes() (in module Experiment.native)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.native.NativeCoupler">NativeCoupler (class in Experiment.native)</a>
@@ -1027,9 +1072,13 @@
 </li>
         <li><a href="appendix/library.html#Experiment.native.NativeMemory">NativeMemory (class in Experiment.native)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.NativeNetwork">NativeNetwork (class in Experiment.native)</a>
+</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.native.NativeStep">NativeStep (class in Experiment.native)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native.FaceTransport.neighbour_range">neighbour_range() (Experiment.native.FaceTransport method)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.daily.network_prior">network_prior() (in module Experiment.daily)</a>
 </li>
@@ -1092,6 +1141,8 @@
 </li>
         <li><a href="appendix/library.html#Experiment.config.DiffusionConfig.p_std">p_std (Experiment.config.DiffusionConfig attribute)</a>
 </li>
+        <li><a href="appendix/library.html#Emulator.om2_model_utils.PartialConv2d.pad">pad() (Emulator.om2_model_utils.PartialConv2d method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.config.ExperimentConfig.paradigm">paradigm (Experiment.config.ExperimentConfig attribute)</a>
 </li>
         <li><a href="appendix/library.html#Emulator.om2_model_utils.PartialConv2d">PartialConv2d (class in Emulator.om2_model_utils)</a>
@@ -1134,10 +1185,10 @@
 </li>
         <li><a href="appendix/library.html#Experiment.intercomparison.plot_intercomparison_spectra">plot_intercomparison_spectra() (in module Experiment.intercomparison)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.intercomparison.plot_intercomparison_transports">plot_intercomparison_transports() (in module Experiment.intercomparison)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.intercomparison.plot_intercomparison_transports">plot_intercomparison_transports() (in module Experiment.intercomparison)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.longrun.plot_long_control_spectra">plot_long_control_spectra() (in module Experiment.longrun)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.longrun.plot_long_controls">plot_long_controls() (in module Experiment.longrun)</a>
@@ -1212,6 +1263,10 @@
 </li>
         <li><a href="appendix/library.html#om2_grid.regrid_u_to_t">regrid_u_to_t() (in module om2_grid)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.report">report() (Experiment.native_freerun.DriftWatch method)</a>
+</li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.report_trimmed">report_trimmed() (in module Experiment.native_freerun)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.native.StepPrefetcher.request">request() (Experiment.native.StepPrefetcher method)</a>
 
         <ul>
@@ -1222,16 +1277,18 @@
 </li>
         <li><a href="appendix/library.html#Experiment.training.PerVariableError.reset">reset() (Experiment.training.PerVariableError method)</a>
 </li>
+        <li><a href="appendix/library.html#Experiment.native.MultiscaleError.reset_terms">reset_terms() (Experiment.native.MultiscaleError method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.constraints.GlobalBudgetConstraint.residual">residual() (Experiment.constraints.GlobalBudgetConstraint method)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.diffusion.residual_rms">residual_rms() (in module Experiment.diffusion)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.diffusion.ResidualDiffusion">ResidualDiffusion (class in Experiment.diffusion)</a>
 </li>
-        <li><a href="appendix/library.html#Experiment.native.restoring_salt_flux">restoring_salt_flux() (in module Experiment.native)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="appendix/library.html#Experiment.native.restoring_salt_flux">restoring_salt_flux() (in module Experiment.native)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.native.Grid.restoring_target">restoring_target() (Experiment.native.Grid method)</a>
 
         <ul>
@@ -1293,7 +1350,11 @@
         <li><a href="appendix/library.html#Experiment.coupler.saturation_vapour_pressure">saturation_vapour_pressure() (in module Experiment.coupler)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.ExperimentConfig.save">save() (Experiment.config.ExperimentConfig method)</a>
+
+        <ul>
+          <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.save">(Experiment.native_freerun.DriftWatch method)</a>
 </li>
+        </ul></li>
         <li><a href="appendix/library.html#Experiment.daily.seasonal_climatology">seasonal_climatology() (in module Experiment.daily)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.config.TrainConfig.seed">seed (Experiment.config.TrainConfig attribute)</a>
@@ -1418,6 +1479,8 @@
           <li><a href="appendix/library.html#Experiment.training.EmulatorModule.training_step">(Experiment.training.EmulatorModule method)</a>
 </li>
         </ul></li>
+        <li><a href="appendix/library.html#Experiment.native.FaceTransport.transports">transports() (Experiment.native.FaceTransport method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.native.StepData.true_memory">true_memory() (Experiment.native.StepData method)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.native_pool.TrainData.true_start">true_start() (Experiment.native_pool.TrainData method)</a>
@@ -1454,6 +1517,8 @@
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="appendix/library.html#Experiment.config.TimeConfig.valid">valid (Experiment.config.TimeConfig attribute)</a>
 </li>
+        <li><a href="appendix/library.html#Emulator.om2_model_utils.PartialConv2d.valid">valid() (Emulator.om2_model_utils.PartialConv2d method)</a>
+</li>
         <li><a href="appendix/library.html#Experiment.data.ExperimentData.valid_dl">valid_dl (Experiment.data.ExperimentData attribute)</a>
 </li>
         <li><a href="appendix/library.html#Experiment.data.ExperimentData.valid_indices">valid_indices (Experiment.data.ExperimentData attribute)</a>
@@ -1476,6 +1541,8 @@
           <li><a href="appendix/library.html#Experiment.training.EmulatorModule.validation_step">(Experiment.training.EmulatorModule method)</a>
 </li>
         </ul></li>
+        <li><a href="appendix/library.html#Experiment.native_freerun.DriftWatch.VARIABLES">VARIABLES (Experiment.native_freerun.DriftWatch attribute)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
