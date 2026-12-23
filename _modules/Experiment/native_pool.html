@@ -332,7 +332,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">Emulator</span><span class="w"> </span><span class="kn">import</span> <span class="n">field_loss</span><span class="p">,</span> <span class="n">grid_row_length_km</span><span class="p">,</span> <span class="n">spectral_loss</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">native</span> <span class="k">as</span> <span class="n">nat</span>
 
-<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"/software/projects/pawsey0364/txs156/OM2-emulator-data/data"</span><span class="p">)</span>
+<span class="n">DATA</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"OM2_DATA"</span><span class="p">,</span> <span class="s2">"/software/projects/pawsey0364/txs156/OM2-emulator-data/data"</span><span class="p">))</span>
 <span class="n">MONTHLY_PATH</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="s2">"1deg_ocean_heat_emulator_data_v5.nc"</span>
 <span class="n">GRID_PATH</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="s2">"ocean_grid_10.nc"</span>
 <span class="n">RESTORE_TARGET_PATH</span> <span class="o">=</span> <span class="n">DATA</span> <span class="o">/</span> <span class="s2">"mom_inputs"</span> <span class="o">/</span> <span class="s2">"salt_sfc_restore.nc"</span>
