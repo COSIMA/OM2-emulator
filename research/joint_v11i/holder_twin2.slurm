@@ -1,0 +1,70 @@
+#!/bin/bash
+# A 16-node allocation held for 24 h, for training / evaluation attempts as job steps (step.sh): a step can be
+# cancelled and rerun at once, no queue, and the data staged here (1970-2018, the weather cache, the MIOpen cache) stay
+# on every node's NVMe for every step. Steps are launched by this script itself (not from a login node, whose
+# processes may die overnight): it runs each command file dropped in native/holder_cmd/n<nodes>/ (e.g. a line
+# "./step.sh $SLURM_JOB_ID train joint_full"), in the background, logging to native/logs/step_<name>_<jobid>.log.
+#   sbatch holder.slurm;  echo './step.sh $SLURM_JOB_ID train joint_fold' > native/holder_cmd/n16/train.cmd
+#SBATCH --job-name=om2-v6twin2
+#SBATCH --account=pawsey0364-gpu
+#SBATCH --partition=gpu-dev
+#SBATCH --nodes=2
+#SBATCH --exclusive
+#SBATCH --gres=gpu:8
+#SBATCH --ntasks-per-node=8
+#SBATCH --time=04:00:00
+#SBATCH --exclude=nid002984
+#SBATCH --output=/scratch/pawsey0364/txs156/OM2-emulator/native/logs/v6twin_%j.log
+set -euo pipefail
+NATIVE=/scratch/pawsey0364/txs156/OM2-emulator/native
+ICE=/scratch/pawsey0364/txs156/OM2-emulator/ice
+WEATHER=/scratch/pawsey0364/txs156/OM2-emulator/cache/coupler_weather_all_v1.pt
+START=$(date +%s)
+srun -N "$SLURM_NNODES" --ntasks-per-node=1 -c 64 bash -c "
+    # 8 files at a time x 8 dd streams each (64 reads in flight per node): one file at a time x 16 streams read
+    # 1.66 GB/s a node (1.15 TB in 694 s, 2026-12-13)
+    stage() {   # source destination
+        BYTES=\$(stat -c %s \$1); BLOCKS=\$(( (BYTES + 67108863) / 67108864 )); PER=\$(( (BLOCKS + 7) / 8 ))
+        if [ \"\$(stat -c %s \$2 2>/dev/null || echo 0)\" != \$BYTES ]; then
+            for i in \$(seq 0 7); do dd if=\$1 of=\$2 bs=64M skip=\$((i * PER)) seek=\$((i * PER)) count=\$PER conv=notrunc,sparse status=none & done; wait
+        fi
+    }
+    export -f stage
+    mkdir -p /tmp/om2-emulator /tmp/om2-native /tmp/om2-joint /tmp/miopen
+    cp -r /scratch/pawsey0364/txs156/.miopen_cache/. /tmp/miopen/ 2>/dev/null || true
+    T0=\$(date +%s)
+    list() { for y in \$(seq \$1 \$2); do echo $NATIVE/train_\$y.pt /tmp/om2-native/train_\$y.pt
+        echo $ICE/joint3_\$y.pt /tmp/om2-joint/joint3_\$y.pt; echo $ICE/atm_\$y.pt /tmp/om2-joint/atm_\$y.pt; done; }
+    { echo $WEATHER /tmp/om2-emulator/coupler_weather_all_v1.pt; list 1970 2004; } | xargs -P 8 -n 2 bash -c 'stage \$0 \$1'
+    sync; touch /tmp/om2-joint/STAGED_TRAIN; echo \"\$(hostname) training years staged in \$(( \$(date +%s) - T0 )) s\"
+    list 2005 2018 | xargs -P 8 -n 2 bash -c 'stage \$0 \$1'
+    sync; touch /tmp/om2-joint/STAGED_ALL; echo \"\$(hostname) all staged in \$(( \$(date +%s) - T0 )) s\"
+    df -h /tmp | tail -1" &
+STAGE=$!
+# the twin runs (wavelet loss; v5's global spectral loss) go on from their checkpoints, a node each. A run that fails is
+# started again from its last epoch; the job stays until both have ended. Free runs start only after both trainings have
+# ended: one beside a training run filled its GPU and ended both (2026-12-17).
+read -r N1 N2 <<< "$(scontrol show hostnames "$SLURM_JOB_NODELIST" | tr '\n' ' ')"
+S=/scratch/pawsey0364/txs156/OM2-emulator/research/joint_v10/step.sh; J=$SLURM_JOB_ID; END=$((START + 4 * 3600))
+export NANCHK=1 GLOBAL_BATCH=16 UPDATE_SCALE=3 RESERVE=1500
+train() {   # run name, -, log (EXCLUDE: the other node)
+    for try in 1 2 3 4; do
+        $S $J train $1 >> $3 2>&1 || true
+        grep -qE "out of time after epoch|^STOP after" $3 && return 0
+        [ $((END - $(date +%s))) -lt 3600 ] && return 0
+        echo "$(date): $1 ended early (try $try): starting it again"; sleep 20
+    done
+}
+( export EXCLUDE=$N2; train joint_v6_wavelet - $NATIVE/logs/step_v6wavelet_$J.log ) & A=$!
+( export EXCLUDE=$N1 TWIN=old; train joint_v6_oldloss - $NATIVE/logs/step_v6oldloss_$J.log ) & B=$!
+wait $A || true; wait $B || true
+echo "$(date): both trainings ended"
+# the latest epoch both runs have
+E=$(comm -12 <(ls $NATIVE/joint_v6_wavelet/snapshots | sort) <(ls $NATIVE/joint_v6_oldloss/snapshots | sort) | tail -1); K=$(echo $E | tr -dc 0-9)
+echo "free runs from $E"; P=29541; F=()
+for t in wavelet:$N1 oldloss:$N2; do
+    n=${t%%:*}; D=joint_v6_${n}_free_$K; mkdir -p $NATIVE/$D; cp $NATIVE/joint_v6_$n/snapshots/$E $NATIVE/$D/best.pt
+    ( export EVAL_NODE=${t##*:} MASTER_PORT=$P; $S $J eval $D > $NATIVE/logs/step_v6_free_${n}_${K}_$J.log 2>&1 ) & F+=($!); P=$((P + 1))
+done
+wait "${F[@]}" || true
+echo "$(date): all ended"; kill $STAGE 2>/dev/null || true

@@ -233,7 +233,8 @@ class Joint(torch.nn.Module):
                            restoring + 1000.0 * p[:, 1]], 1)
         fluxes = inputs["rest"].float() + add
         forcing = c.to_grid(((fluxes - c.normalisation.flux(steps)) / c.normalisation.flux_scale[None, :, None]).float())
-        prior = torch.cat([c.to_grid(blocks[:, 0]), c.to_grid(blocks[:, 1]), last2], dim=1)
+        # no memory (joint_nomem, 2026-12-15): the block means are the latest state, so they carry nothing
+        prior = torch.cat([last2[:, 6:], last2[:, 6:], last2], dim=1)
         self.step.top_mass = m1.double()
         pred = self.step(prior, forcing, steps, fluxes, a)
         return pred, ice_new, ice_flux, split, self.step.frazil.float()

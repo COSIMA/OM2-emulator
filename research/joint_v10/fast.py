@@ -1,0 +1,751 @@
+"""
+The coupled step of the pared-back joint emulator (v5, 2026-12-17): coupler, ice step and ocean step with both networks
+(unet.ForwardUNet) as one function of tensors, compiled whole.
+
+Kept: what MOM5 and CICE do. Heat and salt move between cells as transports across faces (the total is conserved); the
+surface fluxes are the coupler's, CICE's and the replayed rest's; sea water does not go below its freezing point and the
+heat that takes is the frazil that makes new ice; ice areas, volumes stay >= 0, the area <= 1, thicknesses in CICE's
+categories; ice grows only where there is ice or frazil; CICE's drag; land and the corner mask.
+Gone (v4 and before): the SST/SSS tie to the column, the climatological SST/SSS bounds, the velocity bound, the
+transport limiter, the SST cap under ice, the bounds on the networks' inputs and on the drag, every damping,
+smoothing, projection and augmentation, the bias and checkerboard losses, the 60-day memory.
+
+    joint = FastJoint(train.Joint(...))
+    pred, ice_new, ice_flux, split, frazil = joint(last2, eta2, ice_prev, ice_cur, parts, frazil, inputs, carry)
+"""
+from pathlib import Path
+
+import math
+import os
+import torch
+import torch.nn.functional as F
+import torch.nn as nn
+import torch.distributed as dist
+
+import train as T
+import unet
+from train import nat, icep
+
+
+def ell(matrices):
+    """sparse (N, M) matrices -> (N, K) long column indices on the union of their patterns and (len, N, K) weights
+    (0 where a row has fewer than K)"""
+    import numpy as np
+    mats = [m.coalesce().cpu() for m in matrices]
+    N, M = mats[0].shape
+    keys = np.unique(np.concatenate([m.indices()[0].numpy() * M + m.indices()[1].numpy() for m in mats]))
+    rows, cols = keys // M, keys % M
+    start = np.searchsorted(rows, np.arange(N))
+    pos = np.arange(len(keys)) - start[rows]
+    K = int(pos.max()) + 1
+    idx = torch.zeros(N, K, dtype=torch.long)
+    idx[rows, pos] = torch.from_numpy(cols)
+    weight = torch.zeros(len(mats), N, K, dtype=torch.float64)
+    for k, m in enumerate(mats):
+        at = np.searchsorted(keys, m.indices()[0].numpy() * M + m.indices()[1].numpy())
+        weight[k, rows[at], pos[at]] = m.values().double()
+    return idx, weight
+
+
+class FastJoint(nn.Module):
+    def __init__(self, joint):
+        super().__init__()
+        self.inner = joint
+        self.step, self.ice = joint.step, joint.ice
+        idx, weight = ell(joint.stress_ops)            # (same_index, to_ugrid): odd, even global MOM steps
+        device = joint.year_starts.device
+        self.register_buffer("stress_idx", idx.to(device), persistent=False)
+        self.register_buffer("stress_w", weight.float().to(device), persistent=False)
+        stats = Path(__file__).parent / "vbound" / "velocity_stats_u.pt"          # its umask: MOM's wet corners
+        # the corner (U-point) velocities: the wet corners and CICE's cell areas (vbound/cice_areas.pt)
+        c = joint.step.coupler
+        umask = torch.load(stats, weights_only=False)["umask"].to(device)
+        self.register_buffer("umask", umask.double(), persistent=False)                     # (N,) at the cells
+        self.register_buffer("umask_g", c.to_grid(umask.float()[None, None])[0, 0], persistent=False)   # (H, W)
+        ar = torch.load(Path(__file__).parent / "vbound" / "cice_areas.pt", weights_only=False)
+        self.register_buffer("tarea", ar["tarea"].float().to(device), persistent=False)
+        self.register_buffer("uarea", ar["uarea"].float().to(device), persistent=False)
+        self.eta_norm = EtaNorm(device)
+        ar = torch.load(Path(__file__).parent / "vbound" / "cice_areas.pt", weights_only=False)
+        self.register_buffer("dxt", ar["dxt"].float().to(device), persistent=False)
+        self.register_buffer("dyt", ar["dyt"].float().to(device), persistent=False)
+        # the grid's angle (its i direction from true east) on the ocean cells: make_angle.py
+        ang = torch.load(Path(__file__).parent / "vbound" / "grid_angle.pt", weights_only=False)["angle"].double()
+        self.register_buffer("cos_angle", torch.cos(ang).float().to(device), persistent=False)
+        self.register_buffer("sin_angle", torch.sin(ang).float().to(device), persistent=False)
+        # MOM's depth on the ocean cells, for its z* top-cell thickness (melt potential, exact/meltpot_eta.py)
+        import numpy as np, netCDF4
+        tm = np.flatnonzero(np.load(Path(__file__).parent / "vbound" / "tmask.npy").ravel())
+        with netCDF4.Dataset(T.ROOT / "rerun_step" / "output000" / "ocean" / "ocean_grid.nc") as g:
+            ht = np.asarray(g["ht"][:].filled(0), dtype=np.float64).ravel()[tm]
+        self.register_buffer("ht", torch.from_numpy(ht).to(device), persistent=False)
+        # the river mouths: cells whose mean freshwater flux over the year is a river's (> 5e-4 kg/m2/s, 43 mm a day)
+        with torch.no_grad():
+            year = torch.arange(0, 365 * nat.STEPS_PER_DAY, 5 * nat.STEPS_PER_DAY, device=device)
+            self.register_buffer("river", (c.normalisation.flux(year)[:, 1].mean(0) > 5e-4).double(), persistent=False)
+        fit = torch.load(nat.NATIVE_CACHE / "surface_mixing_v7.pt", weights_only=False)      # 1/m, 1/day
+        for name in ("rate", "pull"):                                                             # (open water, ice)
+            self.register_buffer("salt_" + name, torch.stack([fit[f"S_{w}_{name}"] for w in ("open", "ice")]).double().to(device), persistent=False)
+        # shallow columns (<= 50 m) mix their SST towards the column's mean temperature, at a rate per depth class fitted on
+        # ACCESS-OM2 1970-2003 (1/day, 0 deeper; joint/figs/sst_mix_fit.py)
+        # refitted 2026-12-19 (joint/figs/sst_mix_fit2.py): the rate of the departure from each cell's usual gap (per
+        # calendar month), not of the gap itself (whose lasting part made 25-170 days of it); towards T_column + the usual gap
+        fit2 = torch.load(Path(__file__).parent / "vbound" / "sst_mix2.pt", weights_only=False)
+        self.register_buffer("sst_mix", fit2["rate"].double().to(device), persistent=False)              # (N,) 1/day
+        self.register_buffer("sst_gap", fit2["gap"].double().to(device), persistent=False)               # (12, N) C
+        self.core = torch.compile(self._core, fullgraph=True, dynamic=False)
+
+    def forward(self, last2, eta2, ice_prev, ice_cur, parts_prev, frazil_prev, inputs, carry=None):
+        """carry: the previous step's normalisation (self.carry after that step's call): its means and stds at its own
+        step and the one before are this step's at s-1 and s-2, so a step computes only its own (Normalisation's
+        float64 einsums: 3 -> 1 a step). None: all computed (the first step of a rollout)."""
+        B, (H, W) = last2.shape[0], last2.shape[-2:]
+        norm, steps = self.step.coupler.normalisation, inputs["steps"]
+        if carry is None:
+            carry = (*norm._state(steps - 1), *norm._state(steps - 2))
+        # the CRPS ensemble's noise, as train.Noisy draws it (ocean network first, then the ice's, in float32)
+        noise_ice, noise_ocean = (self.noise(B, H, W, last2.device) for _ in range(2))
+        shift_ice, shift_ocean = (net.grid.offsets(B, last2.device) for net in (self.ice.unet, self.step.network))
+        keys = ("steps", "top_cell_mass", "atm9", "atm9_prev", "records_prev", "restoring_target", "rest")
+        # contiguous, so the compiled graph's guards (strides) are the same every step and day: no recompiles
+        tensors = [x.contiguous() for x in (last2, eta2, ice_prev, ice_cur, parts_prev, frazil_prev)]
+        pred, ice_new, ice_flux, split, frazil, mean_all, std_all = self.core(
+            *tensors, noise_ocean, noise_ice, shift_ocean, shift_ice, *carry, *(inputs[k].contiguous() for k in keys))
+        self.carry = (mean_all, std_all, carry[0], carry[1])
+        # the step's normalisation into Normalisation's memo (keyed by the steps tensor), so the caller's
+        # coupler.physical(pred, steps) and NativeMemory.advance reuse it instead of recomputing the einsums
+        norm._memo_steps, norm._memo = (steps, getattr(steps, "_version", None)), {("state", 0): (mean_all, std_all)}
+        if NANCHK and NANCHK_LEFT[0] > 0:      # a diagnostic (NANCHK=1): the first non-finite outputs and inputs, named
+            bad = {n: int((~torch.isfinite(x)).sum()) for n, x in
+                   (("pred", pred), ("ice_new", ice_new), ("ice_flux", ice_flux), ("frazil", frazil),
+                    *(("in_" + k, inputs[k]) for k in keys if torch.is_floating_point(inputs[k])),
+                    *(("t%d" % i, x) for i, x in enumerate(tensors)))}
+            bad = {n: v for n, v in bad.items() if v}
+            if bad:
+                NANCHK_LEFT[0] -= 1
+                ch = {}
+                for n, x in (("pred", pred), ("ice_new", ice_new), ("ice_flux", ice_flux)):
+                    if n in bad:
+                        ch[n] = (~torch.isfinite(x)).flatten(2).any(-1).any(0).nonzero().flatten().tolist()
+                print(f"NANCHK rank {os.environ.get('RANK')}: steps {steps.tolist()} {bad} channels {ch}", flush=True)
+        return pred, ice_new, ice_flux, split, frazil
+
+    # -----------------------------------------------------------------------------------------------------
+    @staticmethod
+    def noise(B, H, W, device):
+        return torch.randn(B, T.NOISE_CHANNELS, H, W, device=device)
+
+    def _core(self, last2, eta2, ice_prev, ice_cur, parts_prev, frazil_prev, noise_ocean, noise_ice, shift_ocean, shift_ice,
+              mean_b, std_b, mean_2, std_2, steps, top_cell_mass, atm9, atm9_prev, records_prev, restoring_target, rest):
+        step, ice, joint = self.step, self.ice, self.inner
+        c = step.coupler
+        norm = c.normalisation
+        mean_all, std_all = norm._state(steps)
+        flux_mean_all = norm._flux(steps)
+        B = last2.shape[0]
+        # ---- train.Joint.forward
+        ocean = (c.at_ocean(last2[:, -6:]).double() * std_b + mean_b).float()                 # end of s-1
+        sst, sss, u, v = ocean[:, 2], ocean[:, 3], ocean[:, 4], ocean[:, 5]
+        m1 = top_cell_mass.float()
+        # eta's slope at the end of s-1, as CICE gets it
+        em, es = self.eta_norm.stats(steps - 1)
+        eta = c.at_ocean(eta2[:, 1:2].float())[:, 0].double() * es + em                           # (B, N) m
+        slope = self.eta_slope(eta)
+        # the melt potential's top-cell mass at the end of s-1: MOM's z* (vertical_coordinate = 'zstar'), rho0 dzt0
+        # (1 + eta / ht), dzt0 2.3035 m (exact/meltpot_eta.py: CICE's frzmlt to 4e-7 in January; the monthly mean
+        # mass 7.8e-4). The restoring and the frazil keep the monthly mass the prepared residuals were made with
+        m1_melt = (RHO0_MOM * DZT0_MOM * (1.0 + eta / self.ht[None])).float()
+        # uncapped, as MOM sends it (CICE's frzmlt_1 = this to 1e-3, its -200 W/m2 meltlimit is CICE's own: exact/meltpot.py)
+        melt = (nat.FREEZING_SLOPE * sss - sst) * nat.CP0 * m1_melt / nat.STEP_SECONDS
+        frzmlt = torch.where(frazil_prev > 0, frazil_prev, torch.minimum(melt, torch.zeros_like(melt)))
+        partner = torch.cat([torch.stack([sst, sss, u, v, frzmlt], 1), slope], 1)
+        # JRA55-do's wind is true east / north; the ice's and ocean's vectors are along the grid, which turns by up to 180
+        # deg in the Arctic: the wind along the grid (wind_axes.py: ice drift against it 0.07 -> 0.90 at the fold)
+        atm = atm9.float()
+        we, wn = atm[:, 2], atm[:, 3]
+        atm = torch.cat([atm[:, :2], torch.stack([we * self.cos_angle + wn * self.sin_angle,
+                                                  wn * self.cos_angle - we * self.sin_angle], 1), atm[:, 4:]], 1)
+        with torch.autocast("cuda", enabled=False):
+            ice_new, ice_flux, split = self._ice(ice_prev.float(), ice_cur.float(), atm, partner.float(),
+                                                 joint.step_in_year(steps), noise_ice, shift_ice)
+        # CICE's ice-ocean stress, computed (exact/closures.py, t2*.py: 1e-7 of CICE's own)
+        ice_new = torch.cat([ice_new[:, :16], ice_new[:, 16:18] * self.umask.float(), ice_new[:, 18:]], 1)
+        ice_flux = torch.cat([ice_flux[:, :4], self.ice_ocean_stress(ice_cur, ice_new, u, v)], 1)
+        # the heat CICE's ice takes from the water (fhocn_ai, W/m2 of cell), computed (ice_therm_vertical.F90,
+        # frzmlt_bottom_lateral; exact/fhocn_formula.py: 0.8% of CICE's where the water is 0.3 C above freezing, January
+        # and July 1970). The network's own barely answered to the water's warmth: 1.5 C above freezing under thick
+        # Antarctic ice it took 9 W/m2, and the water stayed near 0 C (v6, 2026-12-18)
+        a_ice = ice_cur[:, icep.A].sum(1).clamp(0, 1).double()
+        warm = torch.relu(sst - nat.FREEZING_SLOPE * sss).double()
+        on_ice = parts_prev[:, 4:6].double().pow(2).sum(1).add(1e-20).sqrt() / a_ice.clamp_min(1e-3)  # |strocnT| of s-1
+        ustar = (on_ice / RHO_W).sqrt().clamp_min(USTAR_MIN)
+        most = torch.minimum(frzmlt, torch.zeros_like(frzmlt)).double().clamp(min=T.MELT_CAP)             # the melt potential
+        bottom = torch.maximum(-RHO_W * CP_CICE * CHIO * ustar * warm, most)
+        side = (1.6e-6 * (warm + 1e-12) ** 1.36 * icep.DT * torch.pi / (0.66 * 300.0)).clamp(0, 1)     # rside: Steele 1992
+        side = -side * RHO_ICE * L_FRESH * ice_cur[:, icep.V].sum(1).double().clamp_min(0) / icep.DT / a_ice.clamp_min(1e-3)
+        taken = a_ice * torch.maximum(bottom + side, most)
+        ice_flux = torch.cat([ice_flux[:, :2], taken[:, None].to(ice_flux.dtype), ice_flux[:, 3:]], 1)
+        a = ice_cur[:, icep.A].sum(1).clamp(0, 1).float()
+        surface = ocean[:, nat.SURFACE_FOR_COUPLER]
+        ocean2 = (c.at_ocean(last2[:, :6]).double() * std_2 + mean_2).float()                  # end of s-2
+        # the bulk formulae's currents on the tracer cells, as the tracer-cell data had them (native.u_to_t)
+        ocean2 = torch.cat([ocean2[:, :4], self.u_to_t(ocean2[:, 4:6])], 1)
+        s2 = ocean2[:, nat.SURFACE_FOR_COUPLER]
+        # the open-water formulae take the wind as JRA55-do gives it, east / north, NOT along the grid: so does ACCESS-OM2 (with it
+        # turned, MOM's stress is missed by 0.02 N/m2 in the Arctic, without by 0.002-0.006; prep_rest.py, 2026-12-17)
+        bulk = nat.native_open_ocean_fluxes(records_prev, 1.0 - a,
+                                            torch.stack([s2[:, 0] + 273.15, s2[:, 1], s2[:, 2]], 1))
+        restoring = nat.restoring_salt_flux(surface[:, 3], restoring_target.float(), m1, c.cell_area)
+        prev = atm9_prev.float()
+        rad = prev[:, 6] + prev[:, 5] * (1 - joint.alb)
+        pre = (prev[:, 7] + prev[:, 8]) / 86400.0
+        p = parts_prev.float()
+        with torch.autocast("cuda", enabled=False):
+            x = torch.stack([bulk[:, 2] - p[:, 4], bulk[:, 3] - p[:, 5]], 1).float()           # (B, 2, N)
+            w = torch.where((steps % 2 == 0)[:, None, None], self.stress_w[1], self.stress_w[0])   # (B, N, K)
+            tau = (x[:, :, self.stress_idx] * w[:, None]).sum(-1)
+        add = torch.stack([bulk[:, 0] + (1 - a) * rad + p[:, 2] + p[:, 3] + frazil_prev,
+                           bulk[:, 1] + (1 - a) * pre + p[:, 0],
+                           tau[:, 0], tau[:, 1],
+                           restoring + 1000.0 * p[:, 1]], 1)
+        # rest's 6th channel: nonpme (full.Data, ugrid/prep_heat_v4.py)
+        nonpme, rest = rest[:, 5].float(), rest[:, :5]
+        fluxes = rest.float() + add
+        # (a) the snowfall melting in open water, MOM's fprec_melt_heat (CICE's merge leaves it out; step s-1's
+        # record as the rest of CICE's open-water terms): -Lf (1 - a) prsn, exact/heat_merge.py 3% -> 0.2% of the
+        # heat poleward of 55 deg; (b) the heat of the freshwater flux, MOM's sfc_hflux_pme = cp0 pme_net SST
+        # (0 C reference), pme_net = the step's freshwater flux - nonpme (river): at the end of step s-1
+        snow_melt = -LF_SNOW * (1 - a) * prev[:, 8] / 86400.0
+        pme_heat = CP0_MOM * sst * (fluxes[:, 1] - nonpme)
+        fluxes = torch.cat([fluxes[:, :1] + (snow_melt + pme_heat)[:, None], fluxes[:, 1:]], 1)
+        forcing = c.to_grid(((fluxes - flux_mean_all) / norm.flux_scale[None, :, None]).float())
+        pred, frazil = self._ocean(last2, eta2, forcing, steps, fluxes, m1.double(), noise_ocean, shift_ocean,
+                                   mean_all, std_all, mean_b, std_b, flux_mean_all, frazil_prev, a)
+        return pred, ice_new, ice_flux, split, frazil.float(), mean_all, std_all
+
+    # -----------------------------------------------------------------------------------------------------
+    def eta_slope(self, eta):
+        """eta (B, N) m -> its slope (B, 2, N), as research/ice/ingest.py: centred differences over CICE's dxt, dyt,
+        periodic in longitude, 0 where a neighbour is land or at the grid's first and last rows"""
+        c = self.step.coupler
+        g = c.to_grid(eta[:, None].float())[:, 0]
+        m = c.to_grid(torch.ones_like(eta[:1, None]).float())[:, 0]
+        e, w = torch.roll(g, -1, -1), torch.roll(g, 1, -1)
+        me, mw = torch.roll(m, -1, -1), torch.roll(m, 1, -1)
+        sx = (e - w) / (2 * self.dxt) * me * mw
+        inner = (g[:, 2:] - g[:, :-2]) / (2 * self.dyt[1:-1]) * m[:, 2:] * m[:, :-2]
+        sy = torch.cat([torch.zeros_like(g[:, :1]), inner, torch.zeros_like(g[:, :1])], 1)
+        return c.at_ocean(torch.stack([sx, sy], 1))
+
+    def u_to_t(self, uv):
+        """corner velocities (B, 2, N) -> the tracer cells' mean of their wet corners (native.u_to_t): corners
+        (j, i), (j, i-1), (j-1, i), (j-1, i-1), periodic in longitude"""
+        c = self.step.coupler
+        g, m = c.to_grid(uv.float()), self.umask_g
+        west = lambda a: torch.roll(a, 1, -1)
+        south = lambda a: torch.cat([torch.zeros_like(a[..., :1, :]), a[..., :-1, :]], -2)
+        tot = g + west(g) + south(g) + south(west(g))
+        n = m + west(m) + south(m) + south(west(m))
+        return c.at_ocean(tot / n.clamp(min=1))
+
+    def ice_ocean_stress(self, ice_cur, ice_new, uocn, vocn):
+        """CICE's drag (ice_dyn: strocn = rhow dragio aiu |du| du, du = ocean - ice at the corners, aiu = to_ugrid of
+        the step's starting aice), then the term CICE's coupler subtracts: aice strocnT, strocnT = to_tgrid(strocn /
+        aiu) with the step's final aice (research/ice/strocnT.py). Exact to 1e-7 against CICE's per-step output
+        (January 1970; the top row's north neighbours are the row itself, as CICE's halo gives there) -> (B, 2, N)"""
+        c = self.step.coupler
+        ta, ua = self.tarea, self.uarea
+        east = lambda a: torch.roll(a, -1, -1)
+        west = lambda a: torch.roll(a, 1, -1)
+        north = lambda a: torch.cat([a[..., 1:, :], a[..., -1:, :]], -2)
+        south = lambda a: torch.cat([a[..., :1, :], a[..., :-1, :]], -2)
+        def to_u(a):
+            x = c.to_grid(a[:, None].float())[:, 0] * ta
+            return 0.25 * (x + east(x) + north(x) + north(east(x))) / ua
+        a0, a1 = ice_cur[:, icep.A].sum(1).clamp(0, 1), ice_new[:, icep.A].sum(1).clamp(0, 1)
+        aiu0, aiu1 = to_u(a0), to_u(a1)
+        du = c.to_grid(torch.stack([uocn, vocn], 1).float() - ice_new[:, 16:18].float())            # (B, 2, H, W)
+        speed = du.pow(2).sum(1, keepdim=True).add(1e-20).sqrt()
+        # CICE's dynamics act on its ice-extent u-cells only (iceumask: aiu > a_min = 0.001); strocn is 0 elsewhere
+        strocn = RHO_W * DRAGIO * torch.where(aiu0 > 1e-3, aiu0, torch.zeros_like(aiu0))[:, None] * speed * du * self.umask_g
+        # a safe denominator: a tiny aiu1 (1e-38) made strocn / aiu1 inf, x a1 = 0 -> NaN (joint_u2, 2026-12-16)
+        has = aiu1[:, None] > 1e-3
+        # aiu1 detached: d/d aiu1 of strocn / aiu1 is -strocn / aiu1^2, ~1e3-1e6 at the ice edge, which overflowed the
+        # float16 backward of the networks (every gradient NaN at scales 8-256, joint_u2c/d 2026-12-16)
+        per = torch.where(has, strocn / torch.where(has, aiu1[:, None], torch.ones_like(aiu1[:, None])).detach(),
+                          torch.zeros_like(strocn)) * ua
+        t = 0.25 * (per + west(per) + south(per) + south(west(per))) / ta
+        return a1[:, None] * c.at_ocean(t)
+
+    def _ice(self, prev, cur, atm, ocean, k, noise, shift):
+        """pilot.IceStep.forward, its network under float16 autocast"""
+        ice = self.ice
+        A, V, S, EXT = icep.A, icep.V, icep.S, icep.EXT
+        B, _, N = cur.shape
+        z = lambda x, m, s: (x - m[None, :, None]) / s[None, :, None]
+        doy = 2 * torch.pi * (k.float() % (365 * icep.SPD)) / (365 * icep.SPD)
+        const = torch.stack([torch.sin(doy)[:, None].expand(B, N), torch.cos(doy)[:, None].expand(B, N),
+                             ice.sinlat[None].expand(B, N)], 1)
+        sm, am, om = (ice.state_mean * ice.state_mean_keep, ice.atm_mean * ice.atm_mean_keep,
+                      ice.ocean_mean * ice.ocean_mean_keep)
+        x = torch.cat([z(prev, sm, ice.state_std), z(cur, sm, ice.state_std),
+                       z(atm, am, ice.atm_std), z(ocean, om, ice.ocean_std), const], 1)
+        with torch.autocast("cuda", dtype=torch.float16):
+            out = ice.unet(torch.cat([ice.to_grid(x.float()), noise], 1), ice.mask, shift).float()
+        o = ice.at_ocean(out)
+        ts = ice.tend_std[None, :, None]
+        east, north = out[:, 0:15], out[:, 15:30]
+        thermo = o[:, 30:45] * ts[:, EXT]
+        ridge = o[:, 45:60] * ts[:, EXT]
+        ridge = torch.cat([ridge[:, A], ridge[:, V] - ridge[:, V].mean(1, keepdim=True),
+                           ridge[:, S] - ridge[:, S].mean(1, keepdim=True)], 1)
+        ext = cur[:, EXT].double()
+        # CICE's new ice in open water (ice_therm_itd.F90 add_new_ice): the ocean's frazil heat freezes vnew = frzmlt dt /
+        # (rho_i L) of ice, spread over the open water at no less than hfrazilmin: area vnew / max(vnew / a0, hfrazilmin),
+        # in category 1, on top of the network's change of the existing ice (exact/newice.py: volume 4e-8, area 7.5e-5)
+        vnew = ocean[:, 4].double().clamp_min(0) * icep.DT / (RHO_ICE * L_FRESH)
+        open_water = (1 - ext[:, A].sum(1)).clamp_min(0)
+        anew = torch.where(open_water > 1e-6, vnew / torch.maximum(vnew / open_water.clamp_min(1e-6),
+                                                                  torch.full_like(vnew, HFRAZILMIN)), torch.zeros_like(vnew))
+        thermo = thermo.double()
+        # ice and snow grow only on ice that is there (new ice: the frazil's, below): without it the network's small
+        # positive changes over open water piled up as volume without area, 96% of joint_u3's ice (exact/ice_runaway.py)
+        there = ext[:, A].sum(1, keepdim=True) > AREA_GROWS
+        thermo = torch.where(there, thermo, thermo.clamp(max=0))
+        ridge = torch.where(there, ridge, torch.zeros_like(ridge))
+        thermo = torch.cat([thermo[:, :1] + anew[:, None], thermo[:, 1:5], thermo[:, 5:6] + vnew[:, None],
+                            thermo[:, 6:]], 1)
+        thermo = torch.maximum(thermo, -(ext + ridge.double()))
+        y = (ext + thermo + ridge.double()).clamp_min(0)
+        area = ice.area[None, None]
+        scale = ice.to_grid((ice.tend_std[EXT].double()[None, :, None] * area).expand(B, 15, N))
+        oe, on, of = ice.faces.transports(east, north, scale)
+        big = torch.full_like(scale, 1e30)
+        oe, on, of, _ = ice.faces.limit(oe, on, of, big, ice.to_grid(y * area))
+        conv = ice.at_ocean(ice.faces.converge(oe, on, of)) / area
+        ext_new = (y + conv).clamp_min(0)
+        total = ext_new[:, A].sum(1, keepdim=True)
+        ext_new = torch.cat([ext_new[:, A] / total.clamp_min(1.0), ext_new[:, 5:]], 1)
+        ext_new = rebin(ext_new)
+        # CICE's zap_small_areas: what is left in a cell without ice area goes to the ocean, as melt (in thermo, so the
+        # fresh water and salt fluxes below carry it)
+        gone = torch.where(ext_new[:, A].sum(1, keepdim=True) < AREA_ZAP, ext_new, torch.zeros_like(ext_new))
+        ext_new, thermo = ext_new - gone, thermo - gone
+        rest = cur[:, 15:] + o[:, 60:63] * ts[:, 15:]
+        new = torch.cat([ext_new.float(), rest], 1)
+        thermo_v = thermo[:, V].sum(1)
+        pred_flux = o[:, 63:] * ice.flux_std[icep.PRED_FLUX][None, :, None]
+        fsalt = (icep.FSALT_PER_GROWTH * thermo_v / icep.DT).float()
+        # fresh water to the ocean from the ice's own mass budget (v4, 2026-12-16): the precipitation on the ice minus
+        # what the ice and snow kept, rho_i dV_ice + rho_s dV_snow of the thermodynamics (snowfall stays on the ice as
+        # snow; melt leaves as water). CICE's fresh_ai: 0.917 (melt - growth) + 0.33 melts + rain aice, 98-99%
+        # (exact/fresh.py). Sublimation is not in the atmosphere data and is left out (small)
+        a_start = cur[:, A].sum(1).double().clamp(0, 1)
+        precip = (atm[:, 7].double() + atm[:, 8].double()) / 86400.0                         # kg/m2/s
+        fresh = (precip * a_start - (RHO_ICE * thermo_v + RHO_SNOW * thermo[:, S].sum(1)) / icep.DT).float()
+        flux = torch.stack([fresh, fsalt, pred_flux[:, 1], pred_flux[:, 2], pred_flux[:, 3], pred_flux[:, 4]], 1)
+        dyn = ext_new.double() - ext - thermo
+        split = torch.stack([thermo_v, dyn[:, V].sum(1), thermo[:, A].sum(1), dyn[:, A].sum(1)], 1).float()
+        return new, flux, split
+
+    # -----------------------------------------------------------------------------------------------------
+    def _ocean(self, last2, eta2, forcing_z, steps, fluxes, top_mass, noise, shift, mean_all, std_all, mean_b, std_b,
+               flux_mean_all, frazil_prev, ice_area):
+        """the ocean's step: the network's change of SST, SSS, u, v and eta and its transports of heat and salt, with the
+        step's surface fluxes -> the state (B, 7, H, W) z (eta the last), the frazil heat (B, N) W/m2"""
+        step = self.step
+        c = step.coupler
+        latest = last2[:, -6:]
+        x = torch.cat([last2, forcing_z, eta2.to(last2.dtype), noise.to(last2.dtype)], 1)
+        output = step.network(x, c.mask, shift).float()
+        scale = c.normalisation.tendency_std.to(latest.dtype)[None, :, None, None]
+        stepped = latest + scale * output[:, :6]
+        # SST, SSS: the network's change, the surface fluxes over the mixed layer, and the freezing point
+        sst, sss = (c.at_ocean(stepped[:, [v]]).double()[:, 0] * std_all[:, v] + mean_all[:, v] for v in (2, 3))
+        month = (torch.remainder(steps.double() / nat.STEPS_PER_DAY, 365.2425) / (365.2425 / 12)).long().clamp(0, 11)
+        h = step.surface_depth[month]
+        anomaly = fluxes.double() - flux_mean_all.double()
+        # water F (rain, rivers) dilutes: dS = (salt - S F) / (rho0 h), dT = (Q - cp0 T F) / (rho0 cp0 h), Q with the heat
+        # the water brings (cp0 T_water F). As departures from the climatology (whose change is in the means) both take the
+        # climatology's own product away, S F - S_mean F_mean: with S (F - F_mean) alone (v4) the mean river flow did not
+        # dilute, and SSS at the Congo's mouth grew 5.5% a day whenever the river ran below its mean (2026-12-17)
+        heat, salt = anomaly[:, 0], anomaly[:, 4]
+        water, water_mean = fluxes[:, 1].double(), flux_mean_all[:, 1].double()
+        sst = sst + nat.STEP_SECONDS * (heat / CP0_MOM - (sst * water - mean_all[:, 2] * water_mean)) / (nat.RHO0 * h)
+        # a shallow column is mixed (2026-12-18): its SST moves towards the column's mean temperature (the step before's),
+        # implicitly, at ACCESS-OM2's rate (ACCESS-OM2 1970-2003: median |T_column - SST| 0.1 C in columns <= 50 m, yet
+        # > 0.5 C a quarter of days, so a rate, not an equality; salinity not: shallow SSS sits ~1 psu below the column's,
+        # rivers and melt on top). The column keeps its heat (the surface is part of it). Without it a column could go
+        # wrong unseen: v9's 12 m Mekong cell, SST 27.6 C (ACCESS-OM2 27.7) over a column at -3.5 C
+        t_column = (c.at_ocean(latest[:, 0:1]).double()[:, 0] * std_b[:, 0] + mean_b[:, 0]) / (nat.CP0 * nat.RHO0 * self.ht)
+        r_mix = self.sst_mix * (nat.STEP_SECONDS / 86400.0)
+        sst = (sst + r_mix * (t_column + self.sst_gap[month])) / (1 + r_mix)
+        # salt and fresh water: not over h (SST's answer to a step's heat, ~13 m) but over the depth and with the pull back to the
+        # normal that ACCESS-OM2's SSS shows from day to day, fitted per cell in ice and in open water on 1975-1990 and blended by the
+        # ice's area (joint/figs/surface_mixing.py: alone, 40 days in 1999, 0.11-0.22 psu off; over h 0.5-0.9). River mouths keep h
+        cover = ice_area.double()
+        s_rate = torch.where(self.river > 0, 1 / h, (1 - cover) * self.salt_rate[0] + cover * self.salt_rate[1])            # 1/m
+        s_pull = nat.STEP_SECONDS / 86400.0 * ((1 - cover) * self.salt_pull[0] + cover * self.salt_pull[1]) * (1 - self.river)
+        sss = sss + nat.STEP_SECONDS * (salt - (sss * water - mean_all[:, 3] * water_mean)) * s_rate / nat.RHO0
+        sss = (sss + s_pull * mean_all[:, 3]) / (1 + s_pull)
+        # at a river's mouth the climatology's balance of the dilution, S_mean F_mean, is the mixing of saltier water from
+        # below, k (S_below - S_mean): it weakens as the surface gets saltier. Held fixed (v6), the Congo's low flow of
+        # July 1999 (1/6 of its mean) alone took SSS from 31 to 89 in 40 days (ACCESS-OM2 34). So k (S - S_mean) is
+        # taken off, implicitly in time, with k = S_mean F_mean / (S_below - S_mean), S_below the column's mean salinity
+        s_mean = mean_all[:, 3]
+        below = mean_all[:, 1] / (nat.RHO0 * self.ht)
+        mix = self.river * water_mean.clamp_min(0) * s_mean / (below - s_mean).clamp_min(1.0)
+        mix = nat.STEP_SECONDS * mix * s_rate / nat.RHO0
+        sss = (sss + mix * s_mean) / (1 + mix)
+        sss = sss.clamp_min(0.0)                     # no water has less than no salt
+        frazil = torch.relu(nat.FREEZING_SLOPE * sss - sst) * nat.CP0 * top_mass / nat.STEP_SECONDS
+        sst = torch.maximum(sst, nat.FREEZING_SLOPE * sss)
+        sst_z = c.to_grid(((sst - mean_all[:, 2]) / std_all[:, 2])[:, None].to(stepped.dtype))
+        sss_z = c.to_grid(((sss - mean_all[:, 3]) / std_all[:, 3])[:, None].to(stepped.dtype))
+        # the columns' heat and salt: the surface fluxes and the network's transports between cells. MOM's frazil heats
+        # the column in the step that makes it: this step's, not the step before's that the coupler's heat carries
+        mean, std = mean_all[:, nat.COLUMNS].double(), std_all[:, nat.COLUMNS].double()
+        mean_before, std_before = mean_b[:, nat.COLUMNS].double(), std_b[:, nat.COLUMNS].double()
+        col_fluxes = fluxes[:, nat.COLUMN_FLUXES]
+        col_fluxes = torch.cat([col_fluxes[:, :1] + (frazil - frazil_prev.double())[:, None], col_fluxes[:, 1:]], 1)
+        flux_mean = flux_mean_all[:, nat.COLUMN_FLUXES].double()
+        prescribed = ((mean - mean_before - nat.STEP_SECONDS * flux_mean)
+                      - nat.STEP_SECONDS * (col_fluxes.double() - flux_mean) * step.mouth)
+        prescribed = prescribed - (prescribed * step.area_weight).sum(-1, keepdim=True)
+        cell_scale = c.normalisation.tendency_std[nat.COLUMNS].double()[None, :, None] * std * c.cell_area.double()
+        before = c.at_ocean(latest[:, nat.COLUMNS]).double() * std_before + mean_before
+        # the network's transports, limited only by what is physically impossible (2026-12-18): no cell may send its
+        # neighbours more salt than it has, or so much heat that its mean temperature goes below the freezing point of
+        # its mean salinity (ACCESS-OM2 breaks neither, 1970-2003: joint/figs/bound_check.py). No upper bound, nothing from
+        # the data. Zalesak's limiter (FaceTransport.limit), so the totals are kept; in v8's free runs 12 m cells by
+        # the Yenisei went to -30 psu and -60 C before their currents ran away
+        area = c.cell_area.double()
+        base = before + nat.STEP_SECONDS * col_fluxes.double() + prescribed
+        mass = nat.RHO0 * self.ht.double()
+        # 0.1 C below it: deep water freezes colder (pressure), and ACCESS-OM2's column means go up to 0.03 C below it
+        lowest_heat = nat.CP0 * mass * (nat.FREEZING_SLOPE * (base[:, 1] / mass).clamp_min(0) - 0.1)
+        lowest = torch.stack([lowest_heat, torch.zeros_like(lowest_heat)], 1)
+        room_down = c.to_grid(((base - lowest) * area).clamp_min(0))
+        oe, on, of = step.faces.transports(output[:, nat.COLUMNS], output[:, nat.FACES], c.to_grid(cell_scale))
+        oe, on, of, _ = step.faces.limit(oe, on, of, torch.full_like(room_down, 1e300), room_down)
+        transported = step.faces.converge(oe, on, of)
+        column = base + c.at_ocean(transported) / area
+        # MOM's frazil for the whole column (2026-12-18): where the column's own update (the fixed climatology part
+        # included) would take its mean temperature below freezing, the shortfall freezes new ice instead, as MOM's frazil
+        # does: the column keeps the heat, the ice model gets it as frazil (next step's frzmlt), so the total is kept. The
+        # bound above only limits the network's transports; v9's 12 m Mekong cell sat 2 C below freezing (-0.18 GJ/m2
+        # against ACCESS-OM2's +1.48) under the climatology part's constant cooling (research/joint_v10/heat_budget.py)
+        short = torch.relu(lowest_heat - column[:, 0])
+        column = torch.stack([column[:, 0] + short, column[:, 1]], 1)
+        frazil = frazil + short / nat.STEP_SECONDS
+        columns_z = c.to_grid(((column - mean) / std).to(stepped.dtype))
+        # u, v at MOM's wet corners
+        uv = c.at_ocean(stepped[:, 4:]).double() * std_all[:, 4:6].double() + mean_all[:, 4:6].double()
+        uv = uv * self.umask
+        uv_z = c.to_grid(((uv - mean_all[:, 4:6].double()) / std_all[:, 4:6].double()).to(stepped.dtype))
+        eta_z = (eta2[:, 1:2].float() + self.eta_norm.tend * output[:, 8:9]) * c.mask
+        return torch.cat([columns_z, sst_z, sss_z, uv_z, eta_z.to(stepped.dtype)], 1), frazil
+
+
+RHO_ICE, L_FRESH, HFRAZILMIN = 917.0, 3.34e5, 0.05      # CICE: rhoi, Lfresh (J/kg), hfrazilmin (m)
+CP_CICE, CHIO, USTAR_MIN = 3989.0, 0.006, 5e-4      # CICE's frzmlt_bottom_lateral (its output fits 0.006, not cice_in.nml's chio 0.004)
+RHO_W, DRAGIO = 1026.0, 0.00536     # CICE: rhow, dragio (cice_in.nml)
+RHO_SNOW = 330.0        # CICE rhos (kg/m3)
+AREA_GROWS, AREA_ZAP = 1e-3, 1e-5     # ice fraction: above it the ice grows; below it what is left melts (_ice)
+LF_SNOW, CP0_MOM = 3.337e5, 3992.10322329649
+RHO0_MOM, DZT0_MOM = 1035.0, 2.3035     # MOM's rho0 (kg/m3) and its top cell's thickness at rest (m; exact/meltpot_eta.py)
+NANCHK, NANCHK_LEFT = os.environ.get("NANCHK") == "1", [5]      # names the first non-finite outputs
+FHOCN_SLACK = 5.0          # W/m2: fhocn_ai's lower bound below the melt potential (see FastJoint._core)
+# CICE's category bounds (iceh NCAT, kcatbound=0) and its rebin (ice_itd.F90): a category whose mean thickness is
+# above its upper bound moves whole into the next, upward from category 1; then one whose thickness is at or below the
+# lower bound moves whole into the one below, downward (exact/categories.py)
+HIN_MAX = (0.6445072, 1.391433, 2.470179, 4.567288)
+
+
+# the networks' channels: those at the cells' corners (U-points), and those that change sign across the fold
+OCEAN_IN, OCEAN_OUT = 2 * 6 + 5 + 2 + T.NOISE_CHANNELS, 9        # two states, the fluxes, eta's two, noise; + faces, eta
+OCEAN_CORNER = (4, 5, 10, 11, 14, 15)                            # u, v of both states, the stress (on MOM's corners)
+OCEAN_VECTOR = OCEAN_CORNER
+OCEAN_CORNER_OUT = (4, 5)
+ICE_IN = icep.N_IN + T.NOISE_CHANNELS
+ICE_CORNER = (icep.U, icep.VV, icep.N_STATE + icep.U, icep.N_STATE + icep.VV,
+              2 * icep.N_STATE + icep.N_ATM + 2, 2 * icep.N_STATE + icep.N_ATM + 3)     # ice and ocean u, v (wind, slope: centres)
+ICE_VECTOR = tuple(icep.VECTOR_INPUTS)
+ICE_CORNER_OUT = (61, 62)
+
+
+def networks(shape):
+    """-> the ocean's and the ice's network"""
+    return (unet.ForwardUNet(OCEAN_IN, OCEAN_OUT, shape, OCEAN_CORNER, OCEAN_VECTOR, OCEAN_CORNER_OUT),
+            unet.ForwardUNet(ICE_IN, icep.OUTPUTS, shape, ICE_CORNER, ICE_VECTOR, ICE_CORNER_OUT))
+
+
+class EtaNorm(nn.Module):
+    """eta's mean and std at global steps, as native.Normalisation's (the same basis, floor)"""
+    def __init__(self, device):
+        super().__init__()
+        e = torch.load(nat.NATIVE_CACHE / "ugrid" / "normalisation_eta.pt", weights_only=False)
+        self.register_buffer("m", e["state_mean"][:, 0].double().to(device), persistent=False)        # (NB, N)
+        self.register_buffer("v", e["state_var"][:, 0].double().to(device), persistent=False)
+        self.register_buffer("floor", e["state_std_floor"][0].double().to(device), persistent=False)  # (N,)
+        self.tend = float(e["tendency_std"][0])
+
+    def stats(self, steps):
+        b = nat.basis(steps).to(self.m.device).double()                                              # (B, NB)
+        return b @ self.m, torch.maximum((b @ self.v).clamp(min=0).sqrt(), self.floor)
+
+
+def rebin(ext):
+    """ext (B, 15, N): areas, ice volumes, snow volumes of the 5 categories -> each within CICE's bounds"""
+    a, v, sn = [list(ext[:, k * 5:(k + 1) * 5].unbind(1)) for k in range(3)]
+    def move(src, dst, cond):
+        for x in (a, v, sn):
+            x[dst] = torch.where(cond, x[dst] + x[src], x[dst]); x[src] = torch.where(cond, torch.zeros_like(x[src]), x[src])
+    for n in range(4):
+        move(n, n + 1, (a[n] > 1e-10) & (v[n] > HIN_MAX[n] * a[n]))
+    for n in range(3, -1, -1):
+        move(n + 1, n, (a[n + 1] > 1e-10) & (v[n + 1] <= HIN_MAX[n] * a[n + 1]))
+    return torch.cat([torch.stack(a, 1), torch.stack(v, 1), torch.stack(sn, 1)], 1)
+
+
+def ice_fields(state):
+    """the ice state's spectral-loss fields (B, 5, N): total concentration, ice and snow volume, u, v"""
+    return torch.stack([state[:, icep.A].sum(1), state[:, icep.V].sum(1), state[:, icep.S].sum(1),
+                        state[:, icep.U], state[:, icep.VV]], 1)
+
+
+def spectral_loss_j(H, W, corner, per_decade):
+    """the spectral loss along the grid's columns, as om2_loss_functions.spectral_loss along its rows (the mean squared
+    difference of log10 energy by wavenumber band), which row-to-row stripes are invisible to. A column carries on over
+    the tripole fold down its mirror column, so it is a closed line from land to land; wavenumbers in cells.
+    corner: the variables at corners (their mirror, and their sign across the fold)"""
+    n = 2 * H
+    k = torch.arange(1, n // 2 + 1, dtype=torch.float64) / n
+    band = torch.floor((torch.log10(k) - torch.log10(k[0])) * per_decade).long()
+    band = torch.unique(band, return_inverse=True)[1]
+
+    def loss(pred, target, mask):
+        x = torch.stack([pred.float(), target.float()]) * mask.to(pred.device, torch.float32)             # (2, B, P, H, W)
+        far_t = x.flip(-2).flip(-1)
+        far_u = -torch.cat([torch.roll(x[..., :-1, :].flip(-2).flip(-1), -1, -1), torch.zeros_like(x[..., :1, :])], -2)
+        is_u = torch.zeros(x.shape[2], dtype=torch.bool, device=x.device); is_u[list(corner)] = True
+        line = torch.cat([x, torch.where(is_u[None, None, :, None, None], far_u, far_t)], -2)[..., : W // 2]
+        power = torch.fft.rfft(line.transpose(-1, -2), dim=-1).abs().square()[..., 1:].sum(-2) / n ** 2 / W
+        energy = power.new_zeros(*power.shape[:-1], int(band.max()) + 1).index_add(-1, band.to(x.device), power)
+        floor = 1.0e-8 * energy[1].sum(-1, keepdim=True) + 1.0e-20
+        return (torch.log10(energy[0] + floor) - torch.log10(energy[1] + floor)).square().mean()
+    return loss
+
+
+class WaveletLoss:
+    """the spectral loss that knows where (test D, 2026-12-17): the mean squared difference of log10 energy between prediction
+    and truth by scale, direction and place. Along i and along j each field is split into LEVELS scales (2-4, 4-8, .. 64-128
+    cells) by differences of successive smoothings (1-2-1, spaced 2^l cells, over the ocean cells only, so that a coast is no
+    fine-scale energy); a scale's energy is averaged over windows of ~4 of its wavelengths, half overlapping (so none of
+    the ocean lies at an edge of all its windows). Columns go on across the tripole fold.
+    corner: the variables at corners (their mirror, sign and mask: mask_u). Every window, scale, variable counts alike."""
+    LEVELS, GHOST, MIN_WET = 6, 128, 0.25
+
+    def __init__(self, mask, mask_u, corner, n_vars):
+        is_u = torch.zeros(n_vars, dtype=torch.bool); is_u[list(corner)] = True
+        self.is_u = is_u
+        m = torch.where(is_u[:, None, None], mask_u.cpu().float()[None], mask.cpu().float()[None])       # (P, H, W)
+        self.m = self.extend(m[None], sign=1.0)                                                            # (1, P, H', W)
+        self.H = mask.shape[0]
+        self.norm = {}                          # the smoothed mask at each level, direction
+        for d in (-1, -2):
+            for l in range(self.LEVELS):
+                self.norm[d, l] = self.blur(self.m, d, l).clamp_min(1e-6)
+        self.wet = [self.pool(self.m, l) for l in range(self.LEVELS)]
+
+    def extend(self, x, sign=-1.0):
+        """(.., P, H, W) -> (.., P, H + GHOST, W): the rows beyond the fold"""
+        g = self.GHOST; f = x.flip(-2).flip(-1)
+        far_t = f[..., :g, :]                                                        # row H-1-g, column W-1-i
+        far_u = sign * torch.roll(f, -1, -1)[..., 1:g + 1, :]                       # row H-2-g, column W-2-i
+        return torch.cat([x, torch.where(self.is_u.to(x.device)[:, None, None], far_u, far_t)], -2)
+
+    @staticmethod
+    def blur(x, d, l):
+        s = 2 ** l
+        if d == -1:
+            return 0.5 * x + 0.25 * (torch.roll(x, s, -1) + torch.roll(x, -s, -1))
+        z = torch.zeros_like(x[..., :s, :])
+        return 0.5 * x + 0.25 * (torch.cat([z, x[..., :-s, :]], -2) + torch.cat([x[..., s:, :], z], -2))
+
+    def pool(self, e, l):
+        """means over square windows of 16 x 2^l cells (at most 120 rows or columns), half overlapping, periodic along i"""
+        k = min(16 * 2 ** l, 120); h = k // 2
+        lead = e.shape[:-2]; e = e.reshape(-1, 1, *e.shape[-2:])
+        e = torch.cat([e, e[..., :k]], -1)
+        e = F.avg_pool2d(e, (k, k), stride=(h, h))
+        rows = self.H // h if hasattr(self, "H") else e.shape[-2]
+        e = e[..., :max(rows, 1), :-(-360 // h)]
+        return e.reshape(*lead, *e.shape[-2:])
+
+    def __call__(self, pred, target, mask=None, parts=False):
+        dev = pred.device
+        if self.m.device != dev:
+            self.m = self.m.to(dev); self.norm = {k: v.to(dev) for k, v in self.norm.items()}; self.wet = [w.to(dev) for w in self.wet]
+        x = self.extend(torch.stack([pred.float(), target.float()])) * self.m                             # (2, B, P, H', W)
+        out = []
+        for d in (-1, -2):
+            a = x
+            for l in range(self.LEVELS):
+                b = self.blur(a, d, l) / self.norm[d, l] * self.m
+                e = self.pool((a - b).square(), l) / self.wet[l].clamp_min(1e-6)                           # (2, B, P, h, w)
+                ok = (self.wet[l] >= self.MIN_WET).float()
+                level = (e[1] * ok).sum((-1, -2), keepdim=True) / ok.sum((-1, -2), keepdim=True)           # ACCESS's mean energy
+                floor = 1.0e-3 * level + 1.0e-20                                                           # below it: not scored
+                q = (torch.log10(e[0] + floor) - torch.log10(e[1] + floor)).square()
+                out.append((q * ok).sum((-1, -2)) / ok.sum((-1, -2)))                                      # (B, P)
+                a = b
+        out = torch.stack(out)                                                                             # (2 LEVELS, B, P)
+        return out if parts else out.mean()
+
+
+WATCH_DAYS = (0, 9, 39)
+WATCH_REGIONS = ("all", "Arctic", "N Atlantic")
+
+
+def watch_sums(day_z, truth, mask, area, steps3):
+    """validation's own checks of a day (2 members): sums to add over the GPUs, (regions, 8, variables):
+    energy of the 2-3 cell part along i (emulator, ACCESS), along j (the same two), variance beyond 64 cells along i (the
+    same two); |member - member|, |member - ACCESS| (area-weighted); and (2, variables): step-to-step flip, field energy"""
+    m = mask.to(day_z.device).bool(); H, W = m.shape
+    J, I = torch.meshgrid(torch.arange(H, device=m.device), torch.arange(W, device=m.device), indexing="ij")
+    regions = (m, m & (J >= 260), m & (J >= 205) & (J < 260) & (I >= 230) & (I < 272))
+    out = torch.zeros(3, 8, day_z.shape[1], device=m.device, dtype=torch.float64)
+    for c, ax in ((0, -1), (2, -2)):
+        ok = m & torch.roll(m, 1, ax) & torch.roll(m, -1, ax)
+        if ax == -2:
+            ok[0] = False; ok[-1] = False
+        for e, f in enumerate((day_z, truth)):
+            r = (f - 0.25 * (torch.roll(f, 1, ax) + 2 * f + torch.roll(f, -1, ax))).double().square().mean(0)
+            for g, reg in enumerate(regions):
+                out[g, c + e] = (r * (ok & reg)).sum((-1, -2))
+    for e, f in enumerate((day_z, truth)):
+        p = torch.fft.rfft((f * m).double(), dim=-1).abs().square()[..., 1:6].sum((-1, -2)).mean(0)   # wavelengths of 72+ cells
+        out[0, 4 + e] = p
+    w = area.to(m.device).double() * m
+    out[0, 6] = ((day_z[0] - day_z[1]).abs().double() * w).sum((-1, -2)); out[0, 7] = ((day_z - truth).abs().mean(0).double() * w).sum((-1, -2))
+    a, b, c = (s.double() * m for s in steps3)
+    flip = torch.stack([((a - 2 * b + c) / 4).square().sum((0, -1, -2)), b.square().sum((0, -1, -2))])
+    return out, flip
+
+
+class LargeErrorLoss:
+    """the third loss (2026-12-18): an error larger than all of the cell's own spread in ACCESS-OM2, 1970-2003 (the largest
+    less the smallest departure from its seasonal normal: ranges.py), is no weather but a failure. CRPS pulls on it no harder
+    than on an ordinary error; this grows with the square of the excess (linearly beyond KNEE, so one runaway cell
+    cannot take a whole update), and is 0 for every other cell. It is the error against the same day's truth, not the
+    distance from a climatology: an unusual state that is right costs nothing. Every cell counts the same (no area
+    weight: the failures start in small Arctic cells); the mean over the cells and variables that are out (at least 50)."""
+    KNEE = 10.0
+    FLOOR = 50.0
+
+    def __init__(self, spread, mask):
+        # the tolerance: k x the cell's own std in ACCESS-OM2 (cell_std.py; until 2026-12-18 its range, at least 1 unit:
+        # Torres Strait's currents, near still in ACCESS-OM2, were let 0.51 m/s off); 0.01 only against dividing by nothing
+        self.limit, self.n = spread.clamp_min(0.01)[None], float(mask.sum()) * spread.shape[0]      # (1, 7, H, W)
+
+    def excess(self, pred, target):
+        return torch.relu((pred.float() - target.float()).abs() - self.limit)
+
+    def __call__(self, pred, target):
+        # the mean over the cells (and variables) that are out, not over all of them (2026-12-18): over all ~70,000 cells
+        # 4 failing cells each got 1/70,000 of the weight (Torres Strait sat 3 ranges out for 11 epochs, at a sixth of the
+        # push). At least FLOOR per sample, so one cell alone cannot take the whole weight
+        x = self.excess(pred, target)
+        out = float((x > 0).sum())
+        return torch.where(x < self.KNEE, x.square(), 2 * self.KNEE * x - self.KNEE ** 2).sum() / max(out, self.FLOOR * pred.shape[0])
+
+
+def window(joint, data, loader, days, n_days, grad_days, losses, mask, area, device, n_members=1, backward=None, watch=None, parts_out=None,
+           start=None, pool=False, cells_out=None):
+    """rollouts of n_days days from ACCESS-OM2's state at the start of each of `days`; the daily means against the
+    truth's. On the gradient days (grad_days) the graph is the day's own (it starts from a detached state) and its
+    backward runs at its end (backward(loss)). losses (field, spectral): field the fair CRPS of the members, spectral
+    (weight, along i, along j), on the ocean's 7 variables and the ice's 5 of ice_fields.
+    -> the gradient days' mean loss (detached), every day's (ocean, ice) loss (n_days, 2)"""
+    c = joint.step.coupler
+    S = nat.STEPS_PER_DAY
+    field, (w_ocean, wave_ocean, w_ice, wave_ice, spec_i, spec_j, w_large, large) = losses      # spec_*: v5's global loss (reported only)
+    def spectral(pred, target, corner):
+        return w_ocean * wave_ocean(pred, target) if corner == "ocean" else w_ice * wave_ice(pred, target)
+    def old_spectral(pred, target, corner):
+        return 0.5 * (spec_i(pred_t=pred, target_t=target, mask=mask) + spec_j[corner](pred, target, mask))
+    if start is None:
+        last2 = data.true_start(days, c.to_grid).last2
+        last2_ice, frazil, parts = data.ice_start(days, device)
+        eta2 = data.eta_start(days, c.to_grid)                                       # (B, 2, H, W) z
+    else:       # the drifted pool's states (full.pool_main), each repeated for the members
+        last2, eta2, frazil, parts = (start[k] for k in ("last2", "eta2", "frazil", "parts"))
+        last2_ice = torch.cat([start["ice_prev"], start["ice_cur"]], 1)
+    ice_prev, ice_cur = last2_ice[:, :18], last2_ice[:, 18:]
+    area_w = (joint.ice.area / joint.ice.area.sum()).float()[None, None]
+    grad_loss, every, carry = 0.0, [], None
+    loader.request(days)
+    for day in range(n_days):
+        day_inputs = loader.get()
+        if day + 1 < n_days:
+            loader.request(days + day + 1)
+        with_grad = day in grad_days and torch.is_grad_enabled()
+        if with_grad:
+            last2, eta2, ice_prev, ice_cur, frazil, parts = (x.detach() for x in (last2, eta2, ice_prev, ice_cur, frazil, parts))
+        day_sum, st_sum, fl_sum, sp_sum, eta_sum = 0.0, 0.0, 0.0, 0.0, 0.0
+        with torch.set_grad_enabled(with_grad):
+            for k in range(S):
+                inputs = T.npl.step_inputs(day_inputs, k)
+                with torch.autocast("cuda", dtype=torch.float16):
+                    pred, ice_new, ice_flux, split, frazil = joint(last2, eta2, ice_prev, ice_cur, parts, frazil, inputs, carry)
+                carry = joint.carry
+                if watch is not None and day in WATCH_DAYS and k >= S - 3:
+                    steps3 = (steps3 if k > S - 3 else []) + [pred[:, :6].float()]
+                pred, eta_new = pred[:, :6].float(), pred[:, 6:7].float()
+                last2 = torch.cat([last2[:, 6:], pred.to(last2.dtype)], 1)
+                eta2 = torch.cat([eta2[:, 1:], eta_new.to(eta2.dtype)], 1)
+                em, es = joint.eta_norm.stats(inputs["steps"])
+                eta_sum = eta_sum + c.at_ocean(eta_new)[:, 0].double() * es + em
+                day_sum = day_sum + c.physical(c.at_ocean(pred).double(), inputs["steps"])
+                st_sum, fl_sum, sp_sum = st_sum + ice_new, fl_sum + ice_flux, sp_sum + split
+                ice_prev, ice_cur, parts = ice_cur, ice_new, ice_flux
+            mean, std = c.normalisation.state(inputs["steps"] - S // 2)
+            em, es = joint.eta_norm.stats(inputs["steps"] - S // 2)
+            day_z = c.to_grid(torch.cat([(day_sum / S - mean) / std, ((eta_sum / S - em) / es)[:, None]], 1).float())
+            truth = c.to_grid(torch.cat([data.day_z(days + day), data.eta_day_z(days + day)[:, None]], 1))
+            crps_o = field(pred_t=day_z, target_t=truth, mask=mask, area=area, n_members=n_members)
+            spec_o = spectral(day_z, truth, "ocean")
+            large_o = large(day_z, truth)
+            # from the drifted pool: no CRPS (its weather is not ACCESS-OM2's that day, and CRPS would pull it there,
+            # as the old pool's did, 2026-12-10), only what no weather excuses (the large-error loss) and the spectra
+            ocean_loss = (spec_o + w_large * large_o) if pool else (crps_o + spec_o + w_large * large_o)
+            if watch is not None and day in WATCH_DAYS:
+                watch[day] = watch_sums(day_z[:, :6], truth[:, :6], mask, area, steps3)
+            truth_ice = day_inputs["ice_truth"].clone()
+            truth_ice[:, 24:28] /= S
+            st_mean = st_sum / S
+            ice_loss = T.ice_day_loss(joint.ice, st_mean, fl_sum / S, sp_sum / S, truth_ice, area_w, n_members)[0]
+            crps_i = ice_loss
+            ice_z, ice_t = c.to_grid(ice_fields(st_mean).float()), c.to_grid(ice_fields(truth_ice[:, :18]).float())
+            spec_i_ = spectral(ice_z, ice_t, "ice")
+            ice_loss = spec_i_ if pool else crps_i + spec_i_
+            if parts_out is not None:       # validation: each term by itself, and v5's global spectral loss (weight 1)
+                parts_out.append(torch.stack([x.detach().float() for x in (crps_o, spec_o, (old_spectral(day_z, truth, "ocean") if not with_grad else crps_o.new_zeros(())),
+                                                                          crps_i, spec_i_, (old_spectral(ice_z, ice_t, "ice") if not with_grad else crps_o.new_zeros(())),
+                                                                          large_o, (large.excess(day_z, truth) > 0).float().sum() / len(day_z))]))
+        if cells_out is not None:       # the day's 5 cells furthest beyond their range: (excess in ranges, variable x cell index)
+            e_ = large.excess(day_z.detach(), truth).nan_to_num(0.0)
+            r_ = (e_ / large.limit).flatten(1).amax(0); top_ = r_.topk(5)
+            cells_out.append((top_.values, top_.indices, e_.flatten(1).amax(0)[top_.indices]))      # + the excess in z there
+        every.append(torch.stack([ocean_loss.detach(), ice_loss.detach()]))
+        if with_grad:
+            day_loss = (ocean_loss + T.ICE_WEIGHT * ice_loss) / len(grad_days)
+            if not torch.isfinite(day_loss):        # this rollout has run away: its days so far have taught, the rest cannot
+                every += [torch.full_like(every[-1], float("nan"))] * (n_days - day - 1)
+                break
+            if backward is not None:
+                backward(day_loss)
+            grad_loss = grad_loss + day_loss.detach()
+            last2, eta2, ice_prev, ice_cur, frazil, parts = (x.detach() for x in (last2, eta2, ice_prev, ice_cur, frazil, parts))
+    return grad_loss, torch.stack(every)

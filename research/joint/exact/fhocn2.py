@@ -1,0 +1,11 @@
+exec(open("fhocn.py").read().split("fit([fz, a * fz], ")[0])
+print("all ice cells: fhocn_ai > 1e-6:", (fh[ice] > 1e-6).mean())
+m = ice & (fz < 0)
+viol = fz[m] - fh[m]                          # > 0: fhocn below frzmlt
+print("melt-potential cells: violation W/m2 pct 50/90/99/max (of violators):", np.percentile(viol[viol > 1e-3], [50, 90, 99, 100]))
+print(" |frzmlt| there pct 50/99:", np.percentile(-fz[m], [50, 99]), " fhocn_ai pct 1/50:", np.percentile(fh[m], [1, 50]))
+print(" lower bound frzmlt - 3 * ... : fraction fh >= 1.0*fz - 5:", (fh[m] >= fz[m] - 5).mean(), " >= 2*fz:", (fh[m] >= 2 * fz[m]).mean(), " >= -200 (MELT_CAP)?", (fh[m] >= -200).mean(), " min fh", fh[m].min())
+dvt = np.nan_to_num(g("dvidtt_1")) / 100 / 86400                      # thermo volume change m/s (grid mean)
+melt_heat = 3.34e5 * 917 * np.maximum(-dvt, 0)
+print("cells melting (dvidtt<0): fraction -fhocn <= rho L melt + 5 W/m2:", (-fh[ice & (dvt < 0)] <= melt_heat[ice & (dvt < 0)] + 5).mean())
+print("cells growing (dvidtt>0): fhocn_ai pct 1/50/99:", np.percentile(fh[ice & (dvt > 0)], [1, 50, 99]))

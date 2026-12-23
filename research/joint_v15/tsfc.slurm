@@ -1,0 +1,5 @@
+#!/bin/bash
+#SBATCH -A pawsey0364 -p debug -N1 -n1 -c 8 --mem=16G -t 00:04:00 -J tsfc
+#SBATCH --output=/scratch/pawsey0364/txs156/OM2-emulator/native/logs/tsfc.log
+module load pytorch/2.13.0-rocm7.2.4; unset SLURM_CPUS_PER_TASK SLURM_TRES_PER_TASK; cd /scratch/pawsey0364/txs156/OM2-emulator/research/joint_v15
+srun -c 8 bash -c "source /software/projects/pawsey0364/txs156/venvs/om2-emulator/bin/activate; python -u tsfc.py"
