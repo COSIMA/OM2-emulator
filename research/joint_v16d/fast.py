@@ -135,6 +135,7 @@ class FastJoint(nn.Module):
         float64 einsums: 3 -> 1 a step). None: all computed (the first step of a rollout)."""
         B, (H, W) = last2.shape[0], last2.shape[-2:]
         norm, steps = self.step.coupler.normalisation, inputs["steps"]
+        first_ = carry is None      # the rollout's first step (carry is filled in just below)
         if carry is None:
             carry = (*norm._state(steps - 1), *norm._state(steps - 2))
         # the CRPS ensemble's noise, as train.Noisy draws it (ocean network first, then the ice's, in float32)
@@ -163,7 +164,7 @@ class FastJoint(nn.Module):
             em_o, es_o = self.eta_norm.stats(steps - 1); em_n_, es_n_ = self.eta_norm.stats(steps)
             eta_old = c_.at_ocean(eta2[:, 1:2]).double()[:, 0] * es_o + em_o
             eta_new = c_.at_ocean(pred[:, 6:7].float()).double()[:, 0] * es_n_ + em_n_
-            tau_old = tau_abs if (carry is None or self.bal_tau is None) else self.bal_tau
+            tau_old = tau_abs if (first_ or self.bal_tau is None) else self.bal_tau   # fix 2026-12-23: was `carry is None`, never true here, so a rollout's first step took the stress of whatever ran before
             month_ = (torch.remainder(steps.double() / nat.STEPS_PER_DAY, 365.2425) / (365.2425 / 12)).long().clamp(0, 11)
             bu1, bv1 = self.balance(gr_(eta_new), gr_(tau_abs[:, 0]), gr_(tau_abs[:, 1]), month_)
             bu0, bv0 = self.balance(gr_(eta_old), gr_(tau_old[:, 0]), gr_(tau_old[:, 1]), month_)
