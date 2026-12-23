@@ -3,10 +3,11 @@ over open water and the ice's stress, as MOM receives it): u_b + i v_b = a (u_g 
 c complex, by latitude band and calendar month (fitbal.py: ACCESS-OM2's daily currents; it explains 84-97% of their variance
 poleward of 20 deg, ~50% in 5-20 deg). Faded out between 3 and 8 deg of the equator (f -> 0). The step adds the change of the
 balanced part over the step to the current (fast.forward): the network's update acts on the rest, which it learns freely."""
+import os
 import numpy as np, torch, torch.nn as nn, netCDF4
 
-GRID = "/scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output000/ocean/ocean_grid.nc"
-TABLE = "/scratch/pawsey0364/txs156/OM2-emulator/research/joint_v16d/balance_table.pt"
+GRID = os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "rerun_step/output000/ocean/ocean_grid.nc")
+TABLE = os.path.join(os.environ.get("OM2_RESEARCH", os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "research")), "joint_v16d/balance_table.pt")
 G, RHO = 9.8, 1035.0
 
 

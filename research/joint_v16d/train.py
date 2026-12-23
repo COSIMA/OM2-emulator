@@ -39,14 +39,14 @@ import torch.nn as nn
 import torch.distributed as dist
 from torch.utils.checkpoint import checkpoint as recompute_in_backward
 
-sys.path.insert(0, "/software/projects/pawsey0364/txs156/OM2-emulator/src")
-sys.path.insert(0, "/scratch/pawsey0364/txs156/OM2-emulator/research/ice")
+sys.path.insert(0, os.environ.get("OM2_SRC", "/software/projects/pawsey0364/txs156/OM2-emulator/src"))
+sys.path.insert(0, os.path.join(os.environ.get("OM2_RESEARCH", os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "research")), "ice"))
 from Experiment import native as nat                                  # noqa: E402
 from Experiment import native_pool as npl                             # noqa: E402
 import stress_grid                                                     # noqa: E402
 import pilot as icep                                                   # noqa: E402
 
-ROOT = Path("/scratch/pawsey0364/txs156/OM2-emulator")
+ROOT = Path(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"))
 ICE = Path(os.environ.get("JOINT_DATA", ROOT / "ice"))
 RUN = ROOT / "native" / os.environ.get("JOINT_RUN", "joint_pilot")
 OCEAN_START = ROOT / "native" / "strict_pilot" / "epoch59.pt"

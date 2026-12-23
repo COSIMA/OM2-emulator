@@ -34,11 +34,11 @@ import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
 import sys
-sys.path.insert(0, "/software/projects/pawsey0364/txs156/OM2-emulator/src")
+sys.path.insert(0, os.environ.get("OM2_SRC", "/software/projects/pawsey0364/txs156/OM2-emulator/src"))
 from Emulator.om2_model_utils import UNet                      # noqa: E402
 from Experiment.native import FaceTransport                     # noqa: E402
 
-ROOT = Path("/scratch/pawsey0364/txs156/OM2-emulator")
+ROOT = Path(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"))
 ICE = Path(os.environ.get("ICE_DATA", ROOT / "ice"))
 OUT = ROOT / "ice" / os.environ.get("ICE_RUN", "pilot")
 TRAIN_YEAR, VALID_YEAR = 1970, 1971

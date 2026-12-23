@@ -3,8 +3,9 @@
 the step (as MOM's bmf). State: b (m) the fast part of sea level's departure from its fitted mean, U, V (kg/m/s) the
 depth-integrated flow at the corners. Driven by the wind stress's departure from its fitted mean and by the water the network moves.
 Every update is linear in the state, so autograd keeps nothing but constants."""
+import os
 import numpy as np, torch, torch.nn as nn, netCDF4
-GRID = "/scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output000/ocean/ocean_grid.nc"
+GRID = os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "rerun_step/output000/ocean/ocean_grid.nc")
 RHO, G, NS, DT, GAM, CHUNK = 1035.0, 9.8, 80, 5400.0 / 80, 0.2, 10
 SHARP, SHARP_UV = (float(x) for x in __import__("os").environ.get("SHARP", "0.00390625 0.00390625").split())      # on b, and on U and V. July 1990 on ACCESS-OM2 winds: cell-to-cell noise 0.28 cm (ACCESS-OM2 0.24; 1.11 without), 91% of its variability explained (82% without)
 SHALLOW, DEEP, HANDOVER = 200.0, 1000.0, 10.0      # m, m, days: gravity acts on all the water the network moves where the sea is

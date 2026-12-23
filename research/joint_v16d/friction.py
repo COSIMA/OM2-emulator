@@ -7,10 +7,11 @@ biharmonic as two passes with sqrt of its viscosity, explicit in time over one 5
 Departures from MOM, all small: the edge lengths dxue, dyun, dyue, dxun are great circles between MOM's own points (MOM sums
 supergrid half-segments, not on Setonix); nothing crosses the tripolar fold (as baro.py); the 5-point bottom replacement at
 single-level columns is left out; R is a monthly climatology (research/joint_v16c/rossby.py) rather than the day's."""
+import os
 import numpy as np, torch, torch.nn as nn, netCDF4
 
-GRID = "/scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output000/ocean/ocean_grid.nc"
-ROSSBY = "/scratch/pawsey0364/txs156/OM2-emulator/research/joint_v16c/rossby_monthly.pt"
+GRID = os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "rerun_step/output000/ocean/ocean_grid.nc")
+ROSSBY = os.path.join(os.environ.get("OM2_RESEARCH", os.path.join(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator"), "research")), "joint_v16c/rossby_monthly.pt")
 DT = 5400.0
 EARTH = 6.371e6
 

@@ -56,7 +56,7 @@ from torch.utils.checkpoint import checkpoint as recompute_in_backward
 from Emulator import field_loss, grid_row_length_km, spectral_loss
 from . import native as nat
 
-DATA = Path("/software/projects/pawsey0364/txs156/OM2-emulator-data/data")
+DATA = Path(os.environ.get("OM2_DATA", "/software/projects/pawsey0364/txs156/OM2-emulator-data/data"))
 MONTHLY_PATH = DATA / "1deg_ocean_heat_emulator_data_v5.nc"
 GRID_PATH = DATA / "ocean_grid_10.nc"
 RESTORE_TARGET_PATH = DATA / "mom_inputs" / "salt_sfc_restore.nc"

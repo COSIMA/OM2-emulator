@@ -59,8 +59,8 @@ SURFACE_STD_FLOOR = 0.5   # the surface std is never below this fraction of its 
 FIT_YEARS = (1970, 1974)  # the normalisation is fitted on these and then frozen: the data arrives year by year
 FIRST_YEAR = 1970
 
-RERUN = Path("/scratch/pawsey0364/txs156/OM2-emulator/rerun")             # the 1.5-h output, one folder per year
-NATIVE_CACHE = Path("/scratch/pawsey0364/txs156/OM2-emulator/native")     # ingested years, normalisation, runs
+RERUN = Path(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator")) / "rerun"             # the 1.5-h output, one folder per year
+NATIVE_CACHE = Path(os.environ.get("OM2_ROOT", "/scratch/pawsey0364/txs156/OM2-emulator")) / "native"     # ingested years, normalisation, runs
 GADI_ARCHIVE = "txs156@gadi-dm.nci.org.au:/scratch/v46/txs156/access-om2/archive/1deg_jra55_iaf_omip2_cycle6_rerun"
 
 STATE = ["ocean_heat_content_2d", "ocean_salt_content_2d", "sst", "sss", "u_surf", "v_surf"]

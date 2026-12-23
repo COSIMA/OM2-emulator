@@ -131,6 +131,29 @@ spare). With one GPU holding the whole batch:
 `torch.compile` made a V100 training step ~2.5× faster; the first step of every new batch size compiles for about a
 minute.
 
+## Spartan (UniMelb): NVIDIA A100 / H100
+
+The research version `research/joint_v16d` runs on Spartan with the same Python code as on Setonix. The machine
+settings are read from environment variables, whose defaults are the Setonix folders (so nothing changes there):
+
+| Variable | Meaning | Setonix default |
+|---|---|---|
+| `OM2_ROOT` | the data folder (`native/`, `ice/`, `rerun_step/`, ...) | `/scratch/pawsey0364/txs156/OM2-emulator` |
+| `OM2_SRC` | the package code (`src/`) | `/software/projects/pawsey0364/txs156/OM2-emulator/src` |
+| `OM2_RESEARCH` | the research code (`research/`) | `$OM2_ROOT/research` |
+| `OM2_DATA` | folder with `emulator_cache/coupler_weather_all_v1.pt` | `/software/projects/pawsey0364/txs156/OM2-emulator-data/data` |
+
+`research/joint_v16d/step_spartan.sh` is Spartan's version of `step.sh`: it runs one training or evaluation attempt as
+a job step inside a job that already holds the GPUs, copies the training years to the job's node-local `/tmp`
+(1.5 TB SSD on the A100 nodes, wiped when the job ends), and uses CUDA in place of ROCm/MIOpen:
+
+```bash
+OM2_ROOT=<data folder> HOLD=<job id> GPUS=1 GPU_IDS=2 research/joint_v16d/step_spartan.sh train joint_v16d_run
+```
+
+It needs a virtual environment with CUDA PyTorch, Lightning, xarray and netCDF4 (`VENV`, see the script's header).
+Ranks find each other from Slurm's variables as on Setonix (`SLURM_PROCID`, NCCL backend), so `GPUS=n` trains on n GPUs.
+
 ## Daily data on Gadi
 
 The daily notebook reads ACCESS-OM2's daily output (`cycle6_daily/`, 1970–2018, ~55 files) and builds its caches
