@@ -48,11 +48,16 @@ case $MODE_ in
          # HOUSE RULE (2026-12-23): never cancel a job; swap in place. research/swap/<holder job>.env, if there, is read before
          # every (re)start: it may set CODE (code folder), RUNNAME, and any setting (OOR_SHARE, TRAIN_GPUS, ...). To swap the
          # run: write the file, then end only the training step (scancel <job>.<step>, squeue -s): this loop starts the new one.
-         SWAP=/scratch/pawsey0364/txs156/OM2-emulator/research/swap/$H.env
+         SWAP=/scratch/pawsey0364/txs156/OM2-emulator/research/swap/$H.env; [ -f $SWAP ] || SWAP=/scratch/pawsey0364/txs156/OM2-emulator/research/swap/default.env   # 2026-12-24: a job without its own swap file (the chain's next ones) takes the default
          for a in $(seq 40); do
              if [ -f $SWAP ]; then set -a; source $SWAP; set +a; echo "$(date): swap file read: $(tr '\n' ' ' < $SWAP)"
                  cd ${CODE:-/scratch/pawsey0364/txs156/OM2-emulator/research/joint_v16e}; export JOINT_RUN=$RUNNAME
                  D_=/scratch/pawsey0364/txs156/OM2-emulator/native/$RUNNAME; mkdir -p $D_; fi
+             # 2026-12-24 (the user): before every fresh retrain (a run with no checkpoint yet), prune the compile-cache store of
+             # entries older than 3 h: each code version compiles its own set, so older versions' entries only slow every
+             # job's copy-in (275k files / 134 GB took ~1 h; pruned to 63k / 36 GB). In the background, so the start isn't held
+             if [ ! -e $D_/checkpoint.pt ]; then echo "$(date): fresh $RUNNAME: pruning the compile-cache store (entries > 3 h old)"
+                 ( C_=$(date -d '3 hours ago' '+%F %T'); find $STORE/inductor $STORE/triton -type f ! -newermt "$C_" -delete; find $STORE/inductor $STORE/triton -mindepth 1 -type d -empty -delete ) > /dev/null 2>&1 & fi
              srun --jobid=$H --overlap $X -N $NN -n $((${TRAIN_GPUS:-8} * NN)) --ntasks-per-node=${TRAIN_GPUS:-8} -c 8 --gres=gpu:8 bash -c "source $VENV/bin/activate; python -u full.py" || true   # TRAIN_GPUS=7: the 8th for the pool
              if [ -e $D_/RESUME ] || [ -e $D_/DONE ] || [ -e $D_/STOP ] || [ $((DEADLINE - $(date +%s))) -lt 1200 ]; then break; fi
              echo "$(date): CRASH $a of $RUNNAME on ${MASTER_ADDR}: starting it again"; sleep 20

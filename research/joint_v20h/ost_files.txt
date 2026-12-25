@@ -1,0 +1,16 @@
+22 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output021/ocean/ocean_daily.nc
+23 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output017/ocean/ocean_daily.nc
+24 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output046/ocean/ocean_daily.nc
+25 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output013/ocean/ocean_daily.nc
+26 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output003/ocean/ocean_daily.nc
+27 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output007/ocean/ocean_daily.nc
+28 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output028/ocean/ocean_daily.nc
+29 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output002/ocean/ocean_daily.nc
+44 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output000/ocean/ocean_daily.nc
+45 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output008/ocean/ocean_daily.nc
+46 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output012/ocean/ocean_daily.nc
+47 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output001/ocean/ocean_daily.nc
+48 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output006/ocean/ocean_daily.nc
+49 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output005/ocean/ocean_daily.nc
+50 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output011/ocean/ocean_daily.nc
+51 /scratch/pawsey0364/txs156/OM2-emulator/rerun_step/output009/ocean/ocean_daily.nc
