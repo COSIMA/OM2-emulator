@@ -1,0 +1,80 @@
+--- a/fast.py	2026-12-25 07:21:40.000000000 +1100
++++ a/fast.py	2026-12-25 12:46:12.986701000 +1100
+@@ -748,13 +748,14 @@
+         # column's mean, so river water leaves by the column's transports. Geometry and forcing only. Every v20b hot spot
+         # was a river mouth with h at the 2.3 m floor: Amazon 55-700 C (epoch 3 non-finite on day 526), Congo, Orinoco,
+         # the Baltic (Spartan)
+-        mouth = runoff > 0
++        mouth = (runoff > 0) & GUARD_A
+         h = torch.where(mouth, self.ht.double()[None].clamp_min(DZT0_MOM).expand_as(h), h)
+         # v20e (2026-12-25): where the mixed layer reaches the bottom (h = ht: river mouths, and shallow shelf cells the
+         # wind stirs to the floor) the surface IS the column: SST/SSS start from the column's mean, so the bulk cooling
+         # sees the column's heat. v20d let a 12 m Persian Gulf column (h = ht) and its surface drift apart; the column
+         # heated, rule 1 handed it up (SST 97 C, non-finite day 2361-2365 on two sets of weights; Spartan)
+-        mouth = mouth | (h >= self.ht.double()[None].clamp_min(DZT0_MOM) - 1e-6)
++        mouth = mouth | ((h >= self.ht.double()[None].clamp_min(DZT0_MOM) - 1e-6) & GUARD_A)
++        _gs = {} if GUARD_STATS is not None else None
+         if SMOKE_H is not None:       # smoke_v20b.py, eager only (None when compiled)
+             SMOKE_H.append(h.detach())
+         sss = sss.clamp_min(0.0)
+@@ -776,8 +777,11 @@
+             # could warm each other to the other's start every step: Spartan, v20b river mouths)
+             speed = ((c.at_ocean(latest[:, 4:6]).double() * std_b[:, 4:6] + mean_b[:, 4:6]).pow(2).sum(1) + 1e-12).sqrt()   # v20e: + 1e-12 (NaN gradient at rest)
+             courant = (speed * nat.STEP_SECONDS / c.cell_area.double().sqrt()[None]).clamp(0.0, 1.0)
++            if not GUARD_B: courant = torch.ones_like(courant)
++            _sst_b = sst
+             reach = sst0 + courant * torch.relu(warmest[:, 0] - sst0)
+             sst = torch.minimum(sst, torch.maximum(reach, t_col0))
++            if _gs is not None: _gs['rule1'] = float((sst < _sst_b - 1e-9).double().mean())
+         # v11 (2026-12-20): stability by construction, nothing from the data. The network's own change of SST and SSS may
+         # not take a cell outside the range its own and its ocean neighbours' values had at the start of the step (a
+         # discrete maximum principle); the surface fluxes and the mixing below then act on that. So no cell can run away
+@@ -796,6 +800,7 @@
+         water = fluxes[:, 1].double()
+         t_col_m = (c.at_ocean(latest[:, 0:1]).double()[:, 0] * std_b[:, 0] + mean_b[:, 0]) / (nat.CP0 * nat.RHO0 * self.ht)
+         s_col_m = (c.at_ocean(latest[:, 1:2]).double()[:, 0] * std_b[:, 1] + mean_b[:, 1]) / (nat.RHO0 * self.ht)
++        if _gs is not None: _gs['reset'] = float(mouth.double().mean()); _gs['reset_runoff'] = float((runoff > 0).double().mean())
+         sst, sss = torch.where(mouth, t_col_m, sst), torch.where(mouth, s_col_m, sss)
+         sst = sst + nat.STEP_SECONDS * (heat / CP0_MOM - sst * water) / (nat.RHO0 * h)
+         sss = sss + nat.STEP_SECONDS * (salt - sss * water) / (nat.RHO0 * h)
+@@ -824,6 +829,7 @@
+             r_c = CONV_RATE * excess.clamp(0.0, 50.0) * (nat.STEP_SECONDS / 86400.0)
+             sss = (sss + r_c * s_col) / (1 + r_c)
+             sst = (sst + r_c * t_column) / (1 + r_c)
++            if _gs is not None: _gs['convection'] = float((r_c > 0).double().mean())
+         sss = sss.clamp_min(0.0)                     # no water has less than no salt
+         # v20h (2026-12-25): the mixed layer is part of its column, so the water below it (ht - h) can be no colder than its
+         # freezing point and hold no less than no salt: SST <= T_f + (T_col - T_f) ht / h, SSS <= S_col ht / h (T_f at the
+@@ -833,8 +839,10 @@
+         if LAYER_IN_COLUMN:
+             depth = self.ht.double()[None].clamp_min(DZT0_MOM)
+             tf_col = nat.FREEZING_SLOPE * s_col.clamp_min(0.0)
++            _t0, _s0 = sst, sss
+             sst = torch.minimum(sst, tf_col + (t_column - tf_col) * depth / h)
+             sss = torch.minimum(sss, s_col.clamp_min(0.0) * depth / h)
++            if _gs is not None: _gs['layer_in_col'] = float(((sst < _t0 - 1e-9) | (sss < _s0 - 1e-9)).double().mean())
+         # v11d (2026-12-20): the surface is the column's top, so it stays within a fixed envelope of the column's mean
+         # (the step before's, which the transport limiter bounds): SST <= T_column + 30 C, SSS <= S_column + 10 (the
+         # freezing point below SST, 0 below SSS). Global constants, no cell's own fit: ACCESS-OM2 1970-2003 (daily) has
+@@ -893,6 +901,8 @@
+             t_vh = (before[:, 0] / (nat.CP0 * mass))
+             vh = nat.CP0 * t_vh * fluxes[:, 1].double()
+             vh = vh - (vh * area).sum(-1, keepdim=True) / area.sum()
++            if not GUARD_D: vh = vh * 0.0
++            if _gs is not None: GUARD_STATS.append(_gs)
+             base = torch.cat([(base[:, 0] - nat.STEP_SECONDS * vh)[:, None], (base[:, 1] - nat.STEP_SECONDS * vs)[:, None]], 1)
+         # 0.1 C below it: deep water freezes colder (pressure), and ACCESS-OM2's column means go up to 0.03 C below it
+         lowest_heat = nat.CP0 * mass * (nat.FREEZING_SLOPE * (base[:, 1] / mass).clamp_min(0) - 0.1)
+@@ -1125,7 +1135,11 @@
+ LEAD_GROWTH = os.environ.get("LEAD_GROWTH", "0") == "1"   # v20c (2026-12-25): off: with the full fluxes, open-water freezing is frazil over h already; v19i's lead term (a stand-in for the climatological loss v19's floor dropped) double-counted it, ~0.3 m/day of room at -30 C air, and v20b epoch 2 grew 40-100 m ice by basal growth (Spartan) #   # v19i: growth in the open fraction joins the growth bound
+ MELT_LIMIT = os.environ.get("MELT_LIMIT", "0") == "1"   # v20f: CICE's -200 W/m2 meltlimit (off)
+ WARM_NO_GROWTH = os.environ.get("WARM_NO_GROWTH", "1") == "1"   # v20h: no ice growth/new area on water >= 0.5 K above freezing
+-LAYER_IN_COLUMN = os.environ.get("LAYER_IN_COLUMN", "1") == "1"   # v20h: SST/SSS bounded by what the column can hold
++LAYER_IN_COLUMN = os.environ.get("LAYER_IN_COLUMN", "1") == "1"
++GUARD_A = os.environ.get("GUARD_A", "1") == "1"   # Spartan guard test: river-mouth / h>=ht reset
++GUARD_B = os.environ.get("GUARD_B", "1") == "1"   # Courant cap on rule 1
++GUARD_D = os.environ.get("GUARD_D", "1") == "1"   # virtual heat
++GUARD_STATS = None   # eager only: a list of dicts, one a step, the share of ocean cells each guard changed   # v20h: SST/SSS bounded by what the column can hold
+ STIR = os.environ.get("STIR", "0") == "1"               # v20c: the wind-stirring floor on h; v20g: off (the hot 2.3 m layers it was for were the missing virtual heat; with it on, ep7 weights drifted column T -0.59 vs -0.13 C/decade, Spartan)
+ ENTRAIN = os.environ.get("ENTRAIN", "0") == "1"   # v20d: off: with the column mean as the water below it entrained abyssal water into the tropical surface (SST -0.9 C, column +0.39 C/decade on v20b ep2 weights, Spartan) #   # v20c: wind entrainment into a light surface layer
+ KT_M = 0.5                                        # Kraus-Turner wind-mixing efficiency m (Davis et al. 1981)

@@ -1,0 +1,20 @@
+--- joint_v20m_full/full.py	2026-12-25 13:24:38.650537637 +1100
++++ joint_v20m_sbud/full.py	2026-12-25 13:25:34.884520556 +1100
+@@ -61,7 +61,7 @@
+ OOR_SHARE = float(os.environ.get("OOR_SHARE", "0"))         # v16: of the updates, out-of-range windows (fast.oor_patches), from OOR_FROM
+ OOR_FROM = int(os.environ.get("OOR_FROM", "2"))
+ POOL_SHARE = float(os.environ.get("POOL_SHARE", "0"))       # of the updates, from POOL_FROM (0-based epoch, the 10-day stage)
+-POOL_FROM, POOL_EVERY, POOL_YEARS, POOL_KEEP, POOL_STALE = 6, 10, 10, 5000, 3   # a state every 10 days; at most 1500 kept;
++POOL_FROM, POOL_EVERY, POOL_YEARS, POOL_KEEP, POOL_STALE = 6, 10, 0.33, 5000, 3   # a state every 10 days; at most 1500 kept;
+ POOL_LIMIT = 10.0           # a run stops where a cell goes 10 x its ACCESS-OM2 1970-2003 range beyond that range (or is non-finite);
+                             # |z| > 100 stopped runs at cells of tiny spread 0.02% off ACCESS-OM2 (2026-12-18) | states of weights 3+ epochs old unused
+ POOL_PRE_DAYS = 10          # a blown-up pool run keeps its states of 2, 4, .. 10 days before (marked _pre; 2026-12-18)
+@@ -543,6 +543,8 @@
+                     print(f"HOT day {i + 1}: " + "; ".join(f"SST {float(_x[2][q_]):.1f} SSS {float(_x[3][q_]):.1f} col T {float(_tcol[q_]):.1f} col S {float(_scol[q_]):.1f} ice {float(_ic[0:5, q_].sum()):.2f} depth {float(joint.ht[q_]):.0f} m at {float(_lat[q_]):.1f},{float(_lo[q_]):.1f}" for q_ in _hq), flush=True)
+                     # sea level: lowest and highest cell, and cells below -2 m or within 2% of the cap min(ht/2, 10 m)
+                     _cap = torch.clamp(0.5 * joint.ht, max=10.0); print(f"ETA day {i + 1}: min {float(_e.min()):.2f} max {float(_e.max()):.2f} below -2 m {int((_e < -2).sum())} at cap low {int((_e < -0.98 * _cap).sum())} high {int((_e > 0.98 * _cap).sum())}", flush=True)
++                    if hasattr(joint, '_sflux_acc'): _sf = joint._sflux_acc.tolist(); joint._sflux_acc = joint._sflux_acc * 0; print(f"SFLUX day {i + 1}: salt {_sf[0]:+.6f} dilution {_sf[1]:+.6f} (mean-water part removed {_sf[2]:+.6f}) psu/day of global mean SSS", flush=True)
++                    if hasattr(joint, '_sb'): print(f"SBUD day {i + 1}: " + " ".join(f"{k_} {v_:+.6f}" for k_, v_ in joint._sb.items()), flush=True); joint._sb = {}
+                     _gi = lambda k_, h_: float((_dd[k_] * _ar)[h_].sum()) / 1e9 if k_ in _dd else float("nan")     # m of ice x m2 -> km3
+                     _gs = globals().pop("_gsplit", None)
+                     _tv = lambda j_, h_: float((_gs[j_] * _ar)[h_].sum()) / 1e9 if _gs is not None else float("nan")

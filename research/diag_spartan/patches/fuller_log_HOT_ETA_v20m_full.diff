@@ -1,0 +1,101 @@
+--- joint_v20m/full.py	2026-12-24 20:21:40.000000000 +1100
++++ joint_v20m_full/full.py	2026-12-25 13:24:38.650537637 +1100
+@@ -465,6 +465,7 @@
+             print("LONG restart from", os.environ["LONG_STATE"], "at", str(np.datetime64("1970-01-01") + int(days[0])), flush=True)
+         loader.request(days[:1]); why, t0, before = "10 years", time.time(), "none"
+         recent = []         # the last POOL_PRE_DAYS days' states (the start of the next day each): saved if the run blows up
++        if LONG and fast.DIAG is None: fast.DIAG = {}      # Spartan: the step's counters for the fuller daily log
+         for i in range(len(days)):
+             di = loader.get()
+             if i + 1 < len(days):
+@@ -472,7 +473,8 @@
+             for k in range(nat.STEPS_PER_DAY):
+                 carry = joint.carry if (k > 0 or i > 0) else None
+                 with torch.autocast("cuda", dtype=torch.float16):
+-                    pred, ice_new, parts, _, frazil = joint(last2, eta2, ice_prev, ice_cur, parts, frazil, npl.step_inputs(di, k), carry)
++                    pred, ice_new, parts, _spl, frazil = joint(last2, eta2, ice_prev, ice_cur, parts, frazil, npl.step_inputs(di, k), carry)
++                if LONG: globals()['_gsplit'] = globals().get('_gsplit', 0) + _spl[0, :2].double()      # Spartan: the day's thermodynamic / dynamic ice volume change
+                 eta2 = torch.cat([eta2[:, 1:], pred[:, 6:7].to(eta2.dtype)], 1)
+                 last2 = torch.cat([last2[:, 6:], pred[:, :6].float().to(last2.dtype)], 1)
+                 ice_prev, ice_cur = ice_cur, ice_new
+@@ -490,6 +492,80 @@
+                       + f"; cells > 10 out {int((out > 10).any(0).sum())}, > 3 {int((out > 3).any(0).sum())}; at a cap: speed {int((sp > 0.98 * joint.cfl_speed).sum())}, eta {int((e.abs() > 0.98 * torch.clamp(0.5 * joint.ht, max=fast.ETA_MAX)).sum())}, "
+                       f"SST {int((x[2] > tc + fast.SST_ABOVE - 0.2).sum())}, SSS {int((x[3] > sc + fast.SSS_ABOVE - 0.1).sum())}; largest speed {float(sp.max()):.2f} m/s, |eta| {float(e.abs().max()):.2f} m, SSS {float(x[3].max()):.1f}, SST {float(x[2].max()):.1f}; "
+                       f"mean SST {float(((x[2] - sm[0, 2]) * aw).sum()):+.2f}, SSS {float(((x[3] - sm[0, 3]) * aw).sum()):+.2f}", flush=True)
++            if LONG:      # Spartan (24 Dec 2026): daily sea-ice volume, extent (cells with a > 0.15) and area, each hemisphere
++                if "_ice_ah" not in globals():
++                    import netCDF4 as _nc
++                    with _nc.Dataset(T.ROOT / "rerun_step" / "output000" / "ocean" / "ocean_grid.nc") as _g:
++                        _ar = np.asarray(_g["area_t"][:].filled(0), dtype=np.float64).ravel()[data.grid.ocean_cells]
++                        _la = np.asarray(_g["geolat_t"][:], dtype=np.float64).ravel()[data.grid.ocean_cells]
++                    globals()["_ice_ah"] = (torch.from_numpy(_ar).to(ice_cur.device), torch.from_numpy(_la > 0).to(ice_cur.device))
++                _ar, _nh = _ice_ah
++                _ic = ice_cur[0].double(); _a = _ic[0:5].sum(0).clamp(0, 1); _v = _ic[5:10].sum(0).clamp_min(0)
++                _q = []
++                for _h in (_nh, ~_nh):
++                    _q += [float((_v * _ar)[_h].sum()) / 1e12, float((_ar * (_a > 0.15))[_h].sum()) / 1e12, float((_a * _ar)[_h].sum()) / 1e12]
++                _sm, _ss = c.normalisation.state(npl.step_inputs(di, nat.STEPS_PER_DAY - 1)["steps"]); _x = z[:6] * _ss[0] + _sm[0]
++                _em, _es = joint.eta_norm.stats(npl.step_inputs(di, nat.STEPS_PER_DAY - 1)["steps"]); _e = z[6] * _es[0] + _em[0]
++                _ca = c.cell_area.double(); _w = _ca / _ca.sum(); _vol = float((joint.ht.double() * _ca).sum())
++                print(f"OCN day {i + 1}: eta {float((_e * _w).sum()):.5f} SST {float((_x[2] * _w).sum()):.4f} SSS {float((_x[3] * _w).sum()):.4f} "
++                      f"heat {float((_x[0] * _ca).sum()):.6e} Tcol {float((_x[0] * _ca).sum()) / (nat.CP0 * nat.RHO0 * _vol):.5f} "
++                      f"salt {float((_x[1] * _ca).sum()):.6e} Scol {float((_x[1] * _ca).sum()) / (nat.RHO0 * _vol):.6f} (m, C, psu, J, C, g, g/kg)", flush=True)
++                # Spartan (24 Dec 2026): the fuller daily log (early warning, guardrails, budgets, circulation) and monthly means
++                try:
++                    if "_dx" not in globals():
++                        import netCDF4 as _nc
++                        with _nc.Dataset(T.ROOT / "rerun_step" / "output000" / "ocean" / "ocean_grid.nc") as _g:
++                            _oc = data.grid.ocean_cells
++                            _lo = (np.asarray(_g["geolon_t"][:], dtype=np.float64).ravel()[_oc] + 180) % 360 - 180
++                            _lat = np.asarray(_g["geolat_t"][:], dtype=np.float64).ravel()[_oc]
++                            _htn = np.asarray(_g["ht"][:].filled(0), dtype=np.float64).ravel()[_oc]
++                        _near = lambda la, lo: int(np.argmin((_lat - la) ** 2 + (((_lo - lo + 180) % 360 - 180) * np.cos(np.radians(la))) ** 2))
++                        _boxes = {"Labrador": (_lat > 55) & (_lat < 62) & (_lo > -60) & (_lo < -48) & (_htn > 1000),
++                                  "Nordic": (_lat > 65) & (_lat < 76) & (_lo > -12) & (_lo < 12) & (_htn > 1000),
++                                  "Weddell shelf": (_lat < -72) & (_lo > -62) & (_lo < -30) & (_htn < 1000),
++                                  "Ross shelf": (_lat < -74) & ((_lo > 160) | (_lo < -150)) & (_htn < 1000)}
++                        globals()["_dx"] = {"drake": (_near(-55.6, -66.0), _near(-62.6, -61.5)), "s40": torch.from_numpy(_lat < -40).to(ice_cur.device),
++                                            "boxes": {k_: torch.from_numpy(v_).to(ice_cur.device) for k_, v_ in _boxes.items()},
++                                            "prev": {}, "msum": None, "mcount": 0, "month": None}
++                    _X = _dx; _d = fast.DIAG if fast.DIAG is not None else {}
++                    _dd = {k_: v_ - _X["prev"].get(k_, torch.zeros_like(v_)) for k_, v_ in _d.items()}
++                    _X["prev"] = {k_: v_.clone() for k_, v_ in _d.items()}
++                    _sp = _x[4:6].norm(dim=0); _tf = nat.FREEZING_SLOPE * _x[3]
++                    _sn = _ic[10:15].sum(0).clamp_min(0)
++                    _ns = float(_dd["n_steps"].sum()) if "n_steps" in _dd else 0.0
++                    _sh = lambda k_: 100 * float(_dd[k_].sum()) / max(_ns, 1) if k_ in _dd else float("nan")
++                    _pc = 100 * float(_dd["p_cut"].sum()) / max(float(_dd["p_faces"].sum()), 1) if "p_faces" in _dd else float("nan")
++                    print(f"WARN day {i + 1}: max SST {float(_x[2].max()):.2f} SSS {float(_x[3].max()):.2f} |u| {float(_sp.max()):.2f} |eta-mean| {float((_e - (_e * _w).sum()).abs().max()):.2f} "
++                          f"min SST-Tf {float((_x[2] - _tf).min()):+.3f} | cells V>30 {int((_v > 30).sum())} | snow vol N {float((_sn * _ar)[_nh].sum()) / 1e12:.3f} S {float((_sn * _ar)[~_nh].sum()) / 1e12:.3f} | "
++                          f"binding % of cell-steps: SST_SOURCE {_sh('b_sst'):.2f} growth bound {_sh('b_grow'):.2f} column floor {_sh('b_short'):.3f}; ice faces cut by pressure {_pc:.1f}%; "
++                          f"at CFL speed {int((_sp > 0.98 * joint.cfl_speed).sum())}", flush=True)
++                    _tcol = _x[0] / (nat.CP0 * nat.RHO0 * joint.ht); _scol = _x[1] / (nat.RHO0 * joint.ht); _hq = torch.topk(_x[2], 3).indices.tolist()
++                    print(f"HOT day {i + 1}: " + "; ".join(f"SST {float(_x[2][q_]):.1f} SSS {float(_x[3][q_]):.1f} col T {float(_tcol[q_]):.1f} col S {float(_scol[q_]):.1f} ice {float(_ic[0:5, q_].sum()):.2f} depth {float(joint.ht[q_]):.0f} m at {float(_lat[q_]):.1f},{float(_lo[q_]):.1f}" for q_ in _hq), flush=True)
++                    # sea level: lowest and highest cell, and cells below -2 m or within 2% of the cap min(ht/2, 10 m)
++                    _cap = torch.clamp(0.5 * joint.ht, max=10.0); print(f"ETA day {i + 1}: min {float(_e.min()):.2f} max {float(_e.max()):.2f} below -2 m {int((_e < -2).sum())} at cap low {int((_e < -0.98 * _cap).sum())} high {int((_e > 0.98 * _cap).sum())}", flush=True)
++                    _gi = lambda k_, h_: float((_dd[k_] * _ar)[h_].sum()) / 1e9 if k_ in _dd else float("nan")     # m of ice x m2 -> km3
++                    _gs = globals().pop("_gsplit", None)
++                    _tv = lambda j_, h_: float((_gs[j_] * _ar)[h_].sum()) / 1e9 if _gs is not None else float("nan")
++                    print(f"GROW day {i + 1} (km3/day): N frazil {_gi('g_frazil', _nh):.1f} basal asked {_gi('g_req', _nh):.1f} kept {_gi('g_kept', _nh):.1f} snow-ice {_gi('g_snowice', _nh):.1f} snow-cut {_gi('g_snowcut', _nh):.1f} thermo net {_tv(0, _nh):.1f} dyn {_tv(1, _nh):.1f} | "
++                          f"S frazil {_gi('g_frazil', ~_nh):.1f} basal asked {_gi('g_req', ~_nh):.1f} kept {_gi('g_kept', ~_nh):.1f} snow-ice {_gi('g_snowice', ~_nh):.1f} snow-cut {_gi('g_snowcut', ~_nh):.1f} thermo net {_tv(0, ~_nh):.1f} dyn {_tv(1, ~_nh):.1f}", flush=True)
++                    _gq = lambda k_: float((_dd[k_] * _ca).sum()) / (float(_ca.sum()) * 86400) if k_ in _dd else float("nan")     # J/m2 over the day -> global mean W/m2
++                    print(f"BUD day {i + 1} (global mean W/m2; water kg/m2/day): surface heat {_gq('q_surf'):+.3f} (of it under ice {_gq('q_surf_ice'):+.3f}) frazil {_gq('q_frazil'):+.3f} ice-ocean {_gq('q_taken'):+.3f} | "
++                          f"water: surface {86400 * _gq('w_surf'):+.4f} ice {86400 * _gq('w_fice'):+.4f}", flush=True)
++                    _ke = 0.5 * _sp ** 2; _s40 = _X["s40"]; _dr = _X["drake"]
++                    _bx = " ".join(f"{k_} T {float(((_x[0] / (nat.CP0 * nat.RHO0 * joint.ht)) * _ca * m_).sum() / (_ca * m_).sum()):.3f} S {float(((_x[1] / (nat.RHO0 * joint.ht)) * _ca * m_).sum() / (_ca * m_).sum()):.3f};" for k_, m_ in _X["boxes"].items())
++                    print(f"CIRC day {i + 1}: surface KE global {float((_ke * _w).sum()) * 1e3:.3f} S of 40S {float((_ke * _ca)[_s40].sum() / _ca[_s40].sum()) * 1e3:.3f} (1e-3 m2/s2) | Drake eta north-south {float(_e[_dr[0]] - _e[_dr[1]]):+.3f} m | column {_bx}", flush=True)
++                    _mo = str(np.datetime64('1970-01-01') + int(days[i]))[:7]
++                    _snap = torch.stack([_x[2], _x[3], _a, _e]).float()
++                    if _X["month"] is not None and _mo != _X["month"] and _X["mcount"] > 0:
++                        _md = Path(os.environ.get("MONTHLY_DIR", "monthly")) / os.environ.get("JOINT_RUN", "run")
++                        _md.mkdir(parents=True, exist_ok=True)
++                        torch.save({"month": _X["month"], "day": i, "start": os.environ.get("LONG_STATE", "ACCESS"), "vars": "SST SSS aice eta",
++                                    "mean": (_X["msum"] / _X["mcount"]).half().cpu()}, _md / f"{_X['month']}_{os.getpid()}.pt")
++                        _X["msum"], _X["mcount"] = None, 0
++                    _X["month"] = _mo; _X["msum"] = _snap if _X["msum"] is None else _X["msum"] + _snap; _X["mcount"] += 1
++                except Exception as _err:      # a diagnostics fault must not stop the run
++                    if not globals().get("_dx_err"): print("fuller log failed:", repr(_err), flush=True); globals()["_dx_err"] = True
++                print(f"ICE day {i + 1} date {str(np.datetime64('1970-01-01') + int(days[i]))}: N vol {_q[0]:.3f} ext {_q[1]:.3f} area {_q[2]:.3f} S vol {_q[3]:.3f} ext {_q[4]:.3f} area {_q[5]:.3f} (1000 km3, Mkm2)", flush=True)
+             if not torch.isfinite(z).all() or (float(out.max()) > POOL_LIMIT and not LONG):
+                 if not torch.isfinite(z).all():     # where it was the day before (its non-finite cells: everywhere by then)
+                     why = f"non-finite on the day; the day before its worst: {before}"

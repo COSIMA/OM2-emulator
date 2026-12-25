@@ -1,0 +1,82 @@
+--- joint_v20m_full/fast.py	2026-12-25 13:24:38.659052208 +1100
++++ joint_v20m_sbud/fast.py	2026-12-25 13:25:46.830048000 +1100
+@@ -145,7 +145,7 @@
+         # not loaded
+         self.balance, self.bal_tau = None, None
+         self.hfric = friction.HorizontalFriction(device)                  # v16c: MOM5's horizontal friction on the currents
+-        self.core = torch.compile(self._core, fullgraph=True, dynamic=False)
++        self.core = self._core   # Spartan check copy: not compiled, so the step can keep running sums
+         self.top = torch.compile(surface.budget, fullgraph=True, dynamic=False)      # v15e: on its own, see forward
+ 
+     def forward(self, last2, eta2, ice_prev, ice_cur, parts_prev, frazil_prev, inputs, carry=None):
+@@ -730,6 +730,14 @@
+         return new, flux, split
+ 
+     # -----------------------------------------------------------------------------------------------------
++    def _sb_mark(self, lab, sss):
++        """Spartan check: area-mean SSS after each stage of the layer update; increments summed per day in self._sb."""
++        if not hasattr(self, "_sb_w"): return
++        m = float((sss * self._sb_w).sum() / sss.shape[0])
++        if not hasattr(self, "_sb"): self._sb = {}
++        prev = self._sb_last if lab != "net" else self.__dict__.get("_sb_final", m)
++        self._sb[lab] = self._sb.get(lab, 0.0) + (m - prev); self._sb_last = m; self._sb_final = m
++
+     def _ocean(self, last2, eta2, forcing_z, steps, fluxes, top_mass, noise, shift, mean_all, std_all, mean_b, std_b,
+                flux_mean_all, frazil_prev, ice_area, fast_eta, ice_uv, ice_corner, f_ice, runoff):
+         """the ocean's step: the network's change of SST, SSS, u, v and eta and its transports of heat and salt, with the
+@@ -754,6 +762,7 @@
+         # v20 full (2026-12-24): no climatological change added (v20a's explicit one): the network's change and the full
+         # surface fluxes are the whole of it, so the season comes from the atmosphere
+         sst, sss = (c.at_ocean(stepped[:, [v]]).double()[:, 0] * std_all[:, v] + mean_all[:, v] for v in (2, 3))
++        self._sb_w = c.cell_area.double() / c.cell_area.double().sum(); self._sb_mark('net', sss)
+         # v20 full (2026-12-24): the mixed layer's depth from the network, not ACCESS-OM2's monthly climatology
+         # (step.surface_depth): h = H_MIX0 exp(o_h) within MOM's top cell (2.3035 m) and the column's depth. H_MIX0 = 30 m is a
+         # typical mixed layer (a design choice), where an output near 0 starts
+@@ -829,6 +838,7 @@
+         t_col_m = (c.at_ocean(latest[:, 0:1]).double()[:, 0] * std_b[:, 0] + mean_b[:, 0]) / (nat.CP0 * nat.RHO0 * self.ht)
+         s_col_m = (c.at_ocean(latest[:, 1:2]).double()[:, 0] * std_b[:, 1] + mean_b[:, 1]) / (nat.RHO0 * self.ht)
+         sst, sss = torch.where(mouth, t_col_m, sst), torch.where(mouth, s_col_m, sss)
++        self._sb_mark('mouth', sss)
+         sst = sst + nat.STEP_SECONDS * (heat / CP0_MOM - sst * water) / (nat.RHO0 * h)
+         if SURF_FW_MEAN0:
+             # v20j (2026-12-25): the fixed volume takes no net water, so the surface is diluted only by the step's water
+@@ -839,7 +849,12 @@
+             water_s = water - (water * area_).sum(-1, keepdim=True) / area_.sum()
+         else:
+             water_s = water
++        _w_ = c.cell_area.double() / c.cell_area.double().sum()
++        _sf_ = torch.stack([(nat.STEP_SECONDS * salt / (nat.RHO0 * h) * _w_).sum(), (-nat.STEP_SECONDS * sss * water_s / (nat.RHO0 * h) * _w_).sum(),
++                            (-nat.STEP_SECONDS * sss * (water - water_s) / (nat.RHO0 * h) * _w_).sum()]).detach()
++        self._sflux_acc = self._sflux_acc + _sf_ if hasattr(self, '_sflux_acc') else _sf_
+         sss = sss + nat.STEP_SECONDS * (salt - sss * water_s) / (nat.RHO0 * h)
++        self._sb_mark('flux', sss)
+         t_column = (c.at_ocean(latest[:, 0:1]).double()[:, 0] * std_b[:, 0] + mean_b[:, 0]) / (nat.CP0 * nat.RHO0 * self.ht)
+         s_col = (c.at_ocean(latest[:, 1:2]).double()[:, 0] * std_b[:, 1] + mean_b[:, 1]) / (nat.RHO0 * self.ht)
+         if ENTRAIN:
+@@ -864,8 +879,10 @@
+             excess = (sss - s_col) - thermal - CONV_DEADZONE
+             r_c = CONV_RATE * excess.clamp(0.0, 50.0) * (nat.STEP_SECONDS / 86400.0)
+             sss = (sss + r_c * s_col) / (1 + r_c)
++            self._sb_mark('conv', sss)
+             sst = (sst + r_c * t_column) / (1 + r_c)
+         sss = sss.clamp_min(0.0)                     # no water has less than no salt
++        self._sb_mark('clamp1', sss)
+         # v20h (2026-12-25): the mixed layer is part of its column, so the water below it (ht - h) can be no colder than its
+         # freezing point and hold no less than no salt: SST <= T_f + (T_col - T_f) ht / h, SSS <= S_col ht / h (T_f at the
+         # column's salinity). Energy and salt consistency, no constant from data. A 150 m Strait of Sicily column sat at
+@@ -881,6 +898,7 @@
+             sss_st = c.at_ocean(latest[:, 3:4]).double()[:, 0] * std_b[:, 3] + mean_b[:, 3]
+             sst = torch.minimum(sst, torch.maximum(tf_col + (t_column - tf_col) * depth / h, sst_st))
+             sss = torch.minimum(sss, torch.maximum(s_col.clamp_min(0.0) * depth / h, sss_st))
++            self._sb_mark('layer_in_col', sss)
+         # v11d (2026-12-20): the surface is the column's top, so it stays within a fixed envelope of the column's mean
+         # (the step before's, which the transport limiter bounds): SST <= T_column + 30 C, SSS <= S_column + 10 (the
+         # freezing point below SST, 0 below SSS). Global constants, no cell's own fit: ACCESS-OM2 1970-2003 (daily) has
+@@ -892,6 +910,7 @@
+         if ENVELOPE:    # v19: off by default (constants from ACCESS-OM2's ranges); convection mixes a dense salty surface
+             sst = torch.minimum(sst, t_column + SST_ABOVE)
+             sss = torch.minimum(sss, s_column + SSS_ABOVE)
++            self._sb_mark('sss_above', sss)
+         # v20 full (2026-12-24): the surface's supercooling freezes frazil over the depth the fluxes cooled, h (v19j's cold
+         # frazil, Spartan's catch: over the top cell only 10-20% of the heat was kept). The v11d floor above acts on the
+         # network's own change before the fluxes, so flux-driven supercooling reaches this line and forms frazil; no

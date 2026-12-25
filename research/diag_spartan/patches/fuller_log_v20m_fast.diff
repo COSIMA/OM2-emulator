@@ -1,0 +1,51 @@
+--- joint_v20m/fast.py	2026-12-25 13:24:15.000000000 +1100
++++ joint_v20m_full/fast.py	2026-12-25 13:24:38.659052208 +1100
+@@ -357,6 +357,7 @@
+         # the precipitation that fell on it (CICE's fresh_ai = rain/snow on the ice + melt - growth)
+         a_prev = ice_prev[:, icep.A].sum(1).clamp(0, 1).float()
+         f_ice = (p[:, 0] - pre * a_prev).double()
++        _dadd("q_taken", taken * nat.STEP_SECONDS); _dadd("w_fice", f_ice * nat.STEP_SECONDS)
+         pred, frazil, moved = self._ocean(last2, eta2, forcing, steps, fluxes, m1.double(), noise_ocean, shift_ocean,
+                                    mean_all, std_all, mean_b, std_b, flux_mean_all, frazil_prev, a, fast_eta, ice_new[:, 16:18].double(), self.ice_at_corner(ice_new), f_ice, runoff.double())
+         return (pred, ice_new, ice_flux, split, frazil.float(), mean_all, std_all, moved,
+@@ -601,6 +602,11 @@
+                 tv = tv - grow * factor * torch.clamp(cut / g_kept.clamp_min(1e-30), max=1.0)
+                 use = (over - cut) * RHO_ICE / RHO_SNOW
+                 ts_ = ts_ - have_s * torch.clamp(use / h_sum.clamp_min(1e-30), max=1.0)
++            _dadd("g_frazil", new_ice[:, V].sum(1)); _dadd("g_req", grow.sum(1)); _dadd("g_kept", (grow * factor).sum(1))
++            _dadd("b_grow", (factor[:, 0] < 1).double())
++            if SNOW_BOUND:
++                _dadd("g_snowice", (over - cut)[:, 0]); _dadd("g_snowcut", cut[:, 0])
++            _dadd("g_net", tv.sum(1))
+             thermo = torch.cat([thermo[:, A], tv, ts_], 1)
+         # v18c (2026-12-24): ridging only moves what is there. The network's ridge term (volume and snow mean-removed over
+         # the categories) took volume out of empty categories, and the floor below then made up the deficit as
+@@ -651,6 +657,8 @@
+                 lift = 0.5 * (tau + t2) * 0.5 * (dx + d2)
+                 up = torch.where(o[:, A].sum(1) >= 0, p2 - p_ice, p_ice - p2)           # towards the receiving side
+                 f = (1 - torch.relu(up) / lift.clamp_min(1e-6)).clamp(0, 1)
++                moving = o[:, V].abs().sum(1) > 0
++                _dadd("p_faces", moving.double()); _dadd("p_cut", (moving & (f < 1)).double())
+                 return o * f[:, None]
+             oe, on = resist(oe, -1), resist(on, -2)
+         big = torch.full_like(scale, 1e30)
+@@ -959,6 +967,7 @@
+         short = torch.relu(lowest_heat - column[:, 0])
+         warm = column[:, 0] + short
+         frazil = frazil + short / nat.STEP_SECONDS
++        _dadd("q_frazil", frazil.double() * nat.STEP_SECONDS); _dadd("b_short", (short > 0).double())
+         # v11d (2026-12-20): no column has less than no salt. The prescribed part (the climatology's change, its global
+         # mean taken out) keeps removing salt at its usual rate whatever the column holds: a wild network's fresh
+         # 12-18 m columns lost 0.01-0.03 psu a step that way and went to -13 in 30 days (joint_v11d_trace/trace.py).
+@@ -1168,6 +1177,11 @@
+ ICE_PRESSURE = os.environ.get("ICE_PRESSURE", "1") == "1"   # v19g: ice moves up its strength gradient only as far as the wind can push
+ P_STAR, C_STRENGTH = 2.75e4, 20.0                          # CICE ice strength (Hibler 1979)
+ RHO_AIR, CD_AIR = 1.3, 1.2e-3                               # air density, ice-air drag (CICE-type constants)
++DIAG = None   # Spartan long-run diagnostics (full.py prints daily differences): batch 0, summed over steps
++def _dadd(k, x):
++    if DIAG is not None:
++        x = x.detach().double()[0]
++        DIAG[k] = DIAG[k] + x if k in DIAG else x.clone()
+ SST_SOURCE = os.environ.get("SST_SOURCE", "1") == "1"   # v19h: the network cannot warm SST past its sources
+ LEAD_GROWTH = os.environ.get("LEAD_GROWTH", "0") == "1"   # v20c (2026-12-25): off: with the full fluxes, open-water freezing is frazil over h already; v19i's lead term (a stand-in for the climatological loss v19's floor dropped) double-counted it, ~0.3 m/day of room at -30 C air, and v20b epoch 2 grew 40-100 m ice by basal growth (Spartan) #   # v19i: growth in the open fraction joins the growth bound
+ MELT_LIMIT = os.environ.get("MELT_LIMIT", "0") == "1"   # v20f: CICE's -200 W/m2 meltlimit (off)
